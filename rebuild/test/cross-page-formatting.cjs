@@ -10,7 +10,7 @@ const out=path.resolve(process.argv[3]||'rebuild/test-output/cross-page-formatti
  const page=await browser.newPage({viewport:{width:1440,height:1000}});
  const errors=[],results=[];page.on('pageerror',e=>errors.push(e.message));
  page.on('dialog',d=>d.type()==='beforeunload'?d.accept():d.dismiss());
- async function open(html){await page.goto(base);const d=await page.evaluate(async html=>{const d=(await import('./document.js')).newDocument();d.html=html;d.compact=true;return d;},html);await page.locator('#open-file').setInputFiles({name:'Format.pecha-web',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});await page.evaluate(()=>document.fonts.ready);}
+ async function open(html){await page.goto(base);const d=await page.evaluate(async html=>{const d=(await import('./document.js')).newDocument();d.html=html;d.compact=true;return d;},html);await page.locator('#open-file').setInputFiles({name:'Format.pecha-web',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});await page.waitForFunction(()=>document.querySelector('#open-file').value==='');await page.evaluate(()=>document.fonts.ready);}
  async function select(backward=false){await page.evaluate(backward=>{const es=document.querySelectorAll('.page-editor');const point=(e,at)=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);while(w.nextNode()){if(at<=w.currentNode.length)return[w.currentNode,at];at-=w.currentNode.length;}};const a=point(es[0],2),b=point(es[es.length-1],2);es[0].focus();getSelection().setBaseAndExtent(...(backward?b:a),...(backward?a:b));},backward);}
  async function selectAll(){await page.getByRole('button',{name:'Edit',exact:true}).click();await page.getByRole('menuitem',{name:'Select All',exact:true}).click();}
  async function runs(){return page.locator('.page-editor').evaluateAll(es=>es.flatMap(e=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT),out=[];while(w.nextNode()){const n=w.currentNode,s=getComputedStyle(n.parentElement);let underline=false;for(let p=n.parentElement;p&&e.contains(p);p=p.parentElement)if(getComputedStyle(p).textDecorationLine.includes('underline'))underline=true;for(const char of n.textContent)out.push({char,bold:Number(s.fontWeight)>=600,italic:/italic|oblique/.test(s.fontStyle),underline,color:s.color,family:s.fontFamily,size:s.fontSize});}return out;}));}
@@ -31,7 +31,7 @@ const out=path.resolve(process.argv[3]||'rebuild/test-output/cross-page-formatti
     await page.keyboard.press('Control+Shift+z');assert.deepEqual(await runs(),after);
     await button(command);const disabled=await runs();assert.deepEqual(disabled.map(r=>r[command]),[true,true,false,false,false,false,false,false]);unchangedOtherStyles(disabled,before,command);
     assert.equal(await page.locator(`[data-command="${command}"]`).getAttribute('aria-pressed'),'false');
-    const d=await save();await page.locator('#open-file').setInputFiles({name:'Reopen.pecha-web',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});assert.deepEqual(await runs(),disabled);
+    const d=await save();await page.locator('#open-file').setInputFiles({name:'Reopen.pecha-web',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});await page.waitForFunction(()=>document.querySelector('#open-file').value==='');assert.deepEqual(await runs(),disabled);
    });
    await test(`${command}: three pages`,async()=>{
     await open(`<p>ABCD</p><p data-hard-break="true"></p><p><${tag}>MIDDLE</${tag}></p><p data-hard-break="true"></p><p>EFGH</p>`);

@@ -89,6 +89,7 @@ export class VisualEditor {
     this.beforeChange = beforeChange;
     this.savedSelection = null;
     this.rendering = false;
+    root.addEventListener("keydown", (e) => this.navigatePages(e));
     root.addEventListener("beforeinput", (e) => {
       if (this.spansPages()) {
         const changes = {
@@ -170,6 +171,68 @@ export class VisualEditor {
   }
   editors() {
     return [...this.root.querySelectorAll(".page-editor")];
+  }
+  navigatePages(event) {
+    const documentEdge = (event.ctrlKey || event.metaKey) && ["Home", "End"].includes(event.key);
+    if (event.altKey || (!documentEdge && (event.ctrlKey || event.metaKey || !["ArrowLeft", "ArrowRight"].includes(event.key)))) return;
+    const s = getSelection(), pages = this.editors();
+    if (!s.rangeCount || !this.root.contains(s.anchorNode) || !this.root.contains(s.focusNode) || event.altKey) return;
+    const groups = blocks(pages), length = (group) => group.reduce((n, p) => n + p.textContent.length, 0);
+    const anchor = bookmark(pages, s.anchorNode, s.anchorOffset);
+    const focus = bookmark(pages, s.focusNode, s.focusOffset);
+    if (!anchor || !focus) return;
+    const move = (target) => {
+      event.preventDefault();
+      this.restore({ anchor: event.shiftKey ? anchor : target, focus: target });
+      this.paintSelection();
+      const node = getSelection().focusNode;
+      (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement).scrollIntoView({ block: "nearest", inline: "nearest" });
+    };
+    if ((event.ctrlKey || event.metaKey) && ["Home", "End"].includes(event.key)) {
+      const block = event.key === "Home" ? 0 : groups.length - 1;
+      move({ block, offset: event.key === "Home" ? 0 : length(groups[block]) });
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    const backward = event.key === "ArrowLeft";
+    const adjacent = () => {
+      const text = groups[focus.block].map((p) => p.textContent).join("");
+      if (backward ? focus.offset > 0 : focus.offset < text.length) {
+        const boundaries = textBoundaries(text);
+        return { block: focus.block, offset: backward
+          ? boundaries.findLast((at) => at < focus.offset)
+          : boundaries.find((at) => at > focus.offset) };
+      }
+      let block = focus.block + (backward ? -1 : 1);
+      while (groups[block]?.[0].dataset.hardBreak) block += backward ? -1 : 1;
+      return groups[block] ? { block, offset: backward ? length(groups[block]) : 0 } : null;
+    };
+    if (!s.isCollapsed && !event.shiftKey && this.spansPages()) {
+      const sorted = this.selection();
+      move(backward ? sorted.anchor : sorted.focus);
+      return;
+    }
+    if (event.shiftKey && this.spansPages()) {
+      const target = adjacent();
+      if (target) move(target);
+      return;
+    }
+    const page = pages.find((p) => p.contains(s.focusNode)), index = pages.indexOf(page);
+    if (index < 0 || (backward ? index === 0 : index === pages.length - 1)) return;
+    const element = s.focusNode.nodeType === Node.ELEMENT_NODE ? s.focusNode : s.focusNode.parentElement;
+    const paragraph = element.closest("p") || (s.focusOffset === 0 ? page.firstElementChild : page.lastElementChild);
+    const edgeParagraph = backward ? page.firstElementChild : [...page.children].findLast((p) => !p.dataset.hardBreak);
+    if (paragraph !== edgeParagraph && !paragraph?.dataset.hardBreak) return;
+    const edge = document.createRange();
+    edge.selectNodeContents(page);
+    if (backward) edge.setEnd(s.focusNode, s.focusOffset);
+    else edge.setStart(s.focusNode, s.focusOffset);
+    if (edge.toString().length) return;
+    if (paragraph.textContent.length && edge.cloneContents().querySelector("br")) return;
+    // Continued paragraphs share one logical offset; crossing the visual
+    // page edge consumes a whole grapheme, not an extra phantom character.
+    const target = adjacent();
+    if (target) move(target);
   }
   spansPages() {
     const s = getSelection();
