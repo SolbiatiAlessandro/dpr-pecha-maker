@@ -675,6 +675,8 @@ legend {
   min-width: 0;
   width: 100%;
 }
+.small-dialog input[type="checkbox"] { width: auto; }
+#recovery-copies { min-width: 0; width: 100%; }
 .confirm-actions {
   display: flex;
   justify-content: flex-end;

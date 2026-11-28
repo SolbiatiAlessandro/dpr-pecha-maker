@@ -76,7 +76,7 @@
       </main>
       <footer id="statusbar">
         <span id="status" role="status">Ready</span
-        ><span id="font-status">Times New Roman, 12 pt</span
+        ><span id="recovery-status" role="status">Auto Save off</span><span id="font-status">Times New Roman, 12 pt</span
         ><span id="page-status">Page 1</span><span id="insert-status">INS</span>
       </footer>
     </div>
@@ -143,6 +143,23 @@
         <button value="cancel">Keep editing</button
         ><button value="revert" class="primary">Revert to saved</button>
       </form>
+    </dialog>
+    <dialog class="small-dialog" id="auto-save" aria-labelledby="auto-save-title">
+      <form method="dialog">
+        <h2 id="auto-save-title">Auto Save</h2>
+        <label class="row"><input id="auto-save-enabled" type="checkbox">Enable Auto Save</label>
+        <label class="field">Save recovery copy every <input id="auto-save-minutes" aria-label="Auto Save frequency in minutes" type="number" min="1" max="60" step="1" required> minutes</label>
+        <p>Recovery copies stay in this browser. They do not update your downloaded file. Download a copy for lasting storage.</p>
+        <p id="auto-save-error" role="alert"></p>
+        <div class="confirm-actions"><button value="cancel" formnovalidate>Cancel</button><button value="apply" class="primary">Apply</button></div>
+      </form>
+    </dialog>
+    <dialog class="small-dialog" id="recover-auto-save" aria-labelledby="recover-title">
+      <h2 id="recover-title">Recover an Auto Save</h2>
+      <p>Choose a browser recovery copy. Restoring opens a new working copy; the recovery stays until you delete it. Copies from other tabs are listed too.</p>
+      <label class="field">Recovery copy <select id="recovery-copies" aria-label="Recovery copy"></select></label>
+      <p id="recovery-error" role="alert"></p>
+      <div class="confirm-actions"><button id="recovery-later" type="button">Keep for later</button><button id="recovery-delete" type="button">Delete selected copy</button><button id="recovery-restore" type="button" class="primary">Restore selected copy</button></div>
     </dialog>
     <input type="file" id="open-file" hidden accept=".pecha-web,.json,.txt" />
     <div id="print-pages"></div>

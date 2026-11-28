@@ -8,6 +8,7 @@ import {
   normalizeFontCatalog,
 } from "./document.js";
 import { collectFontCatalog } from "./font-inventory.js";
+import { Recovery } from "./recovery.js";
 import { VisualEditor } from "./editor.js";
 import { Dialogs } from "./dialogs.js";
 const $ = (s) => document.querySelector(s);
@@ -41,6 +42,11 @@ const setDoc = (d) => {
   updateStatus();
 };
 const dialogs = new Dialogs(() => doc, setDoc, editor, checkpoint);
+const recovery = new Recovery({
+  snapshot: () => ({ doc: { ...doc, name: $("#window-title").value.trim() || doc.name, html: editor.collect() }, savedCopy }),
+  dirty: () => dirty,
+  notify: text => { $("#recovery-status").textContent = text; },
+});
 let fontInventorySource = null;
 function updateFontInventory() {
   if (fontInventorySource?.doc === doc && fontInventorySource.html === doc.html &&
@@ -115,6 +121,7 @@ function save() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   savedCopy = clone(file);
   dirty = false;
+  recovery.clearOwned();
   updateStatus();
   status("Saved in the web rebuild format (.pecha-web).");
 }
@@ -182,6 +189,7 @@ async function execute(command) {
       undo = [];
       redo = [];
       savedCopy = null;
+      recovery.clearOwned();
       doc = { ...doc, name: "Untitled", html: "<p><br></p>", fontCatalog: { families: [], sizes: [] } };
       editor.savedSelection = null;
       editor.render(doc);
@@ -191,6 +199,14 @@ async function execute(command) {
     },
     open: () => $("#open-file").click(),
     save,
+    autoSave: () => {
+      $("#auto-save-enabled").checked = recovery.preferences.enabled;
+      $("#auto-save-minutes").value = recovery.preferences.minutes;
+      $("#auto-save-minutes").disabled = !recovery.preferences.enabled;
+      $("#auto-save-error").textContent = "";
+      $("#auto-save").showModal();
+    },
+    recover: () => openRecovery(),
     saveAs: () => {
       $("#save-as-name").value = doc.name;
       $("#save-as").showModal();
@@ -304,6 +320,7 @@ async function execute(command) {
       undo = [];
       redo = [];
       savedCopy = null;
+      recovery.clearOwned();
       doc = syntheticExample();
       editor.savedSelection = null;
       editor.render(doc);
@@ -336,7 +353,8 @@ const menus = {
     unavailable("Save Content Only..."),
     unavailable("Save Annotations Only..."),
     unavailable("Save Template Only..."),
-    unavailable("Auto Save..."),
+    item("Auto Save...", "autoSave"),
+    item("Recover Auto Save...", "recover"),
     { ...item("Revert to Saved File", "revert"), enabled: () => !!savedCopy },
     null,
     unavailable("Export to RTF..."),
@@ -662,6 +680,7 @@ $("#open-file").onchange = async (e) => {
     undo = [];
     redo = [];
     doc = next;
+    recovery.clearOwned();
     savedCopy = clone(doc);
     editor.savedSelection = null;
     editor.render(doc);
@@ -696,12 +715,7 @@ document.addEventListener("keydown", (e) => {
     ]?.focus();
     return;
   }
-  if (
-    $("#dialog").open ||
-    $("#confirm-replace").open ||
-    $("#save-as").open ||
-    $("#revert-document").open
-  )
+  if (document.querySelector("dialog[open]"))
     return;
   const cmd = e.ctrlKey || e.metaKey;
   if (cmd && e.key.toLowerCase() === "s" && !e.altKey) {
@@ -752,6 +766,66 @@ window.addEventListener("beforeunload", (e) => {
     e.returnValue = "";
   }
 });
+$("#auto-save-enabled").onchange = e => { $("#auto-save-minutes").disabled = !e.target.checked; };
+$("#auto-save form").onsubmit = e => {
+  if (e.submitter?.value === "cancel") return;
+  e.preventDefault();
+  try {
+    recovery.configure({ enabled: $("#auto-save-enabled").checked, minutes: Number($("#auto-save-minutes").value) });
+    $("#auto-save").close();
+  } catch (error) { $("#auto-save-error").textContent = error.message; }
+};
+$("#auto-save").addEventListener("close", () => editor.restore());
+let recoveryCopies = [];
+function refreshRecovery() {
+  try {
+    recoveryCopies = recovery.list();
+    $("#recovery-copies").replaceChildren(...recoveryCopies.map(copy => new Option(
+      `${copy.doc.name || "Untitled"} — ${new Date(copy.savedAt).toLocaleString()}`, copy.key,
+    )));
+    $("#recovery-error").textContent = recoveryCopies.length ? "" : "No browser recovery copies are available.";
+  } catch {
+    recoveryCopies = [];
+    $("#recovery-copies").replaceChildren();
+    $("#recovery-error").textContent = "Browser recovery storage is unavailable.";
+  }
+  $("#recovery-delete").disabled = $("#recovery-restore").disabled = !recoveryCopies.length;
+}
+function openRecovery() { refreshRecovery(); $("#recover-auto-save").showModal(); }
+$("#recovery-later").onclick = () => $("#recover-auto-save").close();
+$("#recovery-delete").onclick = () => {
+  try { recovery.remove($("#recovery-copies").value); refreshRecovery(); }
+  catch { $("#recovery-error").textContent = "This recovery copy could not be deleted."; }
+};
+$("#recovery-restore").onclick = async () => {
+  const copy = recoveryCopies.find(c => c.key === $("#recovery-copies").value);
+  if (!copy) return;
+  let restored, original;
+  try {
+    restored = loadDocument(copy.doc);
+    original = copy.savedCopy ? loadDocument(copy.savedCopy) : null;
+  } catch {
+    $("#recovery-error").textContent = "This recovery copy is invalid. Your current document has not changed.";
+    return;
+  }
+  $("#recover-auto-save").close();
+  if (!(await confirmReplacement())) { openRecovery(); return; }
+  if (copy.key !== recovery.key) recovery.clearOwned();
+  recovery.fork();
+  doc = restored;
+  savedCopy = original;
+  dirty = true;
+  undo = []; redo = [];
+  editor.savedSelection = null;
+  editor.render(doc);
+  updateStatus();
+  status("Recovery restored. Download a copy to keep your work.");
+};
+setInterval(() => recovery.flush(), 1000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") recovery.flush(true); });
+window.addEventListener("pagehide", () => recovery.flush(true));
 editor.render(doc);
 updateStatus();
 status("Ready");
+$("#recovery-status").textContent = recovery.preferences.enabled ? `Auto Save every ${recovery.preferences.minutes} min` : "Auto Save off";
+try { if (recovery.list().length) openRecovery(); } catch { /* Ordinary editing still works. */ }

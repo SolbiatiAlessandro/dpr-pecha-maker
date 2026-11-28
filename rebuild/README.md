@@ -50,6 +50,8 @@ node rebuild/test/cross-page-formatting.cjs http://127.0.0.1:8766/rebuild/
 node rebuild/test/page-navigation.cjs http://127.0.0.1:8766/rebuild/
 node rebuild/test/font-toolbar.cjs http://127.0.0.1:8766/rebuild/
 node rebuild/test/font-inventory.cjs http://127.0.0.1:8766/rebuild/
+node rebuild/test/recovery.mjs
+BASE_URL=http://127.0.0.1:8766/rebuild/ node rebuild/test/recovery.browser.mjs
 node rebuild/test/validation-regressions.cjs
 node rebuild/test/placement-regressions.cjs
 ```
@@ -70,8 +72,12 @@ The navigation suite checks Left/Right across page boundaries, repeated Shift-se
 
 The header supports naming and downloading a document or printing to PDF. Formatting, undo/redo, alignment, layout, page setup and print placement are directly accessible. Original menu commands remain available in the web navigation; unfinished capabilities remain visibly disabled.
 
-New, open and example replacement ask what to do with unsaved changes. Browser navigation/reload uses the browser’s unsaved-work warning. This does not provide crash recovery or automatic local storage. Revert restores the last opened/downloaded snapshot in this session and can be undone. A successful file switch starts its own undo history. Save As downloads the web format under a chosen name.
+New, open and example replacement ask what to do with unsaved changes. Browser navigation/reload uses the browser’s unsaved-work warning. Optional Auto Save provides separate browser recovery copies as described below. Revert restores the last opened/downloaded snapshot in this session and can be undone. A successful file switch starts its own undo history. Save As downloads the web format under a chosen name.
 
 Font-size keyboard checks cover Enter/Tab commits, Escape cancellation, invalid input recovery, mixed Latin/Tibetan selections, subsequent typing and one-step undo/redo. Escape discards an uncommitted size; invalid sizes restore the previous displayed value. Original Windows keyboard behavior and the intermittent font-control failure observed during concurrent QA remain unverified.
 
 The toolbar lists document-used font families and suggests document-used point sizes. Add a new family through Format → Font. The list retains previously used fonts/sizes through text removal and undo, saves in `.pecha-web`, and resets when starting or opening another document. The Font dialog includes imported names and sizes alongside the rebuild's available choices. These names do not verify that a font is installed; original locked-keyboard defaults and native font availability remain open.
+
+File → Auto Save enables browser recovery at a chosen interval of 1–60 minutes (off initially). Pending edits also save when the page is hidden or left, where browser events permit. File → Recover Auto Save restores text, formatting, layout and the saved baseline used by Revert. Each tab writes a separate copy; restoring retains the source until explicitly deleted. Saving a download or intentionally replacing a document removes only that working session's copy. Disabling Auto Save retains existing copies. Storage failures are reported without blocking editing.
+
+Browser recovery is separate from native `.pxr` files: it does not write beside a source file or delete all recovery on normal application exit. Browser data removal, storage limits and a crash before the next save can still lose unsaved work; download files for lasting storage. Original Windows runtime verification remains open.

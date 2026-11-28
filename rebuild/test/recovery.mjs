@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { Recovery } from '../recovery.js';
+const data=new Map();let clock=0,pending=true,body='first',notices=[];
+const storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k),key:i=>[...data.keys()][i],get length(){return data.size}};
+const create=id=>new Recovery({storage:()=>storage,now:()=>clock,id,dirty:()=>pending,snapshot:()=>({doc:{format:'pechamaker-web-desktop',html:body}}),notify:t=>notices.push(t)});
+const a=create('a');assert.equal(a.flush(true),false);
+a.configure({enabled:true,minutes:1});clock=59999;assert.equal(a.flush(),false);clock=60000;assert(a.flush());assert.equal(a.list().length,1);
+clock=120000;assert.equal(a.flush(),false);body='second';assert(a.flush(true));assert.equal(a.list()[0].doc.html,'second');
+pending=false;body='clean';assert.equal(a.flush(true),false);pending=true;
+a.configure({enabled:false,minutes:1});assert.equal(a.flush(true),false);assert.equal(a.list().length,1);
+assert.throws(()=>a.configure({enabled:true,minutes:0}));assert.throws(()=>a.configure({enabled:true,minutes:61}));assert.throws(()=>a.configure({enabled:true,minutes:1.5}));
+a.configure({enabled:true,minutes:1});const b=create('b');assert.equal(b.preferences.enabled,true);assert(b.flush(true));assert.equal(a.list().length,2);a.clearOwned();assert.equal(b.list().length,1);
+data.set(a.prefix+'bad','{broken');assert.equal(b.list().length,1);
+body='third';const original=storage.setItem;storage.setItem=()=>{throw Error('QuotaExceededError')};assert.equal(b.flush(true),false);assert.match(notices.at(-1),/unavailable/);assert.throws(()=>b.configure({enabled:false,minutes:1}),/could not be stored/);storage.setItem=original;assert(b.flush(true));assert.equal(b.list()[0].doc.html,'third');
+const unavailable=new Recovery({storage:()=>{throw Error('SecurityError')},id:'x',snapshot:()=>({}),dirty:()=>true});assert.equal(unavailable.preferences.enabled,false);assert.throws(()=>unavailable.list());
+console.log('PASS: interval, unchanged/clean/off suppression, limits, persistence, tab isolation, malformed data, quota failure/retry and unavailable storage.');
