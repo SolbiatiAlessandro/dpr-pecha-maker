@@ -16,6 +16,8 @@ const menu = async (name, item) => {
     .click();
 };
 try {
+  await page.goto(base + '?demo');
+  assert((await page.locator('#pages').textContent()).includes('A direct visual editing example.'));
   await page.goto(base);
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({
@@ -234,11 +236,11 @@ try {
   // Two pecha pages on each printed sheet, with centered placement.
   await menu("Pecha", "Placement Controls...");
   await page
-    .getByRole("spinbutton", { name: "Pecha Pages per Sheet", exact: true })
-    .fill("2");
-  await page
     .getByLabel("Centered between the Top and Bottom Margins", { exact: true })
     .check();
+  await page
+    .getByRole("spinbutton", { name: "Pecha Pages per Sheet", exact: true })
+    .fill("2");
   await page.getByRole("button", { name: "OK", exact: true }).click();
   await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
   assert.equal(

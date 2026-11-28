@@ -24,6 +24,38 @@ function offset(root, node, position) {
     return 0;
   }
 }
+// Text offsets alone cannot distinguish the end of one paragraph from the
+// start of the next (including empty paragraphs and explicit page breaks).
+function blocks(editors) {
+  const groups = [];
+  for (const e of editors) for (const p of e.children) {
+    if (p.dataset.continuation && groups.length) groups.at(-1).push(p);
+    else groups.push([p]);
+  }
+  return groups;
+}
+function bookmark(editors, node, position) {
+  const groups = blocks(editors);
+  for (let block = 0; block < groups.length; block++) {
+    let at = 0;
+    for (const p of groups[block]) {
+      if (p.contains(node)) return { block, offset: at + offset(p, node, position) };
+      at += p.textContent.length;
+    }
+  }
+  return null;
+}
+function bookmarkedPoint(editors, mark) {
+  const group = blocks(editors)[mark?.block];
+  if (!group) return null;
+  let at = mark.offset;
+  for (const p of group) {
+    if (at <= p.textContent.length) return { editor: p.closest('.page-editor'), point: point(p, at) };
+    at -= p.textContent.length;
+  }
+  const p = group.at(-1);
+  return { editor: p.closest('.page-editor'), point: point(p, p.textContent.length) };
+}
 function fragmentAt(p, start, end) {
   const r = document.createRange();
   r.setStart(...point(p, start));
@@ -100,7 +132,11 @@ export class VisualEditor {
         foundEnd = true;
       } else if (!foundEnd) end += e.textContent.length;
     }
-    return foundStart && foundEnd ? { start, end } : null;
+    return foundStart && foundEnd ? {
+      start, end,
+      anchor: bookmark(this.editors(), r.startContainer, r.startOffset),
+      focus: bookmark(this.editors(), r.endContainer, r.endOffset),
+    } : null;
   }
   restore(s = this.savedSelection) {
     if (!s) return;
@@ -113,8 +149,8 @@ export class VisualEditor {
         at -= len;
       }
     };
-    const a = find(s.start),
-      b = find(s.end);
+    const a = bookmarkedPoint(editors, s.anchor) || find(s.start),
+      b = bookmarkedPoint(editors, s.focus) || find(s.end);
     if (!a || !b) return;
     a.editor.focus({ preventScroll: true });
     const r = document.createRange();
@@ -384,11 +420,9 @@ export class VisualEditor {
         r.insertNode(span);
       }
     }
+    const current = s.start === s.end ? this.selection() : s;
     this.doc.html = this.collect();
-    this.render(
-      this.doc,
-      s.start === s.end ? { start: s.start + 1, end: s.end + 1 } : s,
-    );
+    this.render(this.doc, current);
     this.onChange();
   }
   align(value) {
@@ -411,10 +445,11 @@ export class VisualEditor {
     target.replaceChildren();
     const editors = this.editors();
     const d = this.doc;
+    const count = d.pecha && d.placement.center ? d.placement.count : 1;
     let sheet,
       slot = 0;
     for (let i = 0; i < editors.length; i++) {
-      if (!sheet || slot === (d.pecha ? d.placement.count : 1)) {
+      if (!sheet || slot >= count) {
         sheet = document.createElement("section");
         sheet.className = "paper print-sheet";
         sheet.style.width = d.paper.width * PX + "px";
@@ -424,11 +459,11 @@ export class VisualEditor {
       }
       const { paper, editor } = this.page(i, true);
       editor.innerHTML = editors[i].innerHTML;
-      const total = d.placement.count * d.height * PX,
-        top = d.placement.center
-          ? (d.paper.height * PX - total) / 2
-          : d.paper.margin * PX;
-      paper.style.cssText = `position:absolute;left:0;top:${d.pecha ? top + slot * d.height * PX - d.paper.margin * PX : 0}px;width:${d.paper.width * PX}px;height:${d.paper.height * PX}px;background:transparent;box-shadow:none;overflow:visible`;
+      const usable = d.paper.height - 2 * d.paper.margin;
+      const top = !d.placement.center ? d.paper.margin
+        : count === 1 ? (d.paper.height - d.height) / 2
+        : d.paper.margin + slot * (usable - d.height) / (count - 1);
+      paper.style.cssText = `position:absolute;left:0;top:${d.pecha ? (top - d.paper.margin) * PX : 0}px;width:${d.paper.width * PX}px;height:${d.pecha ? (d.height + d.paper.margin) * PX : d.paper.height * PX}px;background:transparent;box-shadow:none;overflow:visible`;
       sheet.append(paper);
       slot++;
     }

@@ -1,0 +1,18 @@
+"""Copy only the rebuild runtime and its public assets into a static demo."""
+from pathlib import Path
+import argparse
+import shutil
+parser = argparse.ArgumentParser()
+parser.add_argument("output", type=Path)
+args = parser.parse_args()
+root = Path(__file__).resolve().parents[1]
+dest = args.output.resolve()
+(dest / "rebuild").mkdir(parents=True, exist_ok=True)
+(dest / "src").mkdir(exist_ok=True)
+for path in (root / "rebuild").iterdir():
+    if path.suffix in (".js", ".css", ".html"):
+        shutil.copy2(path, dest / "rebuild" / path.name)
+shutil.copytree(root / "fonts", dest / "fonts", dirs_exist_ok=True)
+shutil.copy2(root / "src/folio.js", dest / "src/folio.js")
+(dest / "index.html").write_text('<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=rebuild/?demo"><title>PechaMaker Rebuild Demo</title></head><body><a href="rebuild/?demo">Open PechaMaker rebuild demo</a></body></html>')
+print(dest)

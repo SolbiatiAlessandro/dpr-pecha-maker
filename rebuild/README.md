@@ -33,3 +33,20 @@ These are synthetic examples rendered by the rebuild, not original PechaMaker sc
 ![Original-style layout controls](review/layout-controls.png)
 
 ![Selected rich text across compact pecha pages](review/selected-text.png)
+
+## Rebuild demo and regression checks
+
+The separate review demo is https://pechamaker-rebuild-demo.lessand-ro.chatgpt.site (owner-private; sign in with the owning ChatGPT account). Production remains separate. `?demo` opens synthetic content; the ordinary route opens an empty document.
+
+Run the original browser suite and the targeted regressions from the repository root with the local server running:
+
+```sh
+node rebuild/test/editor.browser.mjs
+node rebuild/test/editor-boundaries.cjs
+node rebuild/test/validation-regressions.cjs
+node rebuild/test/placement-regressions.cjs
+```
+
+The boundary suite checks Latin/Tibetan Enter, blank paragraphs, soft line breaks and explicit page breaks. The validation suite checks invalid Apply values and Cancel. Placement checks margin-anchored four-up/two-up, centered single-page and top single-page output. These are web/reference-document checks, not Windows runtime equivalence.
+
+`python3 tools/build-rebuild-demo.py /absolute/path/to/dist` packages only the rebuild runtime, folio helper and public fonts for the separate demo. It excludes tests, reference files, private material and the old UI.

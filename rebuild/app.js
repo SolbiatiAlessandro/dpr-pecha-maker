@@ -8,7 +8,7 @@ import {
 import { VisualEditor } from "./editor.js";
 import { Dialogs } from "./dialogs.js";
 const $ = (s) => document.querySelector(s);
-let doc = newDocument(),
+let doc = new URLSearchParams(location.search).has("demo") ? syntheticExample() : newDocument(),
   dirty = false,
   undo = [],
   redo = [],

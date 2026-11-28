@@ -22,6 +22,7 @@ export class Dialogs {
     this.el = document.querySelector("#dialog");
     this.content = document.querySelector("#dialog-content");
     this.form = this.el.querySelector("form");
+    this.form.querySelectorAll('[value="cancel"]').forEach(b => b.formNoValidate = true);
     this.form.addEventListener("submit", (e) => {
       if (e.submitter?.value === "cancel") return;
       e.preventDefault();
@@ -70,6 +71,9 @@ export class Dialogs {
                   ? Number(n.value)
                   : n.value,
           );
+        if (kind === 'placement' && n.name === 'placement.center') {
+          this.content.querySelector('[name="placement.count"]').disabled = !n.checked;
+        }
       }
     };
     this.render();
@@ -129,10 +133,11 @@ export class Dialogs {
       html = `<fieldset><legend>Paper</legend>${N("Width (inches)", "paper.width", 3, 30)}${N("Height (inches)", "paper.height", 3, 40)}${N("Margins (inches)", "paper.margin", 0, 3)}<button type="button" id="landscape">Swap Portrait / Landscape</button></fieldset><p class="note">Select a printer or Save as PDF in the browser print dialog.</p>`;
     } else if (this.kind === "placement") {
       title = "Pecha Placement on the Paper";
-      html = `<fieldset><legend>Vertical Placement</legend>${C("Centered between the Top and Bottom Margins", "placement.center")}<p>When unchecked: Single Pecha at the Top Margin</p></fieldset><fieldset><legend>Pecha Pages per Sheet</legend>${N("Pecha Pages per Sheet", "placement.count", 1, 20, 1)}</fieldset><p class="note">Horizontal Placement: Pecha pages always extend from the left paper margin to the right paper margin.</p>`;
+      html = `<fieldset><legend>Vertical Placement</legend>${C("Centered between the Top and Bottom Margins", "placement.center")}<p>When unchecked: Single Pecha at the Top Margin</p></fieldset><fieldset><legend>Pecha Pages per Sheet</legend>${N("Pecha Pages per Sheet", "placement.count", 1, 9, 1)}</fieldset><p class="note">Horizontal Placement: Pecha pages always extend from the left paper margin to the right paper margin.</p>`;
     }
     document.querySelector("#dialog-title").textContent = title;
     this.content.innerHTML = html;
+    if (this.kind === 'placement') this.content.querySelector('[name="placement.count"]').disabled = !d.placement.center;
     this.content.querySelectorAll("[data-tab]").forEach(
       (b) =>
         (b.onclick = () => {
@@ -164,6 +169,7 @@ export class Dialogs {
   }
   apply() {
     try {
+      if (!this.form.reportValidity()) return false;
       if (this.kind === "font") {
         const properties = Object.fromEntries(
           [...this.dirty].map((k) => [k, this.fontValues[k]]),

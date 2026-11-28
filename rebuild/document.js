@@ -182,6 +182,19 @@ export function validate(d) {
     Math.floor((d.paper.height - 2 * d.paper.margin) / d.height),
     "Pecha pages per sheet",
   );
+  for (const [value, label] of [
+    [d.placement.count, 'Pecha pages per sheet'], [d.counts.title, 'Title count'],
+    [d.counts.fancy, 'Fancy count'], [d.number.start, 'Page number'],
+    [d.folio.start, 'Folio number'], ...Object.values(d.types).map(t => [t.lines, 'Line count']),
+  ]) if (!Number.isInteger(value)) throw Error(`${label} must be a whole number.`);
+  bounded(d.placement.count, 1, 9, 'Pecha pages per sheet');
+  bounded(d.line.tab, 0.05, 3, 'Tab width');
+  bounded(d.line.height, 0.05, 2, 'Line height');
+  bounded(d.line.baseline, 0, 2, 'Baseline adjustment');
+  for (const n of [d.number, d.folio]) {
+    bounded(n.size, 4, 72, 'Number font size');
+    bounded(n.inset, 0, 1, 'Number inset');
+  }
   bounded(d.number.start, 0, 9999, "Beginning page number");
   bounded(d.folio.start, 0, 999, "Beginning folio number");
 }
