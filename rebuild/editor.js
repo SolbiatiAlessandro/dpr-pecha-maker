@@ -1,5 +1,7 @@
 import { pageType, sanitizeHTML } from "./document.js";
 const PX = 96;
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+const textBoundaries = (text) => [...graphemes.segment(text)].map((s) => s.index).concat(text.length);
 const textNodes = (root) => {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT),
     nodes = [];
@@ -71,6 +73,7 @@ export class VisualEditor {
     this.onSelection = onSelection;
     this.savedSelection = null;
     this.rendering = false;
+    root.addEventListener("beforeinput", (e) => this.deleteAtPageBoundary(e));
     root.addEventListener("input", () => {
       if (this.rendering) return;
       this.doc.html = this.collect();
@@ -109,6 +112,74 @@ export class VisualEditor {
   editors() {
     return [...this.root.querySelectorAll(".page-editor")];
   }
+  deleteAtPageBoundary(event) {
+    const backward = event.inputType === "deleteContentBackward";
+    if (!backward && event.inputType !== "deleteContentForward") return;
+    const selection = getSelection();
+    if (!selection.isCollapsed || !selection.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    const page = (range.startContainer.nodeType === Node.ELEMENT_NODE
+      ? range.startContainer : range.startContainer.parentElement).closest(".page-editor");
+    const pages = this.editors(), index = pages.indexOf(page);
+    if (index < 0 || (backward ? index === 0 : index === pages.length - 1)) return;
+    const edge = document.createRange();
+    edge.selectNodeContents(page);
+    if (backward) edge.setEnd(range.startContainer, range.startOffset);
+    else edge.setStart(range.startContainer, range.startOffset);
+    // Only bridge page boundaries. Ordinary paragraph and soft-line editing
+    // within a page remains the browser's responsibility.
+    const remainder = edge.cloneContents();
+    if (remainder.textContent.length) return;
+    if (remainder.querySelector("br")) {
+      const p = (range.startContainer.nodeType === Node.ELEMENT_NODE
+        ? range.startContainer : range.startContainer.parentElement).closest("p");
+      // A solitary <br> is the browser's empty-paragraph placeholder.
+      // Real soft breaks or other empty paragraphs on this page stay native.
+      if (!p || p.textContent.length || p.childNodes.length !== 1 || p.firstChild.nodeName !== "BR" ||
+        (backward ? p.previousElementSibling : p.nextElementSibling)) return;
+    }
+    const mark = bookmark(pages, range.startContainer, range.startOffset);
+    if (!mark) return;
+    const host = document.createElement("div");
+    host.innerHTML = this.collect();
+    const p = host.children[mark.block];
+    if (!p) return;
+    event.preventDefault();
+    if (p.dataset.hardBreak) {
+      p.remove();
+      mark.block = Math.max(0, mark.block - (backward ? 1 : 0));
+      mark.offset = backward ? host.children[mark.block].textContent.length : 0;
+    } else if (backward ? mark.offset > 0 : mark.offset < p.textContent.length) {
+      // A paragraph can span several rendered pages. Delete one grapheme,
+      // keeping surrogate pairs and Tibetan combining sequences intact.
+      const boundaries = textBoundaries(p.textContent);
+      const start = backward ? boundaries.findLast((at) => at < mark.offset) : mark.offset;
+      const end = backward ? mark.offset : boundaries.find((at) => at > mark.offset);
+      const deletion = document.createRange();
+      deletion.setStart(...point(p, start));
+      deletion.setEnd(...point(p, end));
+      deletion.deleteContents();
+      mark.offset = start;
+    } else {
+      const neighbor = backward ? p.previousElementSibling : p.nextElementSibling;
+      if (!neighbor) return;
+      if (neighbor.dataset.hardBreak) {
+        neighbor.remove();
+        if (backward) mark.block--;
+      } else {
+        const left = backward ? neighbor : p, right = backward ? p : neighbor;
+        mark.offset = left.textContent.length;
+        if (!left.textContent.length) left.replaceChildren();
+        if (right.textContent.length) left.append(...right.childNodes);
+        right.remove();
+        if (!left.childNodes.length) left.append(document.createElement("br"));
+        if (backward) mark.block--;
+      }
+    }
+    this.doc.html = sanitizeHTML(host.innerHTML);
+    this.render(this.doc, { anchor: mark, focus: { ...mark } });
+    this.onChange();
+  }
   selection() {
     const s = getSelection();
     if (
@@ -136,6 +207,7 @@ export class VisualEditor {
       start, end,
       anchor: bookmark(this.editors(), r.startContainer, r.startOffset),
       focus: bookmark(this.editors(), r.endContainer, r.endOffset),
+      backward: s.anchorNode !== r.startContainer || s.anchorOffset !== r.startOffset,
     } : null;
   }
   restore(s = this.savedSelection) {
@@ -153,11 +225,7 @@ export class VisualEditor {
       b = bookmarkedPoint(editors, s.focus) || find(s.end);
     if (!a || !b) return;
     a.editor.focus({ preventScroll: true });
-    const r = document.createRange();
-    r.setStart(...a.point);
-    r.setEnd(...b.point);
-    getSelection().removeAllRanges();
-    getSelection().addRange(r);
+    getSelection().setBaseAndExtent(...(s.backward ? b.point : a.point), ...(s.backward ? a.point : b.point));
     this.savedSelection = s;
   }
   collect() {
@@ -373,6 +441,10 @@ export class VisualEditor {
         );
         if (boundary > lo * 0.5) lo = boundary + 1;
       }
+      // A page boundary must not split an emoji surrogate pair or a Tibetan
+      // base/combining sequence, even in text with no word separators.
+      const boundaries = textBoundaries(p.textContent);
+      lo = boundaries.findLast((at) => at > 0 && at <= lo) || boundaries[1];
       const first = fragmentAt(p, 0, lo);
       current.editor.append(first);
       empty = false;

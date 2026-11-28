@@ -17,8 +17,8 @@ let doc = new URLSearchParams(location.search).has("demo")
   redo = [],
   menu = null;
 const checkpoint = () => {
-  if (JSON.stringify(undo.at(-1)) === JSON.stringify(doc)) return;
-  undo.push(clone(doc));
+  if (JSON.stringify(undo.at(-1)?.doc) === JSON.stringify(doc)) return;
+  undo.push({ doc: clone(doc), selection: editor.selection() || editor.savedSelection });
   if (undo.length > 100) undo.shift();
   redo = [];
 };
@@ -133,10 +133,11 @@ function history(direction) {
   const from = direction === "undo" ? undo : redo,
     to = direction === "undo" ? redo : undo;
   if (!from.length) return;
-  to.push(clone(doc));
-  doc = from.pop();
-  editor.savedSelection = null;
-  editor.render(doc);
+  to.push({ doc: clone(doc), selection: editor.selection() || editor.savedSelection });
+  const state = from.pop();
+  doc = state.doc;
+  editor.savedSelection = state.selection;
+  editor.render(doc, state.selection);
   dirty = true;
   updateStatus();
 }
@@ -589,7 +590,8 @@ $("#font-size").onchange = (e) => {
     editor.format({ fontSize: size + "pt" });
   }
 };
-$("#pages").addEventListener("beforeinput", () => checkpoint());
+// Capture before the editor's custom boundary operation changes the model.
+$("#pages").addEventListener("beforeinput", () => checkpoint(), true);
 $("#open-file").onchange = async (e) => {
   const f = e.target.files[0];
   if (!f) return;

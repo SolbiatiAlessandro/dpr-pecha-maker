@@ -44,11 +44,14 @@ Run the original browser suite and the targeted regressions from the repository 
 node rebuild/test/editor.browser.mjs
 node rebuild/test/workspace.browser.mjs
 node rebuild/test/editor-boundaries.cjs
+node rebuild/test/page-deletion.cjs http://127.0.0.1:8766/rebuild/
 node rebuild/test/validation-regressions.cjs
 node rebuild/test/placement-regressions.cjs
 ```
 
 The workspace suite exercises renamed downloads, Save As, keyboard save, formatting and undo/redo, revert-to-saved, save/discard/cancel when replacing a document, reload protection, invalid-file preservation, and narrow-screen menus/dialogs. The boundary suite checks Latin/Tibetan Enter, blank paragraphs, soft line breaks and explicit page breaks. The validation suite checks invalid Apply values and Cancel. Placement checks margin-anchored four-up/two-up, centered single-page and top single-page output. These are web/reference-document checks, not Windows runtime equivalence.
+
+The page-deletion suite checks Backspace/Delete across automatic page boundaries, paragraph joins, empty paragraphs and explicit page breaks, including Tibetan combining sequences and emoji. Undo/redo restores the caret or selection direction as well as content. Page splits preserve grapheme boundaries. Cross-page range replacement, clipboard behavior and arrow-key navigation still need broader coverage.
 
 `python3 tools/build-rebuild-demo.py /absolute/path/to/dist` packages only the rebuild runtime, folio helper and public fonts for the separate demo. It excludes tests, reference files, private material and the old UI.
 
