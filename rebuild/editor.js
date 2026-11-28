@@ -626,6 +626,56 @@ export class VisualEditor {
     this.render(this.doc, current);
     this.onChange();
   }
+  commandActive(command) {
+    const s = this.selection();
+    if (!s || s.start === s.end) return document.queryCommandState(command);
+    let at = 0;
+    const selected = this.editors().flatMap(textNodes).filter((node) => {
+      const start = at; at += node.length;
+      return at > s.start && start < s.end;
+    });
+    return selected.length > 0 && selected.every((node) => {
+      const style = getComputedStyle(node.parentElement);
+      if (command === "bold") return Number(style.fontWeight) >= 600;
+      if (command === "italic") return /italic|oblique/.test(style.fontStyle);
+      if (command === "underline") {
+        // Decorations propagate from ancestors, unlike font weight/style.
+        for (let e = node.parentElement; e && this.root.contains(e); e = e.parentElement)
+          if (getComputedStyle(e).textDecorationLine.includes("underline")) return true;
+      }
+      return false;
+    });
+  }
+  toggleAcrossPages(command) {
+    if (!this.spansPages()) return false;
+    const selection = this.selection(), target = !this.commandActive(command);
+    const range = getSelection().getRangeAt(0), parts = [];
+    for (const page of this.editors()) {
+      if (!range.intersectsNode(page)) continue;
+      const part = document.createRange();
+      part.selectNodeContents(page);
+      if (page.contains(range.startContainer)) part.setStart(range.startContainer, range.startOffset);
+      if (page.contains(range.endContainer)) part.setEnd(range.endContainer, range.endOffset);
+      if (part.toString().length) parts.push({ page, part });
+    }
+    // A browser command acts on one editing host. Apply one consistent target
+    // state to each selected page, then collect/reflow once as one undo step.
+    this.rendering = true;
+    try {
+      for (const { page, part } of parts) {
+        page.focus({ preventScroll: true });
+        getSelection().setBaseAndExtent(part.startContainer, part.startOffset, part.endContainer, part.endOffset);
+        if (document.queryCommandState(command) !== target) document.execCommand(command);
+      }
+      this.doc.html = this.collect();
+    } finally {
+      this.rendering = false;
+      this.render(this.doc, selection);
+      this.paintSelection();
+    }
+    this.onChange();
+    return true;
+  }
   align(value) {
     this.restore();
     const sel = getSelection();

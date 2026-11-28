@@ -84,7 +84,7 @@ function updateStatus() {
       .querySelector(`[data-command="${command}"]`)
       ?.setAttribute(
         "aria-pressed",
-        String(!!p && document.queryCommandState(command)),
+        String(!!p && editor.commandActive(command)),
       );
   }
 }
@@ -145,6 +145,7 @@ function history(direction) {
 function style(command) {
   checkpoint();
   editor.restore();
+  if (editor.toggleAcrossPages(command)) return;
   document.execCommand(command);
   doc.html = editor.collect();
   dirty = true;

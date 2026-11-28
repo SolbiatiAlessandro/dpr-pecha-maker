@@ -46,6 +46,7 @@ node rebuild/test/workspace.browser.mjs
 node rebuild/test/editor-boundaries.cjs
 node rebuild/test/page-deletion.cjs http://127.0.0.1:8766/rebuild/
 node rebuild/test/cross-page-selection.cjs http://127.0.0.1:8766/rebuild/
+node rebuild/test/cross-page-formatting.cjs http://127.0.0.1:8766/rebuild/
 node rebuild/test/validation-regressions.cjs
 node rebuild/test/placement-regressions.cjs
 ```
@@ -54,7 +55,9 @@ The workspace suite exercises renamed downloads, Save As, keyboard save, formatt
 
 The page-deletion suite checks Backspace/Delete across automatic page boundaries, paragraph joins, empty paragraphs and explicit page breaks, including Tibetan combining sequences and emoji. Undo/redo restores the caret or selection direction as well as content. Page splits preserve grapheme boundaries and enclosing inline styles.
 
-The cross-page selection suite covers forward/backward replacement, deletion, paragraph/soft/page breaks, multiline plain and sanitized rich paste, copy/cut, select-all (including empty paragraphs), three-page ranges, undo/redo and visible selection highlighting. Clipboard tests dispatch browser ClipboardEvents with DataTransfer; they do not verify OS clipboard permissions or native Windows behavior. Cross-page arrow-key navigation, IME composition, drag/drop and formatting toggles need further checks.
+The cross-page selection suite covers forward/backward replacement, deletion, paragraph/soft/page breaks, multiline plain and sanitized rich paste, copy/cut, select-all (including empty paragraphs), three-page ranges, undo/redo and visible selection highlighting. Clipboard tests dispatch browser ClipboardEvents with DataTransfer; they do not verify OS clipboard permissions or native Windows behavior. Cross-page arrow-key navigation, IME composition and drag/drop need further checks.
+
+The cross-page formatting suite checks consistent Bold/Italic/Underline toggles across mixed selections, both selection directions, three pages and automatically continued Tibetan text. It checks that unselected text, font family, size and color survive, that each operation is one undo/redo step, and that the result survives save/reopen. Toolbar pressed states reflect the complete selection. Native Windows formatting equivalence remains unverified.
 
 `python3 tools/build-rebuild-demo.py /absolute/path/to/dist` packages only the rebuild runtime, folio helper and public fonts for the separate demo. It excludes tests, reference files, private material and the old UI.
 
