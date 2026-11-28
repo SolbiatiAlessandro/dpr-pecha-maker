@@ -37,6 +37,12 @@ function blocks(editors) {
   return groups;
 }
 function bookmark(editors, node, position) {
+  if (editors.includes(node)) {
+    const atEnd = position >= node.childNodes.length;
+    node = atEnd ? node.lastElementChild : node.childNodes[position];
+    if (!node) return null;
+    position = atEnd ? node.childNodes.length : 0;
+  }
   const groups = blocks(editors);
   for (let block = 0; block < groups.length; block++) {
     let at = 0;
@@ -59,21 +65,50 @@ function bookmarkedPoint(editors, mark) {
   return { editor: p.closest('.page-editor'), point: point(p, p.textContent.length) };
 }
 function fragmentAt(p, start, end) {
-  const r = document.createRange();
-  r.setStart(...point(p, start));
-  r.setEnd(...point(p, end));
-  const copy = p.cloneNode(false);
-  copy.append(r.cloneContents());
+  if (start === end) return p.cloneNode(false);
+  // Trimming a clone preserves enclosing inline styles. cloneContents on a
+  // range wholly inside <b>/<span> would return bare text and drop that style.
+  const copy = p.cloneNode(true), r = document.createRange();
+  if (end < p.textContent.length) {
+    r.setStart(...point(copy, end));
+    r.setEnd(copy, copy.childNodes.length);
+    r.deleteContents();
+  }
+  if (start > 0) {
+    r.setStart(copy, 0);
+    r.setEnd(...point(copy, start));
+    r.deleteContents();
+  }
   return copy;
 }
 export class VisualEditor {
-  constructor(root, onChange, onSelection) {
+  constructor(root, onChange, onSelection, beforeChange) {
     this.root = root;
     this.onChange = onChange;
     this.onSelection = onSelection;
+    this.beforeChange = beforeChange;
     this.savedSelection = null;
     this.rendering = false;
-    root.addEventListener("beforeinput", (e) => this.deleteAtPageBoundary(e));
+    root.addEventListener("beforeinput", (e) => {
+      if (this.spansPages()) {
+        const changes = {
+          insertText: { text: e.data || "" },
+          insertReplacementText: { text: e.data || "" },
+          insertParagraph: { text: "\n" },
+          insertLineBreak: { text: "\n", soft: true },
+          deleteContentBackward: { text: "" },
+          deleteContentForward: { text: "" },
+          deleteByCut: { text: "" },
+        };
+        const change = e.inputType.startsWith("delete") ? { text: "" } : changes[e.inputType];
+        if (change) {
+          e.preventDefault();
+          this.replaceAcrossPages(change);
+          return;
+        }
+      }
+      this.deleteAtPageBoundary(e);
+    });
     root.addEventListener("input", () => {
       if (this.rendering) return;
       this.doc.html = this.collect();
@@ -86,6 +121,11 @@ export class VisualEditor {
       e.preventDefault();
       const html = e.clipboardData.getData("text/html"),
         plain = e.clipboardData.getData("text/plain");
+      if (this.spansPages()) {
+        this.beforeChange?.();
+        this.replaceAcrossPages(html ? { html } : { text: plain });
+        return;
+      }
       document.execCommand(
         "insertHTML",
         false,
@@ -101,8 +141,27 @@ export class VisualEditor {
               .join(""),
       );
     });
+    for (const type of ["copy", "cut"]) root.addEventListener(type, (e) => {
+      if (!this.spansPages() || !e.clipboardData) return;
+      const { host, selection: s } = this.logicalSelection();
+      if (!s?.anchor || !s.focus) return;
+      const selected = [...host.children].slice(s.anchor.block, s.focus.block + 1)
+        .map((p, i, list) => fragmentAt(p, i === 0 ? s.anchor.offset : 0,
+          i === list.length - 1 ? s.focus.offset : p.textContent.length));
+      e.clipboardData.setData("text/html", selected.map((p) => p.outerHTML).join(""));
+      e.clipboardData.setData("text/plain", selected.map((p) => {
+        p.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
+        return p.textContent;
+      }).join("\n"));
+      e.preventDefault();
+      if (type === "cut") {
+        this.beforeChange?.();
+        this.replaceAcrossPages({ text: "" });
+      }
+    });
     document.addEventListener("selectionchange", () => {
       const s = this.selection();
+      this.paintSelection();
       if (s) {
         this.savedSelection = s;
         onSelection?.();
@@ -111,6 +170,74 @@ export class VisualEditor {
   }
   editors() {
     return [...this.root.querySelectorAll(".page-editor")];
+  }
+  spansPages() {
+    const s = getSelection();
+    if (!s.rangeCount || s.isCollapsed) return false;
+    const r = s.getRangeAt(0), pages = this.editors();
+    const first = pages.find((p) => p.contains(r.startContainer));
+    const last = pages.find((p) => p.contains(r.endContainer));
+    return !!first && !!last && first !== last;
+  }
+  paintSelection() {
+    if (!globalThis.Highlight || !CSS.highlights) return;
+    CSS.highlights.delete("pecha-selection");
+    if (!this.spansPages()) return;
+    const range = getSelection().getRangeAt(0), ranges = [];
+    for (const page of this.editors()) {
+      if (!range.intersectsNode(page)) continue;
+      const part = document.createRange();
+      part.selectNodeContents(page);
+      if (page.contains(range.startContainer)) part.setStart(range.startContainer, range.startOffset);
+      if (page.contains(range.endContainer)) part.setEnd(range.endContainer, range.endOffset);
+      ranges.push(part);
+    }
+    // Native selection painting stops at contenteditable boundaries in Chrome.
+    // Paint only document text, never page numbers or other surrounding UI.
+    CSS.highlights.set("pecha-selection", new Highlight(...ranges));
+  }
+  logicalSelection() {
+    const host = document.createElement("div");
+    host.innerHTML = this.collect();
+    return { host, selection: this.selection() };
+  }
+  replaceAcrossPages({ text = "", html, soft = false }) {
+    if (!this.spansPages()) return false;
+    const { host, selection: s } = this.logicalSelection();
+    if (!s?.anchor || !s.focus) return false;
+    const originals = [...host.children], first = originals[s.anchor.block], last = originals[s.focus.block];
+    const prefix = fragmentAt(first, 0, s.anchor.offset);
+    const suffix = fragmentAt(last, s.focus.offset, last.textContent.length);
+    const incoming = document.createElement("div");
+    if (html !== undefined) incoming.innerHTML = sanitizeHTML(html);
+    else {
+      const [node] = point(first, s.anchor.offset), formats = [];
+      for (let e = node.nodeType === Node.TEXT_NODE ? node.parentElement : node; e && e !== first; e = e.parentElement)
+        formats.push(e);
+      for (const line of soft ? [text] : text.replace(/\r\n?/g, "\n").split("\n")) {
+        const p = first.cloneNode(false);
+        delete p.dataset.hardBreak;
+        let content = document.createTextNode(line);
+        // Plain text replacement inherits the insertion run's formatting.
+        for (const format of formats) {
+          const wrap = format.cloneNode(false); wrap.append(content); content = wrap;
+        }
+        p.append(content); incoming.append(p);
+      }
+    }
+    const inserted = [...incoming.children];
+    const mark = { block: s.anchor.block + inserted.length - 1,
+      offset: inserted.at(-1).textContent.length + (inserted.length === 1 ? prefix.textContent.length : 0) };
+    inserted[0].prepend(...prefix.childNodes);
+    inserted.at(-1).append(...suffix.childNodes);
+    for (const p of inserted) if (!p.childNodes.length) p.append(document.createElement("br"));
+    first.before(...inserted);
+    originals.slice(s.anchor.block, s.focus.block + 1).forEach((p) => p.remove());
+    this.doc.html = sanitizeHTML(host.innerHTML);
+    this.render(this.doc, { anchor: mark, focus: { ...mark } });
+    this.paintSelection();
+    this.onChange();
+    return true;
   }
   deleteAtPageBoundary(event) {
     const backward = event.inputType === "deleteContentBackward";
@@ -226,7 +353,9 @@ export class VisualEditor {
     if (!a || !b) return;
     a.editor.focus({ preventScroll: true });
     getSelection().setBaseAndExtent(...(s.backward ? b.point : a.point), ...(s.backward ? a.point : b.point));
-    this.savedSelection = s;
+    // Materialize both logical bookmarks and text offsets immediately; a
+    // toolbar can take focus before the asynchronous selectionchange event.
+    this.savedSelection = this.selection() || s;
   }
   collect() {
     const host = document.createElement("div");
@@ -510,8 +639,9 @@ export class VisualEditor {
     this.onChange();
   }
   selectAll() {
-    const length = this.editors().reduce((n, e) => n + e.textContent.length, 0);
-    this.restore({ start: 0, end: length });
+    const groups = blocks(this.editors());
+    this.restore({ anchor: { block: 0, offset: 0 },
+      focus: { block: groups.length - 1, offset: groups.at(-1).reduce((n, p) => n + p.textContent.length, 0) } });
   }
   print(target) {
     target.replaceChildren();

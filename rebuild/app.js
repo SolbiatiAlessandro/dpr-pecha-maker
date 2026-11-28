@@ -29,6 +29,7 @@ const editor = new VisualEditor(
     updateStatus();
   },
   updateStatus,
+  checkpoint,
 );
 const setDoc = (d) => {
   doc = d;
@@ -218,12 +219,14 @@ async function execute(command) {
       editor.align("justify");
     },
     tab: () => {
+      checkpoint();
       editor.restore();
-      document.execCommand("insertText", false, "\t");
+      if (!editor.replaceAcrossPages({ text: "\t" })) document.execCommand("insertText", false, "\t");
     },
     hardBreak: () => {
       checkpoint();
       editor.restore();
+      if (editor.replaceAcrossPages({ html: '<p></p><p data-hard-break="true"></p><p></p>' })) return;
       document.execCommand(
         "insertHTML",
         false,
@@ -241,9 +244,11 @@ async function execute(command) {
     },
     paste: async () => {
       try {
-        editor.restore();
+        const selection = editor.selection() || editor.savedSelection;
         const text = await navigator.clipboard.readText();
-        document.execCommand("insertText", false, text);
+        editor.restore(selection);
+        checkpoint();
+        if (!editor.replaceAcrossPages({ text })) document.execCommand("insertText", false, text);
       } catch {
         status("Use Ctrl+V (or ⌘V) to paste into the document.");
       }
@@ -251,7 +256,7 @@ async function execute(command) {
     delete: () => {
       checkpoint();
       editor.restore();
-      document.execCommand("delete");
+      if (!editor.replaceAcrossPages({ text: "" })) document.execCommand("delete");
     },
     removeReturns: () => {
       checkpoint();

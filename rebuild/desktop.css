@@ -406,6 +406,13 @@ label {
   caret-color: #000;
   tab-size: 4;
 }
+::highlight(pecha-selection) {
+  background-color: #bbdcd3;
+  color: #112b25;
+}
+.paper > :not(.page-editor) {
+  user-select: none;
+}
 .page-editor p {
   margin: 0;
   min-height: 1lh;
