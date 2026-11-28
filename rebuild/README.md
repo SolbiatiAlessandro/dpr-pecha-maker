@@ -49,6 +49,7 @@ node rebuild/test/cross-page-selection.cjs http://127.0.0.1:8766/rebuild/
 node rebuild/test/cross-page-formatting.cjs http://127.0.0.1:8766/rebuild/
 node rebuild/test/page-navigation.cjs http://127.0.0.1:8766/rebuild/
 node rebuild/test/font-toolbar.cjs http://127.0.0.1:8766/rebuild/
+node rebuild/test/font-inventory.cjs http://127.0.0.1:8766/rebuild/
 node rebuild/test/validation-regressions.cjs
 node rebuild/test/placement-regressions.cjs
 ```
@@ -72,3 +73,5 @@ The header supports naming and downloading a document or printing to PDF. Format
 New, open and example replacement ask what to do with unsaved changes. Browser navigation/reload uses the browser’s unsaved-work warning. This does not provide crash recovery or automatic local storage. Revert restores the last opened/downloaded snapshot in this session and can be undone. A successful file switch starts its own undo history. Save As downloads the web format under a chosen name.
 
 Font-size keyboard checks cover Enter/Tab commits, Escape cancellation, invalid input recovery, mixed Latin/Tibetan selections, subsequent typing and one-step undo/redo. Escape discards an uncommitted size; invalid sizes restore the previous displayed value. Original Windows keyboard behavior and the intermittent font-control failure observed during concurrent QA remain unverified.
+
+The toolbar lists document-used font families and suggests document-used point sizes. Add a new family through Format → Font. The list retains previously used fonts/sizes through text removal and undo, saves in `.pecha-web`, and resets when starting or opening another document. The Font dialog includes imported names and sizes alongside the rebuild's available choices. These names do not verify that a font is installed; original locked-keyboard defaults and native font availability remain open.

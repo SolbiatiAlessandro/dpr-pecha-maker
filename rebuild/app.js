@@ -4,7 +4,10 @@ import {
   loadDocument,
   syntheticExample,
   sanitizeHTML,
+  primaryFont,
+  normalizeFontCatalog,
 } from "./document.js";
+import { collectFontCatalog } from "./font-inventory.js";
 import { VisualEditor } from "./editor.js";
 import { Dialogs } from "./dialogs.js";
 const $ = (s) => document.querySelector(s);
@@ -38,8 +41,20 @@ const setDoc = (d) => {
   updateStatus();
 };
 const dialogs = new Dialogs(() => doc, setDoc, editor, checkpoint);
+let fontInventorySource = null;
+function updateFontInventory() {
+  if (fontInventorySource?.doc === doc && fontInventorySource.html === doc.html &&
+      fontInventorySource.font === doc.font && fontInventorySource.size === doc.size) return;
+  doc.fontCatalog = collectFontCatalog(doc, $("#pages"));
+  const family = $("#font-family"), selected = family.value;
+  family.replaceChildren(...doc.fontCatalog.families.map(name => new Option(name, name)));
+  if (doc.fontCatalog.families.includes(selected)) family.value = selected;
+  $("#font-sizes").replaceChildren(...doc.fontCatalog.sizes.map(size => new Option(String(size), String(size))));
+  fontInventorySource = { doc, html: doc.html, font: doc.font, size: doc.size };
+}
 function updateStatus() {
   if (!editor.doc) return;
+  updateFontInventory();
   if (document.activeElement !== $("#window-title"))
     $("#window-title").value = doc.name;
   document.title = `${doc.name}${dirty ? " •" : ""} — PechaMaker`;
@@ -58,7 +73,7 @@ function updateStatus() {
   if (p) {
     const style = getComputedStyle(node);
     if (!["font-size", "font-family"].includes(document.activeElement?.id)) {
-      const family = style.fontFamily.split(",")[0].replaceAll('"', "");
+      const family = primaryFont(style.fontFamily);
       if ([...$("#font-family").options].some((o) => o.value === family))
         $("#font-family").value = family;
       $("#font-size").value = Math.round(parseFloat(style.fontSize) * 0.75);
@@ -136,7 +151,12 @@ function history(direction) {
   if (!from.length) return;
   to.push({ doc: clone(doc), selection: editor.selection() || editor.savedSelection });
   const state = from.pop();
+  const catalog = doc.fontCatalog;
   doc = state.doc;
+  doc.fontCatalog = normalizeFontCatalog({
+    families: [...doc.fontCatalog.families, ...catalog.families],
+    sizes: [...doc.fontCatalog.sizes, ...catalog.sizes],
+  });
   editor.savedSelection = state.selection;
   editor.render(doc, state.selection);
   dirty = true;
@@ -162,7 +182,7 @@ async function execute(command) {
       undo = [];
       redo = [];
       savedCopy = null;
-      doc = { ...doc, name: "Untitled", html: "<p><br></p>" };
+      doc = { ...doc, name: "Untitled", html: "<p><br></p>", fontCatalog: { families: [], sizes: [] } };
       editor.savedSelection = null;
       editor.render(doc);
       dirty = false;
@@ -512,7 +532,7 @@ for (const [command, title] of [
   toolButton(command, title);
 $("#toolbar").insertAdjacentHTML(
   "beforeend",
-  '<span class="separator"></span><select id="font-family" aria-label="Font family"><option>Times New Roman</option><option>Arial</option><option>Courier New</option><option>Georgia</option><option>Jomolhari</option></select><input id="font-size" aria-label="Font size" type="number" min="4" max="144" value="12"><span class="font-unit">pt</span><span class="separator"></span>',
+  '<span class="separator"></span><select id="font-family" aria-label="Font family"></select><input id="font-size" aria-label="Font size" type="number" min="4" max="144" value="12" list="font-sizes"><datalist id="font-sizes"></datalist><span class="font-unit">pt</span><span class="separator"></span>',
 );
 for (const [command, title] of [
   ["bold", "Bold (Ctrl+B)"],
@@ -587,7 +607,8 @@ $("#save-as-name").oninput = (e) => e.target.setCustomValidity("");
 $("#save-as").addEventListener("close", () => editor.restore());
 $("#font-family").onchange = (e) => {
   checkpoint();
-  editor.format({ fontFamily: e.target.value });
+  const family = e.target.value;
+  editor.format({ fontFamily: family.includes(",") ? JSON.stringify(family) : family });
 };
 let fontSizeBeforeEdit = "12", cancellingFontSize = false;
 $("#font-size").onfocus = (e) => { fontSizeBeforeEdit = e.target.value; };

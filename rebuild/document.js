@@ -1,4 +1,22 @@
 export const clone = (value) => JSON.parse(JSON.stringify(value));
+export function primaryFont(family) {
+  const match = String(family).trim().match(/^(?:"([^"]+)"|'([^']+)'|([^,]+))/);
+  return (match?.[1] || match?.[2] || match?.[3] || "").trim();
+}
+export function normalizeFontCatalog(value) {
+  const families = Array.isArray(value?.families) ? value.families : [];
+  const sizes = Array.isArray(value?.sizes) ? value.sizes : [];
+  const unique = new Map();
+  for (const family of families) {
+    if (typeof family !== "string" || family.length > 256) continue;
+    const name = family.trim();
+    if (name) unique.set(name.toLowerCase(), name);
+  }
+  return {
+    families: [...unique.values()],
+    sizes: [...new Set(sizes.filter(n => Number.isFinite(n) && n >= 4 && n <= 144))].sort((a, b) => a - b),
+  };
+}
 export function newDocument() {
   const type = (lines = 6) => ({
     lines,
@@ -19,6 +37,7 @@ export function newDocument() {
     html: "<p><br></p>",
     font: "Times New Roman",
     size: 12,
+    fontCatalog: { families: [], sizes: [] },
     pecha: true,
     compact: false,
     hints: true,
@@ -131,6 +150,7 @@ export function loadDocument(input) {
     }
   }
   merge(d, input);
+  d.fontCatalog = normalizeFontCatalog(input.fontCatalog);
   d.html = sanitizeHTML(d.html);
   validate(d);
   return d;
