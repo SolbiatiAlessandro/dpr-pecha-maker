@@ -48,6 +48,7 @@ node rebuild/test/page-deletion.cjs http://127.0.0.1:8766/rebuild/
 node rebuild/test/cross-page-selection.cjs http://127.0.0.1:8766/rebuild/
 node rebuild/test/cross-page-formatting.cjs http://127.0.0.1:8766/rebuild/
 node rebuild/test/page-navigation.cjs http://127.0.0.1:8766/rebuild/
+node rebuild/test/font-toolbar.cjs http://127.0.0.1:8766/rebuild/
 node rebuild/test/validation-regressions.cjs
 node rebuild/test/placement-regressions.cjs
 ```
@@ -69,3 +70,5 @@ The navigation suite checks Left/Right across page boundaries, repeated Shift-se
 The header supports naming and downloading a document or printing to PDF. Formatting, undo/redo, alignment, layout, page setup and print placement are directly accessible. Original menu commands remain available in the web navigation; unfinished capabilities remain visibly disabled.
 
 New, open and example replacement ask what to do with unsaved changes. Browser navigation/reload uses the browser’s unsaved-work warning. This does not provide crash recovery or automatic local storage. Revert restores the last opened/downloaded snapshot in this session and can be undone. A successful file switch starts its own undo history. Save As downloads the web format under a chosen name.
+
+Font-size keyboard checks cover Enter/Tab commits, Escape cancellation, invalid input recovery, mixed Latin/Tibetan selections, subsequent typing and one-step undo/redo. Escape discards an uncommitted size; invalid sizes restore the previous displayed value. Original Windows keyboard behavior and the intermittent font-control failure observed during concurrent QA remain unverified.

@@ -589,11 +589,29 @@ $("#font-family").onchange = (e) => {
   checkpoint();
   editor.format({ fontFamily: e.target.value });
 };
+let fontSizeBeforeEdit = "12", cancellingFontSize = false;
+$("#font-size").onfocus = (e) => { fontSizeBeforeEdit = e.target.value; };
+$("#font-size").onkeydown = (e) => {
+  if (e.key !== "Escape") return;
+  e.preventDefault();
+  e.stopPropagation();
+  // Restore the draft before leaving the field, so blur cannot commit it.
+  cancellingFontSize = true;
+  e.target.value = fontSizeBeforeEdit;
+  e.target.blur();
+  cancellingFontSize = false;
+  editor.restore();
+  updateStatus();
+};
 $("#font-size").onchange = (e) => {
+  if (cancellingFontSize) return;
   const size = Number(e.target.value);
   if (size >= 4 && size <= 144) {
     checkpoint();
     editor.format({ fontSize: size + "pt" });
+  } else {
+    e.target.value = fontSizeBeforeEdit;
+    status("Enter a font size from 4 to 144 pt.");
   }
 };
 // Capture before the editor's custom boundary operation changes the model.
