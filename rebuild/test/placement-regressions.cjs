@@ -1,7 +1,8 @@
 const {chromium}=require('playwright');
 const fs=require('node:fs/promises');const path=require('node:path');const assert=require('node:assert/strict');
 const base=process.argv[2]||'http://127.0.0.1:8766/rebuild/';const out=path.resolve(process.argv[3]||'rebuild/test-output/placement');
-(async()=>{await fs.mkdir(out,{recursive:true});const browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage({viewport:{width:1100,height:820}});const errors=[],results=[];page.on('pageerror',e=>errors.push(e.message));
+(async()=>{await fs.mkdir(out,{recursive:true});const browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage({viewport:{width:1100,height:820}});
+ page.on("dialog", d => d.type() === "beforeunload" ? d.accept() : d.dismiss());const errors=[],results=[];page.on('pageerror',e=>errors.push(e.message));
 const cases=[
  {name:'guide-four-up',height:2,margin:.375,count:4,center:true,pages:4,expected:[[.375,3.125,5.875,8.625]]},
  {name:'centered-two-up',height:2.5,margin:.5,count:2,center:true,pages:2,expected:[[.5,8]]},

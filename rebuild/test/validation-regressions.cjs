@@ -7,6 +7,7 @@ const out=path.resolve(process.argv[3]||'rebuild/test-output/validation');
  await fs.mkdir(out,{recursive:true});
  const browser=await chromium.launch({channel:'chrome',headless:true});
  const page=await browser.newPage({viewport:{width:1100,height:820}});
+ page.on("dialog", d => d.type() === "beforeunload" ? d.accept() : d.dismiss());
  page.setDefaultTimeout(10000);const errors=[],results=[];page.on('pageerror',e=>errors.push(e.message));
  const base=process.argv[2]||'http://127.0.0.1:8766/rebuild/';
  const menu=async(name,item)=>{await page.getByRole('button',{name,exact:true}).click();await page.getByRole('menuitem').filter({has:page.getByText(item,{exact:true})}).click();};

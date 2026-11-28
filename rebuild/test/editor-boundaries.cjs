@@ -7,6 +7,7 @@ const output=path.resolve(process.argv[3]||'rebuild/test-output/boundaries');
  await fs.mkdir(output,{recursive:true});
  const browser=await chromium.launch({channel:'chrome',headless:true});
  const page=await browser.newPage({viewport:{width:1100,height:820}});
+ page.on("dialog", d => d.type() === "beforeunload" ? d.accept() : d.dismiss());
  const errors=[]; page.on('pageerror',e=>errors.push(e.message));
  const results=[];
  const base=process.argv[2]||'http://127.0.0.1:8766/rebuild/';

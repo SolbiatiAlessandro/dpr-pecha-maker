@@ -8,12 +8,16 @@ import {
 import { VisualEditor } from "./editor.js";
 import { Dialogs } from "./dialogs.js";
 const $ = (s) => document.querySelector(s);
-let doc = new URLSearchParams(location.search).has("demo") ? syntheticExample() : newDocument(),
+let doc = new URLSearchParams(location.search).has("demo")
+    ? syntheticExample()
+    : newDocument(),
   dirty = false,
+  savedCopy = null,
   undo = [],
   redo = [],
   menu = null;
 const checkpoint = () => {
+  if (JSON.stringify(undo.at(-1)) === JSON.stringify(doc)) return;
   undo.push(clone(doc));
   if (undo.length > 100) undo.shift();
   redo = [];
@@ -35,8 +39,18 @@ const setDoc = (d) => {
 const dialogs = new Dialogs(() => doc, setDoc, editor, checkpoint);
 function updateStatus() {
   if (!editor.doc) return;
-  $("#window-title").textContent =
-    `PechaMaker - ${doc.name}${dirty ? " *" : ""}`;
+  if (document.activeElement !== $("#window-title"))
+    $("#window-title").value = doc.name;
+  document.title = `${doc.name}${dirty ? " •" : ""} — PechaMaker`;
+  $("#document-state").textContent = dirty
+    ? "Unsaved changes · save a copy to keep your work"
+    : "Save a copy to keep your work";
+  document
+    .querySelectorAll('[data-command="undo"]')
+    .forEach((b) => (b.disabled = !undo.length));
+  document
+    .querySelectorAll('[data-command="redo"]')
+    .forEach((b) => (b.disabled = !redo.length));
   const s = getSelection(),
     node = s.anchorNode?.parentElement,
     p = node?.closest(".page-editor");
@@ -55,9 +69,23 @@ function updateStatus() {
       " pt";
     $("#page-status").textContent =
       `Page ${p.closest(".paper").dataset.page} of ${editor.editors().length}`;
-  } else
+  } else {
     $("#page-status").textContent =
       `${editor.editors().length} page${editor.editors().length === 1 ? "" : "s"}`;
+    if (!["font-size", "font-family"].includes(document.activeElement?.id)) {
+      $("#font-family").value = doc.font;
+      $("#font-size").value = doc.size;
+      $("#font-status").textContent = `${doc.font}, ${doc.size} pt`;
+    }
+  }
+  for (const command of ["bold", "italic", "underline"]) {
+    document
+      .querySelector(`[data-command="${command}"]`)
+      ?.setAttribute(
+        "aria-pressed",
+        String(!!p && document.queryCommandState(command)),
+      );
+  }
 }
 function save() {
   const file = { ...doc, html: editor.collect() },
@@ -69,6 +97,7 @@ function save() {
   a.download = doc.name.replace(/\.(pecha-web|txt)$/, "") + ".pecha-web";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  savedCopy = clone(file);
   dirty = false;
   updateStatus();
   status("Saved in the web rebuild format (.pecha-web).");
@@ -79,14 +108,57 @@ function status(text) {
 function toggle(key) {
   checkpoint();
   doc[key] = !doc[key];
+  dirty = true;
   editor.render(doc, editor.savedSelection);
   updateStatus();
 }
-function execute(command) {
+function confirmReplacement() {
+  if (!dirty) return Promise.resolve(true);
+  const dialog = $("#confirm-replace");
+  if (dialog.open) return Promise.resolve(false);
+  dialog.returnValue = "cancel";
+  dialog.showModal();
+  return new Promise((resolve) =>
+    dialog.addEventListener(
+      "close",
+      () => {
+        if (dialog.returnValue === "save") save();
+        resolve(["save", "discard"].includes(dialog.returnValue));
+      },
+      { once: true },
+    ),
+  );
+}
+function history(direction) {
+  const from = direction === "undo" ? undo : redo,
+    to = direction === "undo" ? redo : undo;
+  if (!from.length) return;
+  to.push(clone(doc));
+  doc = from.pop();
+  editor.savedSelection = null;
+  editor.render(doc);
+  dirty = true;
+  updateStatus();
+}
+function style(command) {
+  checkpoint();
+  editor.restore();
+  document.execCommand(command);
+  doc.html = editor.collect();
+  dirty = true;
+  updateStatus();
+}
+async function execute(command) {
+  if (document.activeElement.matches("input, select"))
+    document.activeElement.blur();
   closeMenu();
+  if (["new", "example"].includes(command) && !(await confirmReplacement()))
+    return;
   const actions = {
     new: () => {
-      checkpoint();
+      undo = [];
+      redo = [];
+      savedCopy = null;
       doc = { ...doc, name: "Untitled", html: "<p><br></p>" };
       editor.savedSelection = null;
       editor.render(doc);
@@ -96,6 +168,19 @@ function execute(command) {
     },
     open: () => $("#open-file").click(),
     save,
+    saveAs: () => {
+      $("#save-as-name").value = doc.name;
+      $("#save-as").showModal();
+      $("#save-as-name").select();
+    },
+    revert: () => {
+      if (savedCopy) $("#revert-document").showModal();
+    },
+    undo: () => history("undo"),
+    redo: () => history("redo"),
+    bold: () => style("bold"),
+    italic: () => style("italic"),
+    underline: () => style("underline"),
     print: () => {
       editor.print($("#print-pages"));
       window.print();
@@ -179,6 +264,7 @@ function execute(command) {
       doc.html = p.outerHTML;
       editor.render(doc);
       dirty = true;
+      updateStatus();
     },
     goto: () => {
       const n = Number(
@@ -188,7 +274,9 @@ function execute(command) {
       editor.editors()[n - 1]?.scrollIntoView({ block: "center" });
     },
     example: () => {
-      checkpoint();
+      undo = [];
+      redo = [];
+      savedCopy = null;
       doc = syntheticExample();
       editor.savedSelection = null;
       editor.render(doc);
@@ -217,12 +305,12 @@ const menus = {
     unavailable("Close"),
     null,
     item("Save", "save", "Ctrl+S"),
-    item("Save As...", "save"),
+    item("Save As...", "saveAs"),
     unavailable("Save Content Only..."),
     unavailable("Save Annotations Only..."),
     unavailable("Save Template Only..."),
     unavailable("Auto Save..."),
-    unavailable("Revert to Saved File"),
+    { ...item("Revert to Saved File", "revert"), enabled: () => !!savedCopy },
     null,
     unavailable("Export to RTF..."),
     unavailable("Import RTF file..."),
@@ -233,6 +321,9 @@ const menus = {
     unavailable("Exit"),
   ],
   Edit: [
+    item("Undo", "undo", "Ctrl+Z"),
+    item("Redo", "redo", "Ctrl+Shift+Z"),
+    null,
     item("Copy", "copy", "Ctrl+C"),
     item("Cut", "cut", "Ctrl+X"),
     item("Paste", "paste", "Ctrl+V"),
@@ -329,7 +420,7 @@ function openMenu(name, button) {
     b.type = "button";
     b.setAttribute("role", "menuitem");
     b.setAttribute("aria-label", entry.label);
-    b.disabled = !entry.command;
+    b.disabled = !entry.command || entry.enabled?.() === false;
     const check = document.createElement("span");
     check.className = "check";
     check.textContent = entry.check?.() ? "✓" : "";
@@ -349,7 +440,9 @@ function openMenu(name, button) {
   }
   document.body.append(menu);
   const r = button.getBoundingClientRect();
-  menu.style.left = Math.min(r.left, innerWidth - menu.offsetWidth - 5) + "px";
+  menu.style.left =
+    Math.max(6, Math.min(r.left, innerWidth - menu.offsetWidth - 6)) + "px";
+  menu.style.maxHeight = Math.max(100, innerHeight - r.bottom - 12) + "px";
   menu.style.top = r.bottom + "px";
 }
 for (const name of [
@@ -376,35 +469,115 @@ for (const name of [
   $("#menubar").append(b);
 }
 const icons = {
-  new: '<path fill="white" stroke="#333" d="M4 1h8l4 4v14H4z"/><path fill="none" stroke="#333" d="M12 1v5h4"/>',
-  open: '<path fill="#ffda55" stroke="#704d00" d="M1 6h7l2 2h9l-3 10H1z"/><path fill="#ffe28a" stroke="#704d00" d="M2 3h6l2 3h7v3H2z"/>',
-  save: '<path fill="#5555aa" stroke="#222" d="M2 1h15l2 2v16H2z"/><path fill="#ddd" stroke="#333" d="M5 1h10v7H5zM5 12h11v7H5z"/>',
-  print:
-    '<path fill="#ddd" stroke="#333" d="M1 7h18v9H1zM5 1h10v7H5z"/><path fill="white" stroke="#333" d="M5 12h10v7H5z"/>',
-  goto: '<path fill="white" stroke="#333" d="M5 1h12v18H5z"/><path stroke="blue" stroke-width="2" fill="none" d="M0 10h12m-4-4 4 4-4 4"/>',
+  new: '<path d="M4 2h8l4 4v12H4zM12 2v5h4"/>',
+  open: '<path d="M2 5h6l2 2h8l-2 10H2zM2 6V3h6l2 2h6v2"/>',
+  save: '<path d="M3 2h12l2 2v14H3zM6 2v5h8V2M6 18v-7h8v7"/>',
+  print: '<path d="M5 7V2h10v5M5 15H2V7h16v8h-3M5 12h10v6H5z"/>',
+  goto: '<path d="M6 2h11v16H6M2 10h10M8 6l4 4-4 4"/>',
   compact:
-    '<path fill="white" stroke="#333" d="M1 2h18v6H1zM1 12h18v6H1z"/><path stroke="blue" d="M3 5h14M3 15h14"/>',
+    '<rect x="2" y="3" width="16" height="5" rx="1"/><rect x="2" y="12" width="16" height="5" rx="1"/>',
+  undo: '<path d="M6 3 2 7l4 4M2 7h10a5 5 0 0 1 0 10h-2"/>',
+  redo: '<path d="m14 3 4 4-4 4M18 7h-10a5 5 0 0 0 0 10h2"/>',
+  bold: '<path stroke-width="2" d="M5 3h5a3.5 3.5 0 0 1 0 7H5M5 3v14h6a3.5 3.5 0 0 0 0-7H5"/>',
+  italic: '<path d="M8 3h8M4 17h8M12 3 8 17"/>',
+  underline: '<path d="M5 2v7a5 5 0 0 0 10 0V2M3 18h14"/>',
+  left: '<path d="M3 4h14M3 8h9M3 12h14M3 16h9"/>',
+  center: '<path d="M3 4h14M6 8h8M3 12h14M6 16h8"/>',
+  right: '<path d="M3 4h14M8 8h9M3 12h14M8 16h9"/>',
+  justify: '<path d="M3 4h14M3 8h14M3 12h14M3 16h14"/>',
 };
-for (const [command, title] of [
-  ["new", "New document (Ctrl+N)"],
-  ["open", "Open... (Ctrl+O)"],
-  ["save", "Save with current name (Ctrl+S)"],
-  ["print", "Print... (Ctrl+P)"],
-  ["goto", "Go To Page... (Ctrl+G)"],
-  ["compact", "Toggle Compact Pecha View (Ctrl+D)"],
-]) {
+function toolButton(command, title) {
   const b = document.createElement("button");
   b.title = title;
+  b.dataset.command = command;
   b.setAttribute("aria-label", title);
-  b.innerHTML = `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">${icons[command]}</svg>`;
+  b.innerHTML = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${icons[command]}</svg>`;
   b.onpointerdown = (e) => e.preventDefault();
   b.onclick = () => execute(command);
   $("#toolbar").append(b);
 }
+for (const [command, title] of [
+  ["undo", "Undo (Ctrl+Z)"],
+  ["redo", "Redo (Ctrl+Shift+Z)"],
+  ["new", "New document (Ctrl+N)"],
+  ["open", "Open... (Ctrl+O)"],
+])
+  toolButton(command, title);
 $("#toolbar").insertAdjacentHTML(
   "beforeend",
-  '<span class="separator"></span><span class="keyboard-label">Keyboard Font {</span><select id="font-family" aria-label="Font family"><option>Times New Roman</option><option>Arial</option><option>Courier New</option><option>Georgia</option><option>Jomolhari</option></select><input id="font-size" aria-label="Font size" type="number" min="4" max="144" value="12"><span>}</span>',
+  '<span class="separator"></span><select id="font-family" aria-label="Font family"><option>Times New Roman</option><option>Arial</option><option>Courier New</option><option>Georgia</option><option>Jomolhari</option></select><input id="font-size" aria-label="Font size" type="number" min="4" max="144" value="12"><span class="font-unit">pt</span><span class="separator"></span>',
 );
+for (const [command, title] of [
+  ["bold", "Bold (Ctrl+B)"],
+  ["italic", "Italic (Ctrl+I)"],
+  ["underline", "Underline (Ctrl+U)"],
+])
+  toolButton(command, title);
+$("#toolbar").insertAdjacentHTML(
+  "beforeend",
+  '<span class="separator"></span>',
+);
+for (const [command, title] of [
+  ["left", "Align left"],
+  ["center", "Align center"],
+  ["right", "Align right"],
+  ["justify", "Justify"],
+  ["goto", "Go To Page... (Ctrl+G)"],
+  ["compact", "Toggle Compact Pecha View (Ctrl+D)"],
+])
+  toolButton(command, title);
+document
+  .querySelectorAll(
+    ".header-actions [data-command], .workspace-tools [data-command]",
+  )
+  .forEach((b) => {
+    b.onpointerdown = (e) => e.preventDefault();
+    b.onclick = () => execute(b.dataset.command);
+  });
+$("#window-title").onchange = (e) => {
+  const name = e.target.value.trim() || "Untitled";
+  if (name !== doc.name) {
+    checkpoint();
+    doc.name = name;
+    dirty = true;
+  }
+  e.target.value = name;
+  updateStatus();
+};
+$("#window-title").onkeydown = (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    e.target.blur();
+  }
+};
+$("#revert-document form").onsubmit = (e) => {
+  if (e.submitter?.value !== "revert" || !savedCopy) return;
+  checkpoint();
+  doc = clone(savedCopy);
+  editor.savedSelection = null;
+  editor.render(doc);
+  dirty = false;
+  updateStatus();
+  status("Restored the last opened or downloaded copy.");
+};
+$("#save-as form").onsubmit = (e) => {
+  if (e.submitter?.value === "cancel") return;
+  e.preventDefault();
+  const name = $("#save-as-name").value.trim();
+  if (!name) {
+    $("#save-as-name").setCustomValidity("Enter a document name.");
+    $("#save-as-name").reportValidity();
+    return;
+  }
+  if (name !== doc.name) {
+    checkpoint();
+    doc.name = name;
+  }
+  save();
+  $("#save-as").close("save");
+};
+$("#save-as-name").oninput = (e) => e.target.setCustomValidity("");
+$("#save-as").addEventListener("close", () => editor.restore());
 $("#font-family").onchange = (e) => {
   checkpoint();
   editor.format({ fontFamily: e.target.value });
@@ -435,8 +608,14 @@ $("#open-file").onchange = async (e) => {
         })
         .join("");
     } else next = loadDocument(JSON.parse(text));
-    checkpoint();
+    if (!(await confirmReplacement())) {
+      e.target.value = "";
+      return;
+    }
+    undo = [];
+    redo = [];
     doc = next;
+    savedCopy = clone(doc);
     editor.savedSelection = null;
     editor.render(doc);
     dirty = false;
@@ -470,19 +649,23 @@ document.addEventListener("keydown", (e) => {
     ]?.focus();
     return;
   }
-  if ($("#dialog").open) return;
+  if (
+    $("#dialog").open ||
+    $("#confirm-replace").open ||
+    $("#save-as").open ||
+    $("#revert-document").open
+  )
+    return;
   const cmd = e.ctrlKey || e.metaKey;
+  if (cmd && e.key.toLowerCase() === "s" && !e.altKey) {
+    e.preventDefault();
+    execute("save");
+    return;
+  }
+  if (e.target.matches("input, select, textarea")) return;
   if (cmd && e.key.toLowerCase() === "z") {
     e.preventDefault();
-    const from = e.shiftKey ? redo : undo,
-      to = e.shiftKey ? undo : redo;
-    if (from.length) {
-      to.push(clone(doc));
-      doc = from.pop();
-      editor.render(doc);
-      dirty = true;
-      updateStatus();
-    }
+    history(e.shiftKey ? "redo" : "undo");
     return;
   }
   if (cmd && e.key === "Enter") {
@@ -492,14 +675,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (cmd && ["b", "i", "u"].includes(e.key.toLowerCase())) {
     e.preventDefault();
-    checkpoint();
-    editor.restore();
-    document.execCommand(
-      { b: "bold", i: "italic", u: "underline" }[e.key.toLowerCase()],
-    );
-    doc.html = editor.collect();
-    dirty = true;
-    updateStatus();
+    style({ b: "bold", i: "italic", u: "underline" }[e.key.toLowerCase()]);
     return;
   }
   const keys = {
@@ -521,6 +697,12 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Tab" && e.target.closest(".page-editor")) {
     e.preventDefault();
     execute("tab");
+  }
+});
+window.addEventListener("beforeunload", (e) => {
+  if (dirty) {
+    e.preventDefault();
+    e.returnValue = "";
   }
 });
 editor.render(doc);

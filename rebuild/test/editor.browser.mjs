@@ -6,6 +6,7 @@ const output = new URL("../test-output/", import.meta.url);
 await fs.mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: 1100, height: 820 } });
+ page.on("dialog", d => d.type() === "beforeunload" ? d.accept() : d.dismiss());
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 const menu = async (name, item) => {
@@ -14,6 +15,8 @@ const menu = async (name, item) => {
     .getByRole("menuitem")
     .filter({ has: page.getByText(item, { exact: true }) })
     .click();
+  if (["New", "Open synthetic example (rebuild)"].includes(item) && await page.locator("#confirm-replace").isVisible())
+    await page.getByRole("button", {name:"Discard changes", exact:true}).click();
 };
 try {
   await page.goto(base + '?demo');
