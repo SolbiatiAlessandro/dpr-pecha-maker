@@ -52,6 +52,7 @@ node rebuild/test/font-toolbar.cjs http://127.0.0.1:8766/rebuild/
 node rebuild/test/font-inventory.cjs http://127.0.0.1:8766/rebuild/
 node rebuild/test/recovery.mjs
 BASE_URL=http://127.0.0.1:8766/rebuild/ node rebuild/test/recovery.browser.mjs
+BASE_URL=http://127.0.0.1:8766/rebuild/ node rebuild/test/page-images.browser.mjs
 node rebuild/test/validation-regressions.cjs
 node rebuild/test/placement-regressions.cjs
 ```
@@ -81,3 +82,5 @@ The toolbar lists document-used font families and suggests document-used point s
 File → Auto Save enables browser recovery at a chosen interval of 1–60 minutes (off initially). Pending edits also save when the page is hidden or left, where browser events permit. File → Recover Auto Save restores text, formatting, layout and the saved baseline used by Revert. Each tab writes a separate copy; restoring retains the source until explicitly deleted. Saving a download or intentionally replacing a document removes only that working session's copy. Disabling Auto Save retains existing copies. Storage failures are reported without blocking editing.
 
 Browser recovery is separate from native `.pxr` files: it does not write beside a source file or delete all recovery on normal application exit. Browser data removal, storage limits and a crash before the next save can still lose unsaved work; download files for lasting storage. Original Windows runtime verification remains open.
+
+Pecha → Insert Pecha-page Image embeds a PNG at the current document page. This first page-image increment supports the four side-box corners, page reassignment, scale, Ignore DPI, inward/downward shifts, Apply/Cancel, PNG export and deletion. Right-click, double-click or keyboard activation reopens adjustments; Pecha → Pecha-page Images lists all placements, including overlapping images. Identical PNG data is shared between placements. Images survive save/reopen and recovery, hide outside Pecha Mode and appear in print/PDF. Text-area attachment and wrapping, inline/yi-go images, other native image import formats, native image-file interoperability and Windows runtime verification remain open. Without PNG density metadata, this browser uses96 CSS pixels per inch; native reference-device behavior may differ.

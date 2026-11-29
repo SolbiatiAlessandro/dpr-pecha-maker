@@ -1,0 +1,54 @@
+export const boxSlots = [0, 1, 5, 6];
+export function pngInfo(bytes) {
+  if (bytes.length < 33 || ![137,80,78,71,13,10,26,10].every((n,i)=>bytes[i]===n)) throw Error('Choose a PNG image.');
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (v.getUint32(8) !== 13 || String.fromCharCode(...bytes.subarray(12,16)) !== 'IHDR') throw Error('Invalid PNG header.');
+  const width = v.getUint32(16), height = v.getUint32(20);
+  if (!width || !height || width > 16384 || height > 16384 || width * height > 16000000) throw Error('Image dimensions are too large. Use at most 16 million pixels.');
+  let dpiX = 96, dpiY = 96;
+  for (let at = 8; at + 12 <= bytes.length;) {
+    const len = v.getUint32(at), end = at + len + 12;
+    if (end > bytes.length) throw Error('The PNG file is incomplete.');
+    const type = String.fromCharCode(...bytes.subarray(at + 4, at + 8));
+    if (type === 'pHYs' && len === 9 && bytes[at + 16] === 1) {
+      const x = v.getUint32(at + 8) * .0254, y = v.getUint32(at + 12) * .0254;
+      if (x >= 10 && x <= 2400 && y >= 10 && y <= 2400) { dpiX = x; dpiY = y; }
+    }
+    if (type === 'IEND') return { width, height, dpiX, dpiY };
+    at = end;
+  }
+  throw Error('The PNG file is incomplete.');
+}
+export function normalizePageImages(input) {
+  const assets = [], images = [];
+  if (input.imageAssets !== undefined && !Array.isArray(input.imageAssets)) throw Error('Invalid image assets.');
+  if (input.pageImages !== undefined && !Array.isArray(input.pageImages)) throw Error('Invalid page images.');
+  if ((input.imageAssets?.length || 0) > 100 || (input.pageImages?.length || 0) > 500) throw Error('Too many page images.');
+  for (const a of input.imageAssets || []) {
+    if (!a || typeof a.id !== 'string' || !/^[\w-]+$/.test(a.id) || assets.some(x=>x.id===a.id) || typeof a.data !== 'string' || a.data.length > 12000000 || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(a.data)) throw Error('Invalid embedded PNG image.');
+    const info = pngInfo(Uint8Array.from(atob(a.data.split(',')[1]), c=>c.charCodeAt(0)));
+    assets.push({ id: a.id, data: a.data, ...info });
+  }
+  for (const p of input.pageImages || []) {
+    if (!p || typeof p.id !== 'string' || !/^[\w-]+$/.test(p.id) || images.some(x=>x.id===p.id) || !assets.some(a=>a.id===p.asset) || !Number.isInteger(p.page) || p.page < 1 || p.page > 9999 || !boxSlots.includes(p.slot) || !Number.isFinite(p.scale) || p.scale < 20 || p.scale > 200 || !Number.isFinite(p.down) || Math.abs(p.down) > 30 || !Number.isFinite(p.inward) || Math.abs(p.inward) > 30) throw Error('Invalid page-image placement.');
+    images.push({ id:p.id, asset:p.asset, page:p.page, slot:p.slot, scale:p.scale, down:p.down, inward:p.inward, ignoreDpi:p.ignoreDpi===true });
+  }
+  return { imageAssets: assets.filter(a=>images.some(p=>p.asset===a.id)), pageImages: images };
+}
+export function pageImageGeometry(doc, type, placement, asset) {
+  const width = asset.width / (placement.ignoreDpi ? 96 : asset.dpiX) * placement.scale / 100;
+  const height = asset.height / (placement.ignoreDpi ? 96 : asset.dpiY) * placement.scale / 100;
+  const right = placement.slot > 3;
+  const edge = right ? doc.paper.width - doc.paper.margin - (placement.slot === 5 ? type.outer : 0)
+    : doc.paper.margin + (placement.slot === 1 ? type.outer : 0);
+  return { left: (edge + (right ? -width - placement.inward : placement.inward)) * 96,
+    top: (doc.paper.margin + placement.down) * 96, width: width * 96, height: height * 96 };
+}
+export async function importPNG(file) {
+  if (file.size > 9000000) throw Error('Choose a PNG smaller than 9 MB.');
+  const bytes = new Uint8Array(await file.arrayBuffer()), info = pngInfo(bytes);
+  const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+  image.close();
+  const data = await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Could not read the image.'));reader.readAsDataURL(new Blob([bytes],{type:'image/png'}));});
+  return { id:crypto.randomUUID(), data, ...info };
+}

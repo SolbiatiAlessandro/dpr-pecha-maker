@@ -1,3 +1,4 @@
+import { normalizePageImages } from "./page-images.js";
 export const clone = (value) => JSON.parse(JSON.stringify(value));
 export function primaryFont(family) {
   const match = String(family).trim().match(/^(?:"([^"]+)"|'([^']+)'|([^,]+))/);
@@ -38,6 +39,8 @@ export function newDocument() {
     font: "Times New Roman",
     size: 12,
     fontCatalog: { families: [], sizes: [] },
+    imageAssets: [],
+    pageImages: [],
     pecha: true,
     compact: false,
     hints: true,
@@ -151,6 +154,7 @@ export function loadDocument(input) {
   }
   merge(d, input);
   d.fontCatalog = normalizeFontCatalog(input.fontCatalog);
+  Object.assign(d, normalizePageImages(input));
   d.html = sanitizeHTML(d.html);
   validate(d);
   return d;

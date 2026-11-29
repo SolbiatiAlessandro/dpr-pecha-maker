@@ -1,4 +1,5 @@
 import { pageType, sanitizeHTML } from "./document.js";
+import { pageImageGeometry } from "./page-images.js";
 const PX = 96;
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const textBoundaries = (text) => [...graphemes.segment(text)].map((s) => s.index).concat(text.length);
@@ -560,6 +561,20 @@ export class VisualEditor {
         fontSize: d.folio.size + "pt",
       });
       paper.append(f);
+    }
+    if (d.pecha) for (const placement of d.pageImages || []) {
+      if (placement.page !== index + 1) continue;
+      const asset = d.imageAssets.find(a => a.id === placement.asset);
+      if (!asset) continue;
+      const img = document.createElement("img");
+      img.className = "page-image";
+      img.src = asset.data;
+      img.alt = forPrint ? "" : `Pecha page image on page ${index + 1}`;
+      img.draggable = false;
+      img.dataset.imageId = placement.id;
+      for (const [key, value] of Object.entries(pageImageGeometry(d, t, placement, asset))) img.style[key] = value + "px";
+      if (!forPrint) { img.tabIndex = 0; img.setAttribute("role", "button"); img.title = "Double-click or right-click to adjust image"; }
+      paper.append(img);
     }
     return { paper, editor };
   }

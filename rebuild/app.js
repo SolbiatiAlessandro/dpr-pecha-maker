@@ -9,6 +9,8 @@ import {
 } from "./document.js";
 import { collectFontCatalog } from "./font-inventory.js";
 import { Recovery } from "./recovery.js";
+import { importPNG } from "./page-images.js";
+import { PageImageDialog } from "./page-image-dialog.js";
 import { VisualEditor } from "./editor.js";
 import { Dialogs } from "./dialogs.js";
 const $ = (s) => document.querySelector(s);
@@ -42,6 +44,8 @@ const setDoc = (d) => {
   updateStatus();
 };
 const dialogs = new Dialogs(() => doc, setDoc, editor, checkpoint);
+const pageImages = new PageImageDialog(() => doc, setDoc, checkpoint, editor);
+let imageTargetPage = 1;
 const recovery = new Recovery({
   snapshot: () => ({ doc: { ...doc, name: $("#window-title").value.trim() || doc.name, html: editor.collect() }, savedCopy }),
   dirty: () => dirty,
@@ -190,7 +194,7 @@ async function execute(command) {
       redo = [];
       savedCopy = null;
       recovery.clearOwned();
-      doc = { ...doc, name: "Untitled", html: "<p><br></p>", fontCatalog: { families: [], sizes: [] } };
+      doc = { ...doc, name: "Untitled", html: "<p><br></p>", fontCatalog: { families: [], sizes: [] }, imageAssets: [], pageImages: [] };
       editor.savedSelection = null;
       editor.render(doc);
       dirty = false;
@@ -207,6 +211,13 @@ async function execute(command) {
       $("#auto-save").showModal();
     },
     recover: () => openRecovery(),
+    pageImage: () => {
+      const node = getSelection().anchorNode;
+      const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
+      imageTargetPage = Number(element?.closest(".paper")?.dataset.page) || 1;
+      $("#page-image-file").click();
+    },
+    managePageImages: () => pageImages.open(doc.pageImages[0]?.id),
     saveAs: () => {
       $("#save-as-name").value = doc.name;
       $("#save-as").showModal();
@@ -424,7 +435,8 @@ const menus = {
     ),
     item("Display Compact Pecha View", "compact", "Ctrl+D", () => doc.compact),
     null,
-    unavailable("Insert Pecha-page Image..."),
+    { ...item("Insert Pecha-page Image...", "pageImage"), enabled: () => doc.pecha },
+    { ...item("Pecha-page Images...", "managePageImages"), enabled: () => doc.pecha && doc.pageImages.length > 0 },
     null,
     unavailable("Load Layout Template..."),
     item("Layout Controls...", "layout", "Ctrl+L"),
@@ -693,6 +705,22 @@ $("#open-file").onchange = async (e) => {
   e.target.value = "";
 };
 window.addEventListener("beforeprint", () => editor.print($("#print-pages")));
+$("#page-image-file").onchange = async e => {
+  const file = e.target.files[0], original = doc;
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const asset = await importPNG(file);
+    if (doc !== original) { status("The document changed; choose the image again."); return; }
+    pageImages.open(null, asset, Math.min(imageTargetPage, editor.editors().length));
+  } catch (error) { status(error.message || "Could not decode the PNG image."); }
+};
+for (const type of ["contextmenu", "dblclick", "keydown"]) $("#pages").addEventListener(type, e => {
+  const image = e.target.closest(".page-image");
+  if (!image || (type === "keydown" && !["Enter", " "].includes(e.key))) return;
+  e.preventDefault();
+  pageImages.open(image.dataset.imageId);
+});
 document.addEventListener("pointerdown", (e) => {
   if (!e.target.closest(".menu") && !e.target.closest("#menubar")) closeMenu();
 });
