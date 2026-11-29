@@ -186,3 +186,15 @@ Page option and native scrollbar-arrow widgets are still unavailable.
 Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/keyboard-scroll.browser.mjs`
 for caret/selection invariance, step size, bounds, dialog/composition isolation,
 subsequent caret visibility, saved content and PDF checks.
+
+Selection bookmarks also retain the number of explicit BR elements before each
+endpoint. This distinguishes the two sides of a zero-text-length line break and
+preserves break-only selections through dialog Cancel/Apply, reflow and undo,
+including backward selection, adjacent breaks and nested formatting. Older
+text-only bookmarks still work. Bookmark metadata is session state and does not
+enter saved document HTML. This repair does not implement native exposed format
+codes or claim complete structural-range parity for every editing command.
+
+Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/break-bookmarks.browser.mjs`
+for line-break selection and PDF regressions. `BASELINE=1` compares the current
+Git HEAD editor with uncommitted changes using browser module routing.

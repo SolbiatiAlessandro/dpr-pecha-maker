@@ -15,7 +15,30 @@ const textNodes = (root) => {
   while (w.nextNode()) if (w.currentNode.length) nodes.push(w.currentNode);
   return nodes;
 };
-function point(root, offset) {
+function point(root, offset, breaks) {
+  // A BR occupies no text offset. Keep its ordinal as well, so a caret or
+  // selection on either side survives pagination, dialog focus and undo.
+  if (Number.isInteger(breaks)) {
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+      { acceptNode: n => n.nodeType === Node.TEXT_NODE || n.nodeName === 'BR'
+        ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP });
+    while (walk.nextNode()) {
+      const node = walk.currentNode;
+      if (node.nodeName === 'BR') {
+        const index = [...node.parentNode.childNodes].indexOf(node);
+        if (offset === 0 && breaks === 0) return [node.parentNode, index];
+        breaks--;
+        if (offset === 0 && breaks === 0) return [node.parentNode, index + 1];
+      } else {
+        if (offset < node.length || (offset === node.length && breaks <= 0)) {
+          const atom = node.parentElement.closest('[data-inline-image]');
+          return atom ? [atom.parentNode, [...atom.parentNode.childNodes].indexOf(atom) + (offset ? 1 : 0)] : [node, offset];
+        }
+        offset -= node.length;
+      }
+    }
+    return [root, root.childNodes.length];
+  }
   const nodes = textNodes(root);
   for (const node of nodes) {
     if (offset <= node.length) {
@@ -56,10 +79,14 @@ function bookmark(editors, node, position) {
   }
   const groups = blocks(editors);
   for (let block = 0; block < groups.length; block++) {
-    let at = 0;
+    let at = 0, breaks = 0;
     for (const p of groups[block]) {
-      if (p.contains(node)) return { block, offset: at + offset(p, node, position) };
+      if (p.contains(node)) {
+        const r = document.createRange(); r.setStart(p, 0); r.setEnd(node, position);
+        return { block, offset: at + offset(p, node, position), breaks: breaks + r.cloneContents().querySelectorAll('br').length };
+      }
       at += p.textContent.length;
+      breaks += p.querySelectorAll('br').length;
     }
   }
   return null;
@@ -67,10 +94,13 @@ function bookmark(editors, node, position) {
 function bookmarkedPoint(editors, mark) {
   const group = blocks(editors)[mark?.block];
   if (!group) return null;
-  let at = mark.offset;
+  let at = mark.offset, breaks = mark.breaks;
   for (const p of group) {
-    if (at <= p.textContent.length) return { editor: p.closest('.page-editor'), point: point(p, at) };
+    const count = p.querySelectorAll('br').length;
+    if (at < p.textContent.length || (at === p.textContent.length && (breaks === undefined || breaks <= count)))
+      return { editor: p.closest('.page-editor'), point: point(p, at, breaks) };
     at -= p.textContent.length;
+    if (breaks !== undefined) breaks -= count;
   }
   const p = group.at(-1);
   return { editor: p.closest('.page-editor'), point: point(p, p.textContent.length) };
@@ -96,7 +126,6 @@ export class VisualEditor {
   constructor(root, onChange, onSelection, beforeChange) {
     this.root = root;
     this.onChange = onChange;
-    this.onSelection = onSelection;
     this.onSelection = onSelection;
     this.beforeChange = beforeChange;
     this.savedSelection = null;
