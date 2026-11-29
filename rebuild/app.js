@@ -796,6 +796,8 @@ $("#open-file").onchange = async (e) => {
   e.target.value = "";
 };
 window.addEventListener("beforeprint", () => {
+  editor.finishComposition(true);
+  refreshFontLayout(true);
   if (documentOpen) printOptions.prepare();
   else $("#print-pages").replaceChildren();
 });
@@ -982,13 +984,39 @@ updateStatus();
 status("Ready");
 $("#recovery-status").textContent = recovery.preferences.enabled ? `Auto Save every ${recovery.preferences.minutes} min` : "Auto Save off";
 try { if (recovery.list().length) openRecovery(); } catch { /* Ordinary editing still works. */ }
-// Web fonts can finish after the first layout. Re-measure automatic prefixes
-// without committing an active IME candidate or taking focus from a dialog.
-document.fonts.addEventListener('loadingdone', () => {
-  if (!documentOpen || (!doc.yiGo.enabled && !doc.dzog.enabled) || editor.composing) return;
+// Font metrics affect all pagination, even without automatic decorations.
+// Wait for edits/dialogs to settle instead of replacing their active host.
+let fontLayoutPending = false, fontLayoutTimer;
+function refreshFontLayout(forPrint = false) {
+  if (!fontLayoutPending) return;
+  if (!documentOpen) { fontLayoutPending = false; return; }
+  if (editor.composing || editor.composition || editor.rendering ||
+      (!forPrint && (document.querySelector('dialog[open]') ||
+        document.activeElement.matches('input, select, textarea') || matchMedia('print').matches))) return;
+  fontLayoutPending = false;
+  // Continuous CSS layout already follows new font metrics; retain its host.
+  if (editor.wrapToWindow) return;
   const selection = editor.selection() || editor.savedSelection;
+  const restore = editor.root.contains(document.activeElement);
+  const workspace = $('#workspace'), top = workspace.scrollTop, left = workspace.scrollLeft;
   doc.html = editor.collect();
   editor.savedSelection = selection;
-  editor.render(doc, editor.root.contains(document.activeElement) ? selection : null);
+  if (forPrint) $('#app').classList.add('measure-print-layout');
+  try { editor.render(doc, restore ? selection : null); }
+  finally { if (forPrint) $('#app').classList.remove('measure-print-layout'); }
+  workspace.scrollTo({ top, left, behavior: 'instant' });
   updateStatus();
+}
+function scheduleFontLayout() {
+  if (!fontLayoutPending) return;
+  clearTimeout(fontLayoutTimer);
+  fontLayoutTimer = setTimeout(() => refreshFontLayout(), 0);
+}
+document.fonts.addEventListener('loadingdone', () => {
+  fontLayoutPending = true;
+  scheduleFontLayout();
 });
+document.addEventListener('focusout', scheduleFontLayout);
+document.addEventListener('close', scheduleFontLayout, true);
+document.addEventListener('compositionend', scheduleFontLayout);
+window.addEventListener('afterprint', scheduleFontLayout);
