@@ -65,6 +65,8 @@ function updateFontInventory() {
 function updateStatus() {
   if (!editor.doc) return;
   updateFontInventory();
+  $("#insert-status").textContent = editor.typeover ? "Typeover" : "Insert";
+  $("#insert-status").setAttribute("aria-pressed", String(editor.typeover));
   if (document.activeElement !== $("#window-title"))
     $("#window-title").value = doc.name;
   document.title = `${doc.name}${dirty ? " •" : ""} — PechaMaker`;
@@ -195,6 +197,7 @@ async function execute(command) {
       savedCopy = null;
       recovery.clearOwned();
       doc = { ...doc, name: "Untitled", html: "<p><br></p>", fontCatalog: { families: [], sizes: [] }, imageAssets: [], pageImages: [] };
+      editor.typeover = false;
       editor.savedSelection = null;
       editor.render(doc);
       dirty = false;
@@ -226,6 +229,7 @@ async function execute(command) {
     revert: () => {
       if (savedCopy) $("#revert-document").showModal();
     },
+    typeover: () => { editor.typeover = !editor.typeover; editor.restore(); updateStatus(); },
     undo: () => history("undo"),
     redo: () => history("redo"),
     bold: () => style("bold"),
@@ -333,6 +337,7 @@ async function execute(command) {
       savedCopy = null;
       recovery.clearOwned();
       doc = syntheticExample();
+      editor.typeover = false;
       editor.savedSelection = null;
       editor.render(doc);
       dirty = false;
@@ -385,6 +390,7 @@ const menus = {
     item("Paste", "paste", "Ctrl+V"),
     item("Delete", "delete"),
     item("Select All", "selectAll", "Ctrl+A"),
+    item("Typeover", "typeover", "Insert", () => editor.typeover),
     null,
     item("Remove Hard Returns", "removeReturns"),
     item("Go To Page...", "goto", "Ctrl+G"),
@@ -585,7 +591,7 @@ for (const [command, title] of [
   toolButton(command, title);
 document
   .querySelectorAll(
-    ".header-actions [data-command], .workspace-tools [data-command]",
+    ".header-actions [data-command], .workspace-tools [data-command], #insert-status",
   )
   .forEach((b) => {
     b.onpointerdown = (e) => e.preventDefault();
@@ -611,6 +617,7 @@ $("#revert-document form").onsubmit = (e) => {
   if (e.submitter?.value !== "revert" || !savedCopy) return;
   checkpoint();
   doc = clone(savedCopy);
+  editor.typeover = false;
   editor.savedSelection = null;
   editor.render(doc);
   dirty = false;
@@ -694,6 +701,7 @@ $("#open-file").onchange = async (e) => {
     doc = next;
     recovery.clearOwned();
     savedCopy = clone(doc);
+    editor.typeover = false;
     editor.savedSelection = null;
     editor.render(doc);
     dirty = false;
@@ -752,6 +760,9 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (e.target.matches("input, select, textarea")) return;
+  if (e.key === "Insert" && !cmd && !e.shiftKey && !e.altKey && !e.repeat && e.target.closest(".page-editor")) {
+    e.preventDefault(); execute("typeover"); return;
+  }
   if (cmd && e.key.toLowerCase() === "z") {
     e.preventDefault();
     history(e.shiftKey ? "redo" : "undo");
@@ -844,6 +855,7 @@ $("#recovery-restore").onclick = async () => {
   savedCopy = original;
   dirty = true;
   undo = []; redo = [];
+  editor.typeover = false;
   editor.savedSelection = null;
   editor.render(doc);
   updateStatus();

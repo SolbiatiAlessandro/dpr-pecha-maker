@@ -90,6 +90,7 @@ export class VisualEditor {
     this.beforeChange = beforeChange;
     this.savedSelection = null;
     this.rendering = false;
+    this.typeover = false;
     root.addEventListener("keydown", (e) => this.navigatePages(e));
     root.addEventListener("beforeinput", (e) => {
       if (this.spansPages()) {
@@ -109,6 +110,7 @@ export class VisualEditor {
           return;
         }
       }
+      if (this.typeoverInput(e)) return;
       this.deleteAtPageBoundary(e);
     });
     root.addEventListener("input", () => {
@@ -172,6 +174,51 @@ export class VisualEditor {
   }
   editors() {
     return [...this.root.querySelectorAll(".page-editor")];
+  }
+  typeoverInput(event) {
+    if (!this.typeover || this.overwriting || event.isComposing || event.inputType !== "insertText" || !event.data) return false;
+    const s = getSelection();
+    if (!s.isCollapsed || !s.rangeCount || s.anchorNode?.nodeType !== Node.TEXT_NODE || !this.root.contains(s.anchorNode)) return false;
+    const startNode = s.anchorNode, originalOffset = s.anchorOffset;
+    const start = textBoundaries(startNode.data).findLast(at => at <= originalOffset);
+    let remaining = [...graphemes.segment(event.data)].length;
+    const groups = blocks(this.editors()), mark = bookmark(this.editors(), startNode, originalOffset);
+    if (!mark) return false;
+    const group = groups[mark.block], preceding = group.map(p => p.textContent).join("").slice(0, mark.offset);
+    const previous = [...graphemes.segment(preceding)].at(-1)?.segment;
+    // Combining input extends the preceding cluster instead of erasing the next.
+    if (previous && [...graphemes.segment(previous + event.data)][0].segment.length > previous.length) remaining--;
+    if (!remaining) return false;
+    const formatPath = node => {
+      const parts = [];
+      for (let e = node.parentElement; e && e.tagName !== "P"; e = e.parentElement) parts.push(e.tagName + ":" + e.getAttribute("style"));
+      return parts.join("/");
+    };
+    const format = formatPath(startNode);
+    let node = startNode, end = start, consumed = 0, boundaries = textBoundaries(startNode.data);
+    let boundaryIndex = boundaries.findIndex(at => at > end);
+    while (remaining) {
+      const next = boundaries[boundaryIndex];
+      if (next !== undefined) { end = next; boundaryIndex++; remaining--; consumed++; continue; }
+      // Cross an automatic page split only when it continues the same run.
+      // Real paragraph/soft breaks and inline format boundaries stay intact.
+      const p = node.parentElement.closest("p"), index = group.indexOf(p), continuation = group[index + 1];
+      if (!continuation || textNodes(p).at(-1) !== node) break;
+      const tail = document.createRange(); tail.selectNodeContents(p); tail.setStart(node, node.length);
+      const following = textNodes(continuation)[0];
+      if (tail.cloneContents().querySelector("br") || !following || formatPath(following) !== format) break;
+      const head = document.createRange(); head.selectNodeContents(continuation); head.setEnd(following, 0);
+      if (head.cloneContents().querySelector("br")) break;
+      node = following; end = 0; boundaries = textBoundaries(node.data); boundaryIndex = 1;
+    }
+    if (!consumed) return false;
+    event.preventDefault();
+    s.setBaseAndExtent(startNode, start, node, end);
+    this.overwriting = true;
+    try {
+      if (!this.replaceAcrossPages({ text: event.data })) document.execCommand("insertText", false, event.data);
+    } finally { this.overwriting = false; }
+    return true;
   }
   navigatePages(event) {
     const documentEdge = (event.ctrlKey || event.metaKey) && ["Home", "End"].includes(event.key);

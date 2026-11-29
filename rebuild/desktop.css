@@ -472,7 +472,13 @@ label {
   flex: 1;
 }
 #insert-status {
-  display: none;
+  padding: 4px 9px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#insert-status[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
 }
 dialog {
   padding: 0;
