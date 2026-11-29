@@ -845,3 +845,7 @@ legend {
 .closed-document-actions button { padding:10px 18px; }
 @media(max-width:600px) { #closed-document { margin:24px 12px; padding:28px 18px; } }
 @media print { #closed-document { display:none; } }
+
+#inline-image-preview { max-width:100%; max-height:110px; object-fit:contain; }
+.inline-image img { cursor:context-menu; user-select:none; }
+.inline-image-marker { color:transparent; }

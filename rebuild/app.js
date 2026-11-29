@@ -1,3 +1,4 @@
+import { InlineImageDialog } from "./inline-image-dialog.js";
 import { AnnotationDialog } from "./annotation-dialog.js";
 import {
   newDocument,
@@ -10,7 +11,7 @@ import {
 } from "./document.js";
 import { collectFontCatalog } from "./font-inventory.js";
 import { Recovery } from "./recovery.js";
-import { importPNG } from "./page-images.js";
+import { importPNG, normalizePageImages } from "./page-images.js";
 import { PageImageDialog } from "./page-image-dialog.js";
 import { VisualEditor } from "./editor.js";
 import { Dialogs } from "./dialogs.js";
@@ -50,6 +51,12 @@ const setDoc = (d) => {
 };
 const dialogs = new Dialogs(() => doc, setDoc, editor, checkpoint);
 const pageImages = new PageImageDialog(() => doc, setDoc, checkpoint, editor);
+const inlineImages = new InlineImageDialog(() => doc, (next, html, selection) => {
+  if (!html) { setDoc(next); return; }
+  doc = next; editor.doc = doc; editor.restore(selection);
+  editor.replaceAcrossPages({ html, force: true });
+}, checkpoint, editor);
+let inlineSelection = null;
 const annotations = new AnnotationDialog(() => doc, setDoc, checkpoint, editor);
 let imageTargetPage = 1;
 const recovery = new Recovery({
@@ -139,8 +146,9 @@ function updateStatus() {
 }
 function save() {
   if (!documentOpen) return;
-  const file = { ...doc, html: editor.collect() },
-    blob = new Blob([JSON.stringify(file, null, 2)], {
+  const file = { ...doc, html: editor.collect() };
+  Object.assign(file, normalizePageImages(file));
+  const blob = new Blob([JSON.stringify(file, null, 2)], {
       type: "application/json",
     }),
     a = document.createElement("a");
@@ -228,7 +236,7 @@ async function execute(command) {
       redo = [];
       savedCopy = null;
       recovery.clearOwned();
-      doc = { ...doc, name: "Untitled", html: "<p><br></p>", fontCatalog: { families: [], sizes: [] }, imageAssets: [], pageImages: [] };
+      doc = { ...doc, name: "Untitled", html: "<p><br></p>", fontCatalog: { families: [], sizes: [] }, imageAssets: [], pageImages: [], inlineImages: [] };
       editor.typeover = false;
       editor.savedSelection = null;
       editor.render(doc);
@@ -261,6 +269,12 @@ async function execute(command) {
       $("#auto-save").showModal();
     },
     recover: () => openRecovery(),
+    inlineImage: () => {
+      inlineSelection = editor.selection() || editor.savedSelection;
+      if (!inlineSelection) editor.restore({ start: 0, end: 0 });
+      inlineSelection = editor.selection() || inlineSelection;
+      $("#inline-image-file").click();
+    },
     pageImage: () => {
       const node = getSelection().anchorNode;
       const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
@@ -451,7 +465,7 @@ const menus = {
     item("Tab", "tab"),
     item("Hard Page Break", "hardBreak", "Ctrl+Enter"),
     unavailable("Hard Shad"),
-    unavailable("In-line Image..."),
+    item("In-line Image...", "inlineImage"),
     unavailable("Character Select..."),
   ],
   Format: [
@@ -779,6 +793,29 @@ $("#page-image-file").onchange = async e => {
     pageImages.open(null, asset, Math.min(imageTargetPage, editor.editors().length));
   } catch (error) { status(error.message || "Could not decode the PNG image."); }
 };
+async function chooseInlineImage(file, selection) {
+  if (!file || !documentOpen) return;
+  const original=doc, originalHtml=doc.html;
+  try {
+    const asset=await importPNG(file);
+    if (doc!==original || doc.html!==originalHtml || !documentOpen) { status("The document changed; choose the image again."); return; }
+    let offset=selection?.start || 0;
+    const target=editor.editors().find(e=>{if(offset<=e.textContent.length)return true;offset-=e.textContent.length;return false;}) || editor.editors()[0];
+    const line=parseFloat(getComputedStyle(target).lineHeight);
+    if (asset.height/asset.dpiY*96 > 2*line && !confirm("This image is more than twice the current line height. Insert it anyway?")) return;
+    inlineImages.open(null,asset,selection);
+  } catch(error) { status(error.message || "Could not decode the inline image."); }
+}
+$("#inline-image-file").onchange=e=>{const file=e.target.files[0];e.target.value="";chooseInlineImage(file,inlineSelection);};
+$("#pages").addEventListener("paste",e=>{
+  const file=[...(e.clipboardData?.files||[])].find(f=>f.type==="image/png");
+  if(!file)return;
+  e.preventDefault();e.stopImmediatePropagation();chooseInlineImage(file,editor.selection()||editor.savedSelection);
+},true);
+for (const type of ["contextmenu", "dblclick"]) $("#pages").addEventListener(type,e=>{
+  const atom=e.target.closest("[data-inline-image]");if(!atom)return;
+  e.preventDefault();inlineImages.open(atom.dataset.inlineImage);
+});
 for (const type of ["contextmenu", "dblclick", "keydown"]) $("#pages").addEventListener(type, e => {
   const image = e.target.closest(".page-image");
   if (!image || (type === "keydown" && !["Enter", " "].includes(e.key))) return;

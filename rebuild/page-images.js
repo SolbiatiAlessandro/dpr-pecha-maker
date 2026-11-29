@@ -35,7 +35,18 @@ export function normalizePageImages(input) {
     if (p.margin !== undefined && (!Number.isFinite(p.margin) || p.margin < 0 || p.margin > 30)) throw Error('Invalid margin to text.');
     images.push({ id:p.id, asset:p.asset, page:p.page, slot:p.slot, scale:p.scale, down:p.down, inward:p.inward, margin:p.margin ?? 0, ignoreDpi:p.ignoreDpi===true });
   }
-  return { imageAssets: assets.filter(a=>images.some(p=>p.asset===a.id)), pageImages: images };
+  const inline = [];
+  if (input.inlineImages !== undefined && !Array.isArray(input.inlineImages)) throw Error('Invalid inline images.');
+  if ((input.inlineImages?.length || 0) > 500) throw Error('Too many inline images.');
+  for (const p of input.inlineImages || []) {
+    if (!p || typeof p.id !== 'string' || !/^[\w-]+$/.test(p.id) || inline.some(x=>x.id===p.id) || !assets.some(a=>a.id===p.asset) || !Number.isFinite(p.scale) || p.scale<10 || p.scale>200 || !Number.isFinite(p.above) || Math.abs(p.above)>30 || !Number.isFinite(p.space) || p.space<0 || p.space>3) throw Error('Invalid inline-image placement.');
+    inline.push({id:p.id,asset:p.asset,scale:p.scale,above:p.above,space:p.space,addTibetan:p.addTibetan===true,ignoreDpi:p.ignoreDpi===true});
+  }
+  const source=document.createElement('template');source.innerHTML=input.html || '';
+  const used=[...source.content.querySelectorAll('[data-inline-image]')].map(e=>e.dataset.inlineImage);
+  if (used.some(id=>!inline.some(p=>p.id===id))) throw Error('Missing inline-image placement.');
+  const retained=inline.filter(p=>used.includes(p.id));
+  return { imageAssets: assets.filter(a=>images.some(p=>p.asset===a.id)||retained.some(p=>p.asset===a.id)), pageImages: images, inlineImages: retained };
 }
 export function pageImageGeometry(doc, type, placement, asset) {
   const width = asset.width / (placement.ignoreDpi ? 96 : asset.dpiX) * placement.scale / 100;

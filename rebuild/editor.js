@@ -1,3 +1,5 @@
+import { hydrateInlineImages, inlineClipboardType, defaultInlineImage, inlineMarkup } from "./inline-images.js";
+import { normalizePageImages } from "./page-images.js";
 import { annotationBox, renderAnnotations } from "./annotations.js";
 import { pageType, sanitizeHTML } from "./document.js";
 import { pageImageGeometry, pageImageTextInsets } from "./page-images.js";
@@ -13,7 +15,11 @@ const textNodes = (root) => {
 function point(root, offset) {
   const nodes = textNodes(root);
   for (const node of nodes) {
-    if (offset <= node.length) return [node, offset];
+    if (offset <= node.length) {
+      const atom = node.parentElement.closest('[data-inline-image]');
+      if (atom) return [atom.parentNode, [...atom.parentNode.childNodes].indexOf(atom) + (offset ? 1 : 0)];
+      return [node, offset];
+    }
     offset -= node.length;
   }
   return nodes.length ? [nodes.at(-1), nodes.at(-1).length] : [root, 0];
@@ -138,6 +144,7 @@ export class VisualEditor {
           return;
         }
       }
+      if (this.deleteInlineAtCaret(e)) return;
       if (this.typeoverInput(e)) return;
       this.deleteAtPageBoundary(e);
     });
@@ -152,18 +159,36 @@ export class VisualEditor {
     root.addEventListener("paste", (e) => {
       if (!e.target.closest(".page-editor")) return;
       e.preventDefault();
+      const packet = e.clipboardData.getData(inlineClipboardType);
+      if (packet) {
+        try {
+          const payload=JSON.parse(packet), source=document.createElement('div');
+          source.innerHTML=sanitizeHTML(payload.html);
+          const parsed=normalizePageImages({html:source.innerHTML,imageAssets:payload.imageAssets,inlineImages:payload.inlineImages});
+          const assets=[...this.doc.imageAssets], placements=[...(this.doc.inlineImages||[])];
+          for(const atom of source.querySelectorAll('[data-inline-image]')) {
+            const old=parsed.inlineImages.find(p=>p.id===atom.dataset.inlineImage),asset=parsed.imageAssets.find(a=>a.id===old.asset);
+            let shared=assets.find(a=>a.data===asset.data);
+            if(!shared){shared={...asset,id:crypto.randomUUID()};assets.push(shared);}
+            const next=defaultInlineImage(shared);placements.push(next);atom.dataset.inlineImage=next.id;
+          }
+          this.beforeChange?.();this.doc.imageAssets=assets;this.doc.inlineImages=placements;
+          this.replaceAcrossPages({html:source.innerHTML,force:true});
+        } catch { /* An invalid clipboard packet must not change the document. */ }
+        return;
+      }
       const html = e.clipboardData.getData("text/html"),
         plain = e.clipboardData.getData("text/plain");
       if (this.spansPages()) {
         this.beforeChange?.();
-        this.replaceAcrossPages(html ? { html } : { text: plain });
+        this.replaceAcrossPages(html ? { html: this.textOnlyPaste(html) } : { text: plain });
         return;
       }
       document.execCommand(
         "insertHTML",
         false,
         html
-          ? sanitizeHTML(html)
+          ? this.textOnlyPaste(html)
           : plain
               .split("\n")
               .map((t) => {
@@ -175,13 +200,21 @@ export class VisualEditor {
       );
     });
     for (const type of ["copy", "cut"]) root.addEventListener(type, (e) => {
-      if (!this.spansPages() || !e.clipboardData) return;
+      if (!e.clipboardData) return;
+      const range=getSelection().rangeCount ? getSelection().getRangeAt(0) : null;
+      const hasImage=range && [...root.querySelectorAll('[data-inline-image]')].some(n=>range.intersectsNode(n));
+      if (!this.spansPages() && !hasImage) return;
       const { host, selection: s } = this.logicalSelection();
       if (!s?.anchor || !s.focus) return;
       const selected = [...host.children].slice(s.anchor.block, s.focus.block + 1)
         .map((p, i, list) => fragmentAt(p, i === 0 ? s.anchor.offset : 0,
           i === list.length - 1 ? s.focus.offset : p.textContent.length));
-      e.clipboardData.setData("text/html", selected.map((p) => p.outerHTML).join(""));
+      const html=selected.map(p=>p.outerHTML).join('');
+      if (hasImage) {
+        const records=normalizePageImages({...this.doc,html,pageImages:[]});
+        e.clipboardData.setData(inlineClipboardType,JSON.stringify({html,imageAssets:records.imageAssets,inlineImages:records.inlineImages}));
+      }
+      e.clipboardData.setData("text/html", html);
       e.clipboardData.setData("text/plain", selected.map((p) => {
         p.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
         return p.textContent;
@@ -189,7 +222,7 @@ export class VisualEditor {
       e.preventDefault();
       if (type === "cut") {
         this.beforeChange?.();
-        this.replaceAcrossPages({ text: "" });
+        this.replaceAcrossPages({ text: "", force: true });
       }
     });
     document.addEventListener("selectionchange", () => {
@@ -217,6 +250,20 @@ export class VisualEditor {
     this.doc.html = html;
     this.render(this.doc, selection);
     if (html !== original.html) this.onChange();
+  }
+  deleteInlineAtCaret(event) {
+    if (!['deleteContentBackward','deleteContentForward'].includes(event.inputType)) return false;
+    const selection=this.selection();if(!selection?.anchor)return false;
+    if(selection.start!==selection.end) {
+      const r=getSelection().getRangeAt(0);
+      if(![...this.root.querySelectorAll('[data-inline-image]')].some(e=>r.intersectsNode(e)))return false;
+    } else {
+      const {host}=this.logicalSelection(),mark=selection.anchor;
+      const at=mark.offset-(event.inputType==='deleteContentBackward'?1:0),p=host.children[mark.block];
+      if(at<0||at>=p.textContent.length||!fragmentAt(p,at,at+1).querySelector('[data-inline-image]'))return false;
+      this.restore({anchor:{...mark,offset:at},focus:{...mark,offset:at+1}});
+    }
+    event.preventDefault();return this.replaceAcrossPages({text:'',force:true});
   }
   typeoverInput(event) {
     if (!this.typeover || this.overwriting || event.isComposing || event.inputType !== "insertText" || !event.data) return false;
@@ -356,8 +403,13 @@ export class VisualEditor {
     host.innerHTML = this.collect();
     return { host, selection: this.selection() };
   }
-  replaceAcrossPages({ text = "", html, soft = false, notify = true }) {
-    if (!this.spansPages()) return false;
+  textOnlyPaste(html) {
+    const host=document.createElement("div");host.innerHTML=sanitizeHTML(html);
+    for(const image of host.querySelectorAll("[data-inline-image]"))image.remove();
+    return host.innerHTML;
+  }
+  replaceAcrossPages({ text = "", html, soft = false, notify = true, force = false }) {
+    if (!force && !this.spansPages()) return false;
     const { host, selection: s } = this.logicalSelection();
     if (!s?.anchor || !s.focus) return false;
     const originals = [...host.children], first = originals[s.anchor.block], last = originals[s.focus.block];
@@ -691,6 +743,7 @@ export class VisualEditor {
     this.root.replaceChildren();
     const source = document.createElement("div");
     source.innerHTML = sanitizeHTML(doc.html);
+    hydrateInlineImages(source, doc);
     const queue = [...source.children];
     let index = 0,
       current = this.page(index);

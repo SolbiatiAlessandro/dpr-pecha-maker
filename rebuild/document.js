@@ -43,6 +43,7 @@ export function newDocument() {
     annotations: newAnnotations(),
     imageAssets: [],
     pageImages: [],
+    inlineImages: [],
     pecha: true,
     compact: false,
     hints: true,
@@ -92,6 +93,15 @@ export function sanitizeHTML(html) {
     "SUP",
   ]);
   for (const node of [...source.querySelectorAll("*")]) {
+    if (!source.contains(node)) continue;
+    const imageId = node.tagName === "SPAN" && node.getAttribute("data-inline-image");
+    if (imageId && /^[\w-]+$/.test(imageId)) {
+      // Keep only the logical atom; rendered pixels/styles never enter saved HTML.
+      for (const a of [...node.attributes]) node.removeAttribute(a.name);
+      node.dataset.inlineImage = imageId;
+      node.textContent = "\ufffc";
+      continue;
+    }
     if (
       ["SCRIPT", "STYLE", "IFRAME", "OBJECT", "SVG", "MATH"].includes(
         node.tagName,
@@ -157,7 +167,8 @@ export function loadDocument(input) {
   }
   merge(d, input);
   d.fontCatalog = normalizeFontCatalog(input.fontCatalog);
-  Object.assign(d, normalizePageImages(input));
+  d.html = sanitizeHTML(d.html);
+  Object.assign(d, normalizePageImages({ ...input, html: d.html }));
   d.annotations = normalizeAnnotations(input.annotations);
   d.html = sanitizeHTML(d.html);
   validate(d);

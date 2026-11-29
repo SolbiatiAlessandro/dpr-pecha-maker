@@ -6,6 +6,7 @@ export function newAnnotations() {
 }
 export function annotationHTML(html) {
   const host=document.createElement('div');host.innerHTML=sanitizeHTML(String(html));
+  for(const image of host.querySelectorAll('[data-inline-image]'))image.remove();
   for(const br of host.querySelectorAll('br'))br.replaceWith(' ');
   for(const block of [...host.querySelectorAll('p,div')].reverse()) {
     const nodes=[...block.childNodes];
