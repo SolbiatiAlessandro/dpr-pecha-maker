@@ -102,10 +102,13 @@ export class VisualEditor {
     root.addEventListener("compositionstart", () => {
       this.finishComposition(true);
       const original = { html: this.doc.html, selection: this.selection() || this.savedSelection };
-      // Browser composition cannot replace text across editing hosts. Stage a
-      // selected placeholder in one host, retaining committed HTML for cancel,
-      // recovery and the eventual single undo checkpoint.
-      if (this.spansPages() && this.replaceAcrossPages({ text: "\u200b", notify: false })) {
+      // Composition needs editable text in one host, including when a
+      // selection contains a non-editable image atom. Stage a placeholder
+      // while retaining the committed model for cancellation, recovery/undo.
+      const selection = getSelection(), range = selection.rangeCount ? selection.getRangeAt(0) : null;
+      const selectedImage = range && !selection.isCollapsed &&
+        [...root.querySelectorAll('[data-inline-image]')].some(image => range.intersectsNode(image));
+      if ((this.spansPages() || selectedImage) && this.replaceAcrossPages({ text: "\u200b", notify: false, force: true })) {
         const end = this.selection().focus;
         this.restore({ anchor: { ...end, offset: end.offset - 1 }, focus: end });
         this.doc.html = original.html;
