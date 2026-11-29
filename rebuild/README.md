@@ -173,3 +173,16 @@ remain unverified. The web deliberately rejects fractional/malformed input.
 Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/go-to-page.browser.mjs`
 for dialog, shortcut, validation, selection, continuation/image/blank-page typing,
 no-op history, mobile and PDF evidence.
+
+Ctrl+arrow keys scroll the document workspace without moving the caret or changing
+selection. Ctrl+Shift+Up/Down uses a finer vertical step. This follows the guide's
+scroll/caret separation and native v2.9 scrollbar command routing. Vertical steps
+use the rendered line height (fine: 2 CSS pixels); horizontal steps use 0.1 CSS inch,
+including with Shift. Native device rounding and zoom equivalence remain unverified.
+These shortcuts apply only in document editors, not dialogs or IME composition.
+Normal arrow/Home/End navigation remains separate. The Cursor Movement Scrolls to
+Page option and native scrollbar-arrow widgets are still unavailable.
+
+Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/keyboard-scroll.browser.mjs`
+for caret/selection invariance, step size, bounds, dialog/composition isolation,
+subsequent caret visibility, saved content and PDF checks.

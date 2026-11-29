@@ -331,6 +331,25 @@ export class VisualEditor {
   }
   navigatePages(event) {
     if (this.composing || event.isComposing || event.keyCode === 229) return;
+    if (event.ctrlKey && !event.altKey && !event.metaKey &&
+        ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key) &&
+        event.target.closest('.page-editor') && !document.querySelector('dialog[open]')) {
+      const workspace = this.root.closest('#workspace');
+      if (workspace) {
+        event.preventDefault();
+        const vertical = ['ArrowUp', 'ArrowDown'].includes(event.key);
+        const node = getSelection().focusNode;
+        const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
+        const line = parseFloat(getComputedStyle(element?.closest('p') || event.target).lineHeight) || 36;
+        // Original Ctrl-arrows send scrollbar line commands, not caret moves.
+        // Shift makes vertical steps two units; horizontal steps remain 0.1in.
+        const amount = vertical ? (event.shiftKey ? 2 : line) : 9.6;
+        const sign = ['ArrowUp', 'ArrowLeft'].includes(event.key) ? -1 : 1;
+        workspace.scrollBy({ top: vertical ? sign * amount : 0,
+          left: vertical ? 0 : sign * amount, behavior: 'instant' });
+        return;
+      }
+    }
     const documentEdge = (event.ctrlKey || event.metaKey) && ["Home", "End"].includes(event.key);
     if (event.altKey || (!documentEdge && (event.ctrlKey || event.metaKey || !["ArrowLeft", "ArrowRight"].includes(event.key)))) return;
     const s = getSelection(), pages = this.editors();
