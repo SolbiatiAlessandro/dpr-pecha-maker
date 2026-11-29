@@ -414,6 +414,82 @@ export class VisualEditor {
     for(const image of host.querySelectorAll("[data-inline-image]"))image.remove();
     return host.innerHTML;
   }
+  removeHardReturns() {
+    const selection = getSelection();
+    if (!selection.rangeCount || selection.isCollapsed ||
+        !this.root.contains(selection.anchorNode) || !this.root.contains(selection.focusNode)) return false;
+    const original = selection.getRangeAt(0), backward = this.selection().backward;
+    // Clone the rendered range before joining continuation paragraphs. Markers
+    // distinguish either side of a BR, which text-only bookmarks cannot do.
+    const copy = this.root.cloneNode(true), host = document.createElement('div');
+    const copiedPoint = (node, at) => {
+      const path = [];
+      for (; node !== this.root; node = node.parentNode)
+        path.unshift([...node.parentNode.childNodes].indexOf(node));
+      return [path.reduce((n, i) => n.childNodes[i], copy), at];
+    };
+    const range = document.createRange();
+    range.setStart(...copiedPoint(original.startContainer, original.startOffset));
+    range.setEnd(...copiedPoint(original.endContainer, original.endOffset));
+    const start = document.createComment('selection-start'), end = document.createComment('selection-end');
+    const tail = range.cloneRange(); tail.collapse(false); tail.insertNode(end);
+    range.collapse(true); range.insertNode(start);
+    for (const e of copy.querySelectorAll('.page-editor')) for (const node of [...e.childNodes]) {
+      if (node !== start && node !== end) continue;
+      const before = node.previousElementSibling, after = node.nextElementSibling;
+      if (before) before.append(node); else if (after) after.prepend(node);
+    }
+    const fontProperties = ['fontFamily','fontSize','fontWeight','fontStyle','textDecoration','color'];
+    const styles = new Map(), originals = [...this.root.querySelectorAll('.page-editor > p')];
+    const paragraphs = [...copy.querySelectorAll('.page-editor > p')];
+    for (const [i, p] of paragraphs.entries()) {
+      const computed = getComputedStyle(originals[i]);
+      styles.set(p, Object.fromEntries(fontProperties.map(k => [k, computed[k]])));
+      if (p.dataset.continuation && host.lastElementChild && !p.dataset.hardBreak)
+        host.lastElementChild.append(...p.childNodes);
+      else { delete p.dataset.continuation; host.append(p); }
+    }
+    if (!host.contains(start) || !host.contains(end)) return false;
+    range.setStartAfter(start); range.setEndBefore(end);
+    const placeholder = p => {
+      const nodes = [...p.childNodes].filter(n => n.nodeType !== Node.COMMENT_NODE &&
+        !(n.nodeType === Node.TEXT_NODE && !n.length));
+      return p.tagName === 'P' && nodes.length === 1 && nodes[0].nodeName === 'BR' ? nodes[0] : null;
+    };
+    const breaks = [...host.querySelectorAll('br')].filter(br =>
+      placeholder(br.parentElement) !== br && range.intersectsNode(br));
+    const joins = [...host.children].filter(p => p.previousElementSibling &&
+      !p.dataset.hardBreak && !p.previousElementSibling.dataset.hardBreak && range.comparePoint(p, 0) === 0);
+    const newlines = textNodes(host).filter(n => n.data.includes('\n') && range.intersectsNode(n));
+    if (!breaks.length && !joins.length && !newlines.length) return false;
+    this.beforeChange?.();
+    newlines.forEach(n => { n.data = n.data.replace(/\n/g, ''); });
+    breaks.forEach(br => br.remove());
+    for (const right of joins) {
+      const left = right.previousElementSibling;
+      placeholder(left)?.remove(); placeholder(right)?.remove();
+      // Paragraph font styling must survive removal of its boundary. Alignment
+      // belongs to the remaining paragraph; inline styles stay on their runs.
+      const differing = fontProperties.filter(k => styles.get(left)?.[k] !== styles.get(right)?.[k]);
+      if (differing.length) {
+        const span = document.createElement('span');
+        for (const k of differing) span.style[k] = styles.get(right)[k];
+        span.append(...right.childNodes); left.append(span);
+      } else left.append(...right.childNodes);
+      right.remove();
+    }
+    const mark = node => {
+      const p = node.parentElement.closest('p'), r = document.createRange();
+      r.setStart(p, 0); r.setEndBefore(node);
+      return { block: [...host.children].indexOf(p), offset: r.toString().length };
+    };
+    const restored = { anchor: mark(start), focus: mark(end), backward };
+    start.remove(); end.remove();
+    for (const p of host.children) if (!p.childNodes.length) p.append(document.createElement('br'));
+    this.doc.html = sanitizeHTML(host.innerHTML);
+    this.render(this.doc, restored); this.paintSelection(); this.onChange();
+    return true;
+  }
   replaceAcrossPages({ text = "", html, soft = false, notify = true, force = false }) {
     if (!force && !this.spansPages()) return false;
     const { host, selection: s } = this.logicalSelection();

@@ -383,18 +383,7 @@ async function execute(command) {
       if (!editor.replaceAcrossPages({ text: "" })) document.execCommand("delete");
     },
     removeReturns: () => {
-      checkpoint();
-      const e = document.createElement("div");
-      e.innerHTML = doc.html;
-      const p = document.createElement("p");
-      for (const child of [...e.children]) {
-        if (p.childNodes.length) p.append(" ");
-        p.append(...child.childNodes);
-      }
-      doc.html = p.outerHTML;
-      editor.render(doc);
-      dirty = true;
-      updateStatus();
+      if (!editor.removeHardReturns()) status("Select text containing returns to remove.");
     },
     goto: () => {
       const n = Number(

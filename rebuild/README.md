@@ -144,3 +144,18 @@ Options → Dzog Thik (end mark) Controls draws a solid end mark on the document
 The mark is a separate drawing: body text, clipboard content, selection offsets and pagination stay unchanged. Screen and print share its geometry; an odd/even print pass never relocates it to a different page. Apply/Cancel/Escape, undo, save/reopen, recovery and New preserve the settings; Close then New restores defaults. Defaults and ranges follow static reference evidence: disabled,0.05in horizontal distance,20% alternate distance, zero vertical lifts; lifts0–1.25in, distance0–1.5in, percentage0–100. The physical stroke is0.02in; native device-pixel rounding remains unverified.
 
 Run `BASE_URL=http://127.0.0.1:8766/rebuild/ node rebuild/test/dzog-thik.browser.mjs` for14 checks covering modes, threshold, blank/soft lines, mixed fonts, spacing, pagination/editing/history, validation, persistence/recovery, inline/yi-go images, mobile controls, print passes and PDF. The web uses browser font boxes and line baselines; exact native legacy-font descents, sub/superscript and unusual mixed-baseline behavior, printer metrics and original runtime equivalence remain open. No passing web test establishes Windows parity.
+
+Remove Hard Returns now acts only on the selected range, removing paragraph
+boundaries, explicit BRs and literal linefeeds without adding spaces. Automatic
+page continuations and hard page breaks remain intact; a caret or a range without
+returns makes no document/history change. Text styles, inline images, selection
+direction, undo/redo and recovery are retained. Joined paragraphs keep the first
+paragraph's alignment; exact native mid-line alignment-code behavior and selection
+of zero-width format codes remain unverified. Native command resources and targeted
+v2.9 static analysis support selected-code deletion rather than whitespace replacement;
+this is not original runtime verification.
+
+Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/remove-returns.browser.mjs`
+for scoped joins, empty lines, BR/linefeed boundaries, page breaks, fonts, images,
+persistence and PDF checks. `BASELINE=1` loads the current Git HEAD's application
+and editor modules through browser routing for comparison with uncommitted changes.
