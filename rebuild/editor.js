@@ -122,6 +122,20 @@ function fragmentAt(p, start, end) {
   }
   return copy;
 }
+// Editing ranges include BR positions; pagination's text-only slices above
+// intentionally use a separate boundary policy. Trim a clone to retain runs.
+function fragmentBetween(p, start, end) {
+  const copy = p.cloneNode(true), r = document.createRange();
+  if (end) {
+    r.setStart(...point(copy, end.offset, end.breaks));
+    r.setEnd(copy, copy.childNodes.length); r.deleteContents();
+  }
+  if (start) {
+    r.setStart(copy, 0);
+    r.setEnd(...point(copy, start.offset, start.breaks)); r.deleteContents();
+  }
+  return copy;
+}
 export class VisualEditor {
   constructor(root, onChange, onSelection, beforeChange) {
     this.root = root;
@@ -243,8 +257,8 @@ export class VisualEditor {
       const { host, selection: s } = this.logicalSelection();
       if (!s?.anchor || !s.focus) return;
       const selected = [...host.children].slice(s.anchor.block, s.focus.block + 1)
-        .map((p, i, list) => fragmentAt(p, i === 0 ? s.anchor.offset : 0,
-          i === list.length - 1 ? s.focus.offset : p.textContent.length));
+        .map((p, i, list) => fragmentBetween(p, i === 0 ? s.anchor : null,
+          i === list.length - 1 ? s.focus : null));
       const html=selected.map(p=>p.outerHTML).join('');
       if (hasImage) {
         const records=normalizePageImages({...this.doc,html,pageImages:[]});
@@ -556,12 +570,12 @@ export class VisualEditor {
     const { host, selection: s } = this.logicalSelection();
     if (!s?.anchor || !s.focus) return false;
     const originals = [...host.children], first = originals[s.anchor.block], last = originals[s.focus.block];
-    const prefix = fragmentAt(first, 0, s.anchor.offset);
-    const suffix = fragmentAt(last, s.focus.offset, last.textContent.length);
+    const prefix = fragmentBetween(first, null, s.anchor);
+    const suffix = fragmentBetween(last, s.focus, null);
     const incoming = document.createElement("div");
     if (html !== undefined) incoming.innerHTML = sanitizeHTML(html);
     else {
-      const [node] = point(first, s.anchor.offset), formats = [];
+      const [node] = point(first, s.anchor.offset, s.anchor.breaks), formats = [];
       for (let e = node.nodeType === Node.TEXT_NODE ? node.parentElement : node; e && e !== first; e = e.parentElement)
         formats.push(e);
       for (const line of soft ? [text] : text.replace(/\r\n?/g, "\n").split("\n")) {
@@ -577,7 +591,8 @@ export class VisualEditor {
     }
     const inserted = [...incoming.children];
     const mark = { block: s.anchor.block + inserted.length - 1,
-      offset: inserted.at(-1).textContent.length + (inserted.length === 1 ? prefix.textContent.length : 0) };
+      offset: inserted.at(-1).textContent.length + (inserted.length === 1 ? prefix.textContent.length : 0),
+      breaks: inserted.at(-1).querySelectorAll('br').length + (inserted.length === 1 ? prefix.querySelectorAll('br').length : 0) };
     inserted[0].prepend(...prefix.childNodes);
     inserted.at(-1).append(...suffix.childNodes);
     for (const p of inserted) if (!p.childNodes.length) p.append(document.createElement("br"));
