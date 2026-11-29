@@ -97,6 +97,7 @@ export class VisualEditor {
     this.root = root;
     this.onChange = onChange;
     this.onSelection = onSelection;
+    this.onSelection = onSelection;
     this.beforeChange = beforeChange;
     this.savedSelection = null;
     this.rendering = false;
@@ -242,6 +243,18 @@ export class VisualEditor {
   }
   editors() {
     return [...this.root.querySelectorAll(".page-editor")];
+  }
+  goToPage(number) {
+    const e = this.editors()[number - 1];
+    if (!Number.isInteger(number) || !e) return false;
+    e.focus({ preventScroll: true });
+    const p = e.querySelector('p:not([data-hard-break])') || e.firstElementChild || e;
+    const r = document.createRange();
+    r.setStart(...point(p, 0)); r.collapse(true);
+    getSelection().removeAllRanges(); getSelection().addRange(r);
+    this.savedSelection = this.selection(); this.paintSelection(); this.onSelection?.();
+    e.closest('.paper').scrollIntoView({ block: 'start', inline: 'nearest' });
+    return true;
   }
   finishComposition(force = false) {
     if (!this.composition || (this.composing && !force)) return;

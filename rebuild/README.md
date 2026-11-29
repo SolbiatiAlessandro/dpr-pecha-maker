@@ -159,3 +159,17 @@ Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/remove-returns.b
 for scoped joins, empty lines, BR/linefeed boundaries, page breaks, fonts, images,
 persistence and PDF checks. `BASELINE=1` loads the current Git HEAD's application
 and editor modules through browser routing for comparison with uncommitted changes.
+
+Go To Page uses a responsive dialog with the current physical page and total,
+whole-number validation and Cancel/Escape selection restoration. Edit menu,
+toolbar, Ctrl+G and Command+G open the same dialog. Confirming moves the caret to
+the target page's first editable position, including automatic continuation and
+blank pages, without changing document content or undo history. Physical positions
+include title pages and do not use the printed folio/page-number offset. Native
+resource117 and targeted v2.9 code support current/total, bounded navigation and
+caret movement; exact native parsing, format-code targeting and scroll placement
+remain unverified. The web deliberately rejects fractional/malformed input.
+
+Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/go-to-page.browser.mjs`
+for dialog, shortcut, validation, selection, continuation/image/blank-page typing,
+no-op history, mobile and PDF evidence.

@@ -1,4 +1,5 @@
 import { savedYiGo } from './yi-go.js';
+import { GoToPage } from './go-to-page.js';
 import { YiGoDialog } from "./yi-go-dialog.js";
 import { PrintOptions } from "./print-options.js";
 import { InlineImageDialog } from "./inline-image-dialog.js";
@@ -53,6 +54,7 @@ const setDoc = (d) => {
   updateStatus();
 };
 const printOptions = new PrintOptions(() => doc, editor);
+const goToPage = new GoToPage(editor);
 const dialogs = new Dialogs(() => doc, setDoc, editor, checkpoint);
 const pageImages = new PageImageDialog(() => doc, setDoc, checkpoint, editor);
 const inlineImages = new InlineImageDialog(() => doc, (next, html, selection) => {
@@ -385,13 +387,7 @@ async function execute(command) {
     removeReturns: () => {
       if (!editor.removeHardReturns()) status("Select text containing returns to remove.");
     },
-    goto: () => {
-      const n = Number(
-        prompt(`Go To Page (1–${editor.editors().length})`, "1"),
-      );
-      editor.editors()[n - 1]?.focus();
-      editor.editors()[n - 1]?.scrollIntoView({ block: "center" });
-    },
+    goto: () => goToPage.open(),
     example: () => {
       documentOpen = true;
       undo = [];
