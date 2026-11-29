@@ -1,3 +1,4 @@
+import { paperMargins } from "./paper.js";
 import { clone, validate } from "./document.js";
 const esc = (s) =>
   String(s).replace(
@@ -24,12 +25,17 @@ export class Dialogs {
     this.form = this.el.querySelector("form");
     this.form.querySelectorAll('[value="cancel"]').forEach(b => b.formNoValidate = true);
     this.form.addEventListener("submit", (e) => {
-      if (e.submitter?.value === "cancel") return;
       e.preventDefault();
-      if (this.apply()) this.el.close("ok");
+      if (e.submitter?.value === "cancel") { this.close("cancel"); return; }
+      if (this.apply()) this.close("ok");
     });
     document.querySelector("#apply").onclick = () => this.apply();
-    this.el.addEventListener("close", () => this.editor.restore());
+    this.el.addEventListener("close", () => this.editor.restore(this.selection));
+    this.el.addEventListener("cancel", e => { e.preventDefault(); this.close("cancel"); });
+  }
+  close(result) {
+    this.el.close(result);
+    this.editor.restore(this.selection);
   }
   number(label, path, min = 0, max = 100, step = 0.01) {
     return `<label class="field"><span>${label}</span><span><input aria-label="${esc(label)}" name="${path}" type="number" min="${min}" max="${max}" step="${step}" value="${get(this.draft, path)}"></span></label>`;
@@ -42,7 +48,9 @@ export class Dialogs {
   }
   open(kind) {
     this.kind = kind;
+    this.selection = this.editor.selection() || this.editor.savedSelection;
     this.draft = clone(this.getDoc());
+    if (kind === "paper") this.draft.paper.margins = { ...paperMargins(this.draft.paper) };
     this.dirty = new Set();
     this.tab = "style";
     this.fontValues = {
@@ -132,7 +140,7 @@ export class Dialogs {
       html = `<div class="columns"><fieldset><legend>Document-wide Settings (Pecha and Non-Pecha Modes)</legend>${N("Tab Width", "line.tab", 0.05, 3)}${C("Apply Kerning (slows the display)", "line.kerning")}<label class="field">Tibetan Font Adjustment <input type="number" value="0.11" disabled title="Not yet available"></label></fieldset><fieldset><legend>Non-Pecha Settings (no effect in Pecha Mode)</legend>${N("Line Height", "line.height", 0.05, 2)}${N("Baseline Adjustment", "line.baseline", 0, 2)}</fieldset></div>`;
     } else if (this.kind === "paper") {
       title = "Page Setup";
-      html = `<fieldset><legend>Paper</legend>${N("Width (inches)", "paper.width", 3, 30)}${N("Height (inches)", "paper.height", 3, 40)}${N("Margins (inches)", "paper.margin", 0, 3)}<button type="button" id="landscape">Swap Portrait / Landscape</button></fieldset><p class="note">Select a printer or Save as PDF in the browser print dialog.</p>`;
+      html = `<fieldset><legend>Paper</legend>${N("Width (inches)", "paper.width", 3, 30)}${N("Height (inches)", "paper.height", 3, 40)}</fieldset><fieldset><legend>Paper margins (inches)</legend>${["top", "bottom", "left", "right"].map(side => N(side[0].toUpperCase() + side.slice(1) + " margin", "paper.margins." + side, 0, ["top", "bottom"].includes(side) ? d.paper.height : d.paper.width)).join("")}<button type="button" id="landscape">Swap Portrait / Landscape</button></fieldset><p class="note">Select a printer or Save as PDF in the browser print dialog.</p>`;
     } else if (this.kind === "placement") {
       title = "Pecha Placement on the Paper";
       html = `<fieldset><legend>Vertical Placement</legend>${C("Centered between the Top and Bottom Margins", "placement.center")}<p>When unchecked: Single Pecha at the Top Margin</p></fieldset><fieldset><legend>Pecha Pages per Sheet</legend>${N("Pecha Pages per Sheet", "placement.count", 1, 9, 1)}</fieldset><p class="note">Horizontal Placement: Pecha pages always extend from the left paper margin to the right paper margin.</p>`;
@@ -172,19 +180,20 @@ export class Dialogs {
   apply() {
     try {
       if (!this.form.reportValidity()) return false;
+      this.editor.savedSelection = this.selection;
       if (this.kind === "font") {
         const properties = Object.fromEntries(
           [...this.dirty].map((k) => [k, this.fontValues[k]]),
         );
         if (properties.fontFamily?.includes(",")) properties.fontFamily = JSON.stringify(properties.fontFamily);
         if (Object.keys(properties).length) {
-          this.checkpoint();
+          this.checkpoint(this.selection);
           this.editor.format(properties);
           this.dirty.clear();
         }
       } else {
         validate(this.draft);
-        this.checkpoint();
+        this.checkpoint(this.selection);
         this.applyDoc(clone(this.draft));
       }
       return true;

@@ -1,3 +1,4 @@
+import { paperMargins } from "./paper.js";
 import { hydrateInlineImages, inlineClipboardType, defaultInlineImage, inlineMarkup } from "./inline-images.js";
 import { normalizePageImages } from "./page-images.js";
 import { annotationBox, renderAnnotations } from "./annotations.js";
@@ -549,7 +550,7 @@ export class VisualEditor {
   }
   restore(s = this.savedSelection) {
     if (!s) return;
-    const editors = this.editors();
+    let editors = this.editors();
     const find = (at) => {
       for (let i = 0; i < editors.length; i++) {
         const len = editors[i].textContent.length;
@@ -558,10 +559,16 @@ export class VisualEditor {
         at -= len;
       }
     };
-    const a = bookmarkedPoint(editors, s.anchor) || find(s.start),
+    let a = bookmarkedPoint(editors, s.anchor) || find(s.start),
       b = bookmarkedPoint(editors, s.focus) || find(s.end);
     if (!a || !b) return;
     a.editor.focus({ preventScroll: true });
+    // Leaving a toolbar field may commit formatting and replace the editor
+    // DOM synchronously. Resolve the logical bookmarks again after focus.
+    editors = this.editors();
+    a = bookmarkedPoint(editors, s.anchor) || find(s.start);
+    b = bookmarkedPoint(editors, s.focus) || find(s.end);
+    if (!a || !b) return;
     getSelection().setBaseAndExtent(...(s.backward ? b.point : a.point), ...(s.backward ? a.point : b.point));
     // Materialize both logical bookmarks and text offsets immediately; a
     // toolbar can take focus before the asynchronous selectionchange event.
@@ -602,25 +609,26 @@ export class VisualEditor {
       "aria-label",
       `${type[0].toUpperCase() + type.slice(1)} page ${index + 1}`,
     );
-    const margin = d.paper.margin * PX,
+    const margins = paperMargins(d.paper),
+      margin = margins.top * PX,
       box = annotationBox(d),
       boxW = box.width,
       boxH = d.pecha
         ? d.height * PX
-        : (d.paper.height - 2 * d.paper.margin) * PX;
+        : (d.paper.height - margins.top - margins.bottom) * PX;
     paper.style.width = d.paper.width * PX + "px";
     paper.style.height =
-      (d.compact && d.pecha ? d.height + 2 * d.paper.margin : d.paper.height) *
+      (d.compact && d.pecha ? d.height + margins.top + margins.bottom : d.paper.height) *
         PX +
       "px";
     if (d.marginsVisible && !forPrint) {
       const m = document.createElement("div");
       m.className = "paper-margin";
       Object.assign(m.style, {
-        left: margin + "px",
-        right: margin + "px",
+        left: margins.left * PX + "px",
+        right: margins.right * PX + "px",
         top: margin + "px",
-        bottom: margin + "px",
+        bottom: margins.bottom * PX + "px",
       });
       paper.append(m);
     }
@@ -942,7 +950,7 @@ export class VisualEditor {
   print(target, options = {}) {
     target.replaceChildren();
     const editors = this.editors();
-    const d = this.doc;
+    const d = this.doc, margins = paperMargins(d.paper);
     const count = d.pecha && d.placement.center ? d.placement.count : 1;
     const side = d.pecha ? options.side : "all";
     const reverse = side === "even" && options.rotateEven;
@@ -962,17 +970,17 @@ export class VisualEditor {
       editor.innerHTML = editors[i].innerHTML;
       const position = reverse ? count - slot - 1 : slot;
       paper.dataset.printSlot = position + 1;
-      const usable = d.paper.height - 2 * d.paper.margin;
-      const top = !d.placement.center ? d.paper.margin
-        : count === 1 ? (d.paper.height - d.height) / 2
-        : d.paper.margin + position * (usable - d.height) / (count - 1);
-      paper.style.cssText = `position:absolute;left:0;top:${d.pecha ? (top - d.paper.margin) * PX : 0}px;width:${d.paper.width * PX}px;height:${d.pecha ? (d.height + d.paper.margin) * PX : d.paper.height * PX}px;background:transparent;box-shadow:none;overflow:visible`;
+      const usable = d.paper.height - margins.top - margins.bottom;
+      const top = !d.placement.center ? margins.top
+        : count === 1 ? margins.top + (usable - d.height) / 2
+        : margins.top + position * (usable - d.height) / (count - 1);
+      paper.style.cssText = `position:absolute;left:0;top:${d.pecha ? (top - margins.top) * PX : 0}px;width:${d.paper.width * PX}px;height:${d.pecha ? (d.height + margins.top) * PX : d.paper.height * PX}px;background:transparent;box-shadow:none;overflow:visible`;
       sheet.append(paper);
       if (d.pecha && options.cutMarks) {
         // The original marks the strip edges including top/bottom margins.
         // Marks are 0.3 inches at each paper edge; printer clipping is device-specific.
-        const edges = [top + d.height + d.paper.margin];
-        if (d.placement.center) edges.push(top - d.paper.margin);
+        const edges = [top + d.height + margins.bottom];
+        if (d.placement.center) edges.push(top - margins.top);
         // A bounded SVG prevents a mark at the bottom paper edge from
         // fragmenting into an extra blank sheet in Chromium print layout.
         let marks = sheet.querySelector(".print-cut-layer");

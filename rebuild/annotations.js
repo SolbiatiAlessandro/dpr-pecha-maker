@@ -1,3 +1,4 @@
+import { paperMargins } from "./paper.js";
 import { sanitizeHTML } from './document.js';
 export const annotationSets = ['title.front','title.back','fancy.front','fancy.back','body.front','body.back'];
 export const annotationPositions = {inL:'Inside left',inR:'Inside right',outL:'Outside left',outR:'Outside right'};
@@ -35,16 +36,17 @@ export function normalizeAnnotations(value) {
 }
 export function annotationBox(doc) {
   const left=doc.pecha ? doc.annotations?.outsideLeft||0 : 0,right=doc.pecha ? doc.annotations?.outsideRight||0 : 0;
-  return {left:(doc.paper.margin+left)*96,right:(doc.paper.width-doc.paper.margin-right)*96,width:(doc.paper.width-2*doc.paper.margin-left-right)*96};
+  const m = paperMargins(doc.paper);
+  return {left:(m.left+left)*96,right:(doc.paper.width-m.right-right)*96,width:(doc.paper.width-m.left-m.right-left-right)*96};
 }
 export function renderAnnotations(paper,doc,type,index) {
   if(!doc.pecha)return;
   const set=doc.annotations?.sets[`${type}.${index%2?'back':'front'}`];if(!set)return;
-  const box=annotationBox(doc),top=doc.paper.margin*96,height=doc.height*96;
+  const m=paperMargins(doc.paper),box=annotationBox(doc),top=m.top*96,height=doc.height*96;
   for(const [pos,slot]of Object.entries(set)) {
     if(!slot.enabled)continue;
     const right=pos.endsWith('R'),inside=pos.startsWith('in');
-    const edge=inside ? right?box.right:box.left : right?(doc.paper.width-doc.paper.margin)*96:doc.paper.margin*96;
+    const edge=inside ? right?box.right:box.left : right?(doc.paper.width-m.right)*96:m.left*96;
     const x=edge+(right?-1:1)*slot.inset*96;
     const add=(html,lower=false)=>{
       if(!html)return;

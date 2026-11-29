@@ -1,3 +1,4 @@
+import { paperMargins } from "./paper.js";
 export const boxSlots = [0, 1, 5, 6];
 export const textSlots = [2, 4];
 export function pngInfo(bytes) {
@@ -49,13 +50,14 @@ export function normalizePageImages(input) {
   return { imageAssets: assets.filter(a=>images.some(p=>p.asset===a.id)||retained.some(p=>p.asset===a.id)), pageImages: images, inlineImages: retained };
 }
 export function pageImageGeometry(doc, type, placement, asset) {
+  const margins = paperMargins(doc.paper);
   const width = asset.width / (placement.ignoreDpi ? 96 : asset.dpiX) * placement.scale / 100;
   const height = asset.height / (placement.ignoreDpi ? 96 : asset.dpiY) * placement.scale / 100;
   const right = placement.slot > 3;
   const inset = textSlots.includes(placement.slot) ? type.outer + type.inner : [1,5].includes(placement.slot) ? type.outer : 0;
-  const edge = right ? doc.paper.width - doc.paper.margin - (doc.annotations?.outsideRight || 0) - inset : doc.paper.margin + (doc.annotations?.outsideLeft || 0) + inset;
+  const edge = right ? doc.paper.width - margins.right - (doc.annotations?.outsideRight || 0) - inset : margins.left + (doc.annotations?.outsideLeft || 0) + inset;
   return { left: (edge + (right ? -width - placement.inward : placement.inward)) * 96,
-    top: (doc.paper.margin + placement.down) * 96, width: width * 96, height: height * 96 };
+    top: (margins.top + placement.down) * 96, width: width * 96, height: height * 96 };
 }
 export async function importPNG(file) {
   if (file.size > 9000000) throw Error('Choose a PNG smaller than 9 MB.');

@@ -1,3 +1,4 @@
+import { paperMargins, normalizePaperMargins } from "./paper.js";
 import { newAnnotations, normalizeAnnotations } from "./annotations.js";
 import { normalizePageImages } from "./page-images.js";
 export const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -49,7 +50,7 @@ export function newDocument() {
     hints: true,
     marginsVisible: true,
     baselines: false,
-    paper: { width: 8.5, height: 11, margin: 0.5 },
+    paper: { width: 8.5, height: 11, margin: 0.5, margins: null },
     height: 2.5,
     doubleGap: 0.04,
     counts: { title: 0, fancy: 0 },
@@ -166,6 +167,7 @@ export function loadDocument(input) {
     }
   }
   merge(d, input);
+  d.paper.margins = normalizePaperMargins(input.paper?.margins);
   d.fontCatalog = normalizeFontCatalog(input.fontCatalog);
   d.html = sanitizeHTML(d.html);
   Object.assign(d, normalizePageImages({ ...input, html: d.html }));
@@ -181,13 +183,14 @@ export function validate(d) {
   };
   bounded(d.paper.width, 3, 30, "Paper width");
   bounded(d.paper.height, 3, 40, "Paper height");
-  bounded(
-    d.paper.margin,
-    0,
-    Math.min(d.paper.width, d.paper.height) / 3,
-    "Paper margin",
-  );
-  bounded(d.height, 0.5, d.paper.height - 2 * d.paper.margin, "Pecha height");
+  normalizePaperMargins(d.paper.margins);
+  const margins = paperMargins(d.paper);
+  for (const side of ['left', 'right']) bounded(margins[side], 0, d.paper.width, `${side} paper margin`);
+  for (const side of ['top', 'bottom']) bounded(margins[side], 0, d.paper.height, `${side} paper margin`);
+  const usableWidth = d.paper.width - margins.left - margins.right;
+  const usableHeight = d.paper.height - margins.top - margins.bottom;
+  if (usableWidth <= 0 || usableHeight <= 0) throw Error('Paper margins leave no printable area.');
+  bounded(d.height, 0.5, usableHeight, "Pecha height");
   bounded(d.doubleGap, 0.01, 0.2, "Double line thickness");
   bounded(d.size, 4, 144, "Font size");
   const outside = (d.annotations?.outsideLeft || 0) + (d.annotations?.outsideRight || 0);
@@ -203,13 +206,13 @@ export function validate(d) {
     bounded(
       t.outer,
       0,
-      (d.paper.width - 2 * d.paper.margin) / 3,
+      usableWidth / 3,
       "Outer side box",
     );
     bounded(t.side, 0, 0.5, "Side margin");
     bounded(t.inner, 0, 1, "Inner side box");
     bounded(t.inside, 0, 1, "Inside box inset");
-    if (2 * (t.outer + t.inner + t.side) + outside >= d.paper.width - 2 * d.paper.margin)
+    if (2 * (t.outer + t.inner + t.side) + outside >= usableWidth)
       throw Error("Side boxes and margins leave no room for text.");
     if (!["double", "single", "none"].includes(t.style))
       throw Error("Invalid line style");
@@ -219,7 +222,7 @@ export function validate(d) {
   bounded(
     d.placement.count,
     1,
-    Math.floor((d.paper.height - 2 * d.paper.margin) / d.height),
+    Math.floor(usableHeight / d.height),
     "Pecha pages per sheet",
   );
   for (const [value, label] of [
