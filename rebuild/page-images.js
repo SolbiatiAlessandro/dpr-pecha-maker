@@ -1,4 +1,5 @@
 export const boxSlots = [0, 1, 5, 6];
+export const textSlots = [2, 4];
 export function pngInfo(bytes) {
   if (bytes.length < 33 || ![137,80,78,71,13,10,26,10].every((n,i)=>bytes[i]===n)) throw Error('Choose a PNG image.');
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -30,8 +31,9 @@ export function normalizePageImages(input) {
     assets.push({ id: a.id, data: a.data, ...info });
   }
   for (const p of input.pageImages || []) {
-    if (!p || typeof p.id !== 'string' || !/^[\w-]+$/.test(p.id) || images.some(x=>x.id===p.id) || !assets.some(a=>a.id===p.asset) || !Number.isInteger(p.page) || p.page < 1 || p.page > 9999 || !boxSlots.includes(p.slot) || !Number.isFinite(p.scale) || p.scale < 20 || p.scale > 200 || !Number.isFinite(p.down) || Math.abs(p.down) > 30 || !Number.isFinite(p.inward) || Math.abs(p.inward) > 30) throw Error('Invalid page-image placement.');
-    images.push({ id:p.id, asset:p.asset, page:p.page, slot:p.slot, scale:p.scale, down:p.down, inward:p.inward, ignoreDpi:p.ignoreDpi===true });
+    if (!p || typeof p.id !== 'string' || !/^[\w-]+$/.test(p.id) || images.some(x=>x.id===p.id) || !assets.some(a=>a.id===p.asset) || !Number.isInteger(p.page) || p.page < 1 || p.page > 9999 || ![...boxSlots, ...textSlots].includes(p.slot) || !Number.isFinite(p.scale) || p.scale < 20 || p.scale > 200 || !Number.isFinite(p.down) || Math.abs(p.down) > 30 || !Number.isFinite(p.inward) || Math.abs(p.inward) > 30) throw Error('Invalid page-image placement.');
+    if (p.margin !== undefined && (!Number.isFinite(p.margin) || p.margin < 0 || p.margin > 30)) throw Error('Invalid margin to text.');
+    images.push({ id:p.id, asset:p.asset, page:p.page, slot:p.slot, scale:p.scale, down:p.down, inward:p.inward, margin:p.margin ?? 0, ignoreDpi:p.ignoreDpi===true });
   }
   return { imageAssets: assets.filter(a=>images.some(p=>p.asset===a.id)), pageImages: images };
 }
@@ -39,8 +41,8 @@ export function pageImageGeometry(doc, type, placement, asset) {
   const width = asset.width / (placement.ignoreDpi ? 96 : asset.dpiX) * placement.scale / 100;
   const height = asset.height / (placement.ignoreDpi ? 96 : asset.dpiY) * placement.scale / 100;
   const right = placement.slot > 3;
-  const edge = right ? doc.paper.width - doc.paper.margin - (placement.slot === 5 ? type.outer : 0)
-    : doc.paper.margin + (placement.slot === 1 ? type.outer : 0);
+  const inset = textSlots.includes(placement.slot) ? type.outer + type.inner : [1,5].includes(placement.slot) ? type.outer : 0;
+  const edge = right ? doc.paper.width - doc.paper.margin - inset : doc.paper.margin + inset;
   return { left: (edge + (right ? -width - placement.inward : placement.inward)) * 96,
     top: (doc.paper.margin + placement.down) * 96, width: width * 96, height: height * 96 };
 }
@@ -51,4 +53,19 @@ export async function importPNG(file) {
   image.close();
   const data = await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Could not read the image.'));reader.readAsDataURL(new Blob([bytes],{type:'image/png'}));});
   return { id:crypto.randomUUID(), data, ...info };
+}
+
+// Fixed text attachments reserve a strip for the entire page text column.
+// Multiple images on one edge use the widest reservation, rather than summing.
+export function pageImageTextInsets(doc, type, page) {
+  const insets = { left: 0, right: 0 };
+  for (const p of doc.pageImages || []) {
+    if (p.page !== page || !textSlots.includes(p.slot)) continue;
+    const asset = doc.imageAssets.find(a => a.id === p.asset);
+    if (!asset) continue;
+    const { width } = pageImageGeometry(doc, type, p, asset);
+    const side = p.slot === 2 ? 'left' : 'right';
+    insets[side] = Math.max(insets[side], width + (p.inward + (p.margin || 0)) * 96);
+  }
+  return insets;
 }

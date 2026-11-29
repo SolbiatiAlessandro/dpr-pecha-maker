@@ -1,5 +1,5 @@
 import { pageType, sanitizeHTML } from "./document.js";
-import { pageImageGeometry } from "./page-images.js";
+import { pageImageGeometry, pageImageTextInsets } from "./page-images.js";
 const PX = 96;
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const textBoundaries = (text) => [...graphemes.segment(text)].map((s) => s.index).concat(text.length);
@@ -524,6 +524,15 @@ export class VisualEditor {
       fontKerning: d.line.kerning ? "normal" : "none",
     });
     editor.style.setProperty("--line-height", line + "px");
+    if (d.pecha) {
+      const insets = pageImageTextInsets(d, t, index + 1);
+      const width = Math.max(0, boxW - 2 * side - insets.left - insets.right);
+      editor.style.left = margin + side + insets.left + "px";
+      editor.style.width = width + "px";
+      if (insets.left) editor.classList.add("image-wrap-left");
+      if (insets.right) editor.classList.add("image-wrap-right");
+      if (!width && (insets.left || insets.right)) editor.dataset.imageBlocked = "true";
+    }
     paper.append(editor);
     if (
       d.pecha &&
@@ -601,6 +610,11 @@ export class VisualEditor {
         advance();
         continue;
       }
+      if (current.editor.dataset.imageBlocked) {
+        advance();
+        queue.unshift(p);
+        continue;
+      }
       current.editor.append(p);
       const available = parseFloat(current.editor.style.height),
         bottom = () => p.offsetTop + p.getBoundingClientRect().height;
@@ -663,7 +677,7 @@ export class VisualEditor {
       }
     }
     for (const e of this.editors())
-      if (!e.childNodes.length) e.innerHTML = "<p><br></p>";
+      if (!e.childNodes.length && !e.dataset.imageBlocked) e.innerHTML = "<p><br></p>";
     this.rendering = false;
     if (selection) this.restore(selection);
   }
