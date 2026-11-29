@@ -18,12 +18,16 @@ const $ = (s) => document.querySelector(s);
 let doc = new URLSearchParams(location.search).has("demo")
     ? syntheticExample()
     : newDocument(),
+  documentOpen = true,
   dirty = false,
   savedCopy = null,
   undo = [],
   redo = [],
   menu = null;
+const commandsWithoutDocument = new Set(["new", "open", "example", "about", "autoSave", "recover", "toolbar"]);
+const commandAvailable = command => documentOpen || commandsWithoutDocument.has(command);
 const checkpoint = (selection = editor.selection() || editor.savedSelection) => {
+  if (!documentOpen) return;
   if (JSON.stringify(undo.at(-1)?.doc) === JSON.stringify(doc)) return;
   undo.push({ doc: clone(doc), selection });
   if (undo.length > 100) undo.shift();
@@ -66,6 +70,22 @@ function updateFontInventory() {
 }
 function updateStatus() {
   if (!editor.doc) return;
+  $("#closed-document").hidden = documentOpen;
+  $("#app").classList.toggle("document-closed", !documentOpen);
+  for (const button of document.querySelectorAll("[data-command]")) button.disabled = !commandAvailable(button.dataset.command);
+  for (const id of ["window-title", "font-family", "font-size"]) $("#" + id).disabled = !documentOpen;
+  if (!documentOpen) {
+    $("#window-title").value = "No document open";
+    document.title = "PechaMaker — No document open";
+    $("#document-state").textContent = "Create a document or open a saved copy";
+    $("#font-status").textContent = "—";
+    $("#font-family").replaceChildren(new Option("—", ""));
+    $("#font-size").value = "";
+    $("#page-status").textContent = "No pages";
+    $("#insert-status").textContent = "Insert";
+    $("#insert-status").setAttribute("aria-pressed", "false");
+    return;
+  }
   updateFontInventory();
   $("#insert-status").textContent = editor.typeover ? "Typeover" : "Insert";
   $("#insert-status").setAttribute("aria-pressed", String(editor.typeover));
@@ -118,6 +138,7 @@ function updateStatus() {
   }
 }
 function save() {
+  if (!documentOpen) return;
   const file = { ...doc, html: editor.collect() },
     blob = new Blob([JSON.stringify(file, null, 2)], {
       type: "application/json",
@@ -147,6 +168,7 @@ function confirmReplacement() {
   if (!dirty) return Promise.resolve(true);
   const dialog = $("#confirm-replace");
   if (dialog.open) return Promise.resolve(false);
+  const selection = editor.selection() || editor.savedSelection;
   dialog.returnValue = "cancel";
   dialog.showModal();
   return new Promise((resolve) =>
@@ -154,6 +176,7 @@ function confirmReplacement() {
       "close",
       () => {
         if (dialog.returnValue === "save") save();
+        if (!["save", "discard"].includes(dialog.returnValue)) editor.restore(selection);
         resolve(["save", "discard"].includes(dialog.returnValue));
       },
       { once: true },
@@ -161,6 +184,7 @@ function confirmReplacement() {
   );
 }
 function history(direction) {
+  if (!documentOpen) return;
   const from = direction === "undo" ? undo : redo,
     to = direction === "undo" ? redo : undo;
   if (!from.length) return;
@@ -178,6 +202,7 @@ function history(direction) {
   updateStatus();
 }
 function style(command) {
+  if (!documentOpen) return;
   checkpoint();
   editor.restore();
   if (editor.toggleAcrossPages(command)) return;
@@ -187,14 +212,18 @@ function style(command) {
   updateStatus();
 }
 async function execute(command) {
+  if (!commandAvailable(command)) { closeMenu(); return; }
   editor.finishComposition(true);
   if (document.activeElement.matches("input, select"))
     document.activeElement.blur();
   closeMenu();
-  if (["new", "example"].includes(command) && !(await confirmReplacement()))
+  if (["new", "example", "close"].includes(command) && !(await confirmReplacement())) {
+    editor.restore();
     return;
+  }
   const actions = {
     new: () => {
+      documentOpen = true;
       undo = [];
       redo = [];
       savedCopy = null;
@@ -206,6 +235,21 @@ async function execute(command) {
       dirty = false;
       editor.restore({ start: 0, end: 0 });
       updateStatus();
+    },
+    close: () => {
+      undo = []; redo = []; savedCopy = null;
+      recovery.clearOwned();
+      doc = newDocument();
+      documentOpen = false; dirty = false;
+      editor.doc = doc; editor.typeover = false; editor.savedSelection = null;
+      getSelection().removeAllRanges();
+      $("#pages").replaceChildren();
+      $("#print-pages").replaceChildren();
+      $("#print-size")?.remove();
+      editor.paintSelection();
+      updateStatus();
+      $("#closed-document [data-command='new']").focus();
+      status("Document closed. New starts with the rebuild's default settings.");
     },
     open: () => $("#open-file").click(),
     save,
@@ -336,6 +380,7 @@ async function execute(command) {
       editor.editors()[n - 1]?.scrollIntoView({ block: "center" });
     },
     example: () => {
+      documentOpen = true;
       undo = [];
       redo = [];
       savedCopy = null;
@@ -366,7 +411,7 @@ const menus = {
   File: [
     item("New", "new", "Ctrl+N"),
     item("Open...", "open", "Ctrl+O"),
-    unavailable("Close"),
+    item("Close", "close"),
     null,
     item("Save", "save", "Ctrl+S"),
     item("Save As...", "saveAs"),
@@ -487,7 +532,7 @@ function openMenu(name, button) {
     b.type = "button";
     b.setAttribute("role", "menuitem");
     b.setAttribute("aria-label", entry.label);
-    b.disabled = !entry.command || entry.enabled?.() === false;
+    b.disabled = !entry.command || !commandAvailable(entry.command) || entry.enabled?.() === false;
     const check = document.createElement("span");
     check.className = "check";
     check.textContent = entry.check?.() ? "✓" : "";
@@ -501,7 +546,7 @@ function openMenu(name, button) {
     b.onclick = () => execute(entry.command);
     b.onmouseenter = () =>
       status(
-        entry.command ? entry.label : "Not yet implemented in this rebuild.",
+        entry.command ? (commandAvailable(entry.command) ? entry.label : "Open or create a document first.") : "Not yet implemented in this rebuild.",
       );
     menu.append(b);
   }
@@ -595,7 +640,7 @@ for (const [command, title] of [
   toolButton(command, title);
 document
   .querySelectorAll(
-    ".header-actions [data-command], .workspace-tools [data-command], #insert-status",
+    ".header-actions [data-command], .workspace-tools [data-command], #closed-document [data-command], #insert-status",
   )
   .forEach((b) => {
     b.onpointerdown = (e) => e.preventDefault();
@@ -706,6 +751,7 @@ $("#open-file").onchange = async (e) => {
     undo = [];
     redo = [];
     doc = next;
+    documentOpen = true;
     recovery.clearOwned();
     savedCopy = clone(doc);
     editor.typeover = false;
@@ -719,7 +765,10 @@ $("#open-file").onchange = async (e) => {
   }
   e.target.value = "";
 };
-window.addEventListener("beforeprint", () => editor.print($("#print-pages")));
+window.addEventListener("beforeprint", () => {
+  if (documentOpen) editor.print($("#print-pages"));
+  else $("#print-pages").replaceChildren();
+});
 $("#page-image-file").onchange = async e => {
   const file = e.target.files[0], original = doc;
   e.target.value = "";
@@ -861,6 +910,7 @@ $("#recovery-restore").onclick = async () => {
   if (copy.key !== recovery.key) recovery.clearOwned();
   recovery.fork();
   doc = restored;
+  documentOpen = true;
   savedCopy = original;
   dirty = true;
   undo = []; redo = [];

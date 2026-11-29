@@ -73,6 +73,14 @@
       </section>
       <main id="workspace" aria-label="Document workspace">
         <div id="pages"></div>
+        <section id="closed-document" hidden aria-labelledby="closed-document-title">
+          <h1 id="closed-document-title">Ready for your next document</h1>
+          <p>Create a new pecha or open a saved document to continue editing.</p>
+          <div class="closed-document-actions">
+            <button type="button" class="primary" data-command="new">New document</button>
+            <button type="button" data-command="open">Open document</button>
+          </div>
+        </section>
       </main>
       <footer id="statusbar">
         <span id="status" role="status">Ready</span
