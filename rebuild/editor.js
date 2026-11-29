@@ -92,7 +92,19 @@ export class VisualEditor {
     this.rendering = false;
     this.typeover = false;
     root.addEventListener("keydown", (e) => this.navigatePages(e));
+    root.addEventListener("compositionstart", () => {
+      this.finishComposition(true);
+      this.composing = true;
+      this.composition = { html: this.doc.html, selection: this.selection() || this.savedSelection };
+    });
+    root.addEventListener("compositionend", () => {
+      this.composing = false;
+      // Some engines emit the final input after compositionend. Keep the same
+      // editing host through that event, then collect/reflow the committed text.
+      this.compositionTimer = setTimeout(() => this.finishComposition(), 0);
+    });
     root.addEventListener("beforeinput", (e) => {
+      if (this.composition || e.isComposing) return;
       if (this.spansPages()) {
         const changes = {
           insertText: { text: e.data || "" },
@@ -113,8 +125,9 @@ export class VisualEditor {
       if (this.typeoverInput(e)) return;
       this.deleteAtPageBoundary(e);
     });
-    root.addEventListener("input", () => {
-      if (this.rendering) return;
+    root.addEventListener("input", (e) => {
+      if (this.rendering || this.composing || e.isComposing) return;
+      if (this.composition) { this.finishComposition(); return; }
       this.doc.html = this.collect();
       const sel = this.selection();
       this.render(this.doc, sel);
@@ -175,6 +188,17 @@ export class VisualEditor {
   editors() {
     return [...this.root.querySelectorAll(".page-editor")];
   }
+  finishComposition(force = false) {
+    if (!this.composition || (this.composing && !force)) return;
+    clearTimeout(this.compositionTimer);
+    const original = this.composition, html = this.collect(), selection = this.selection();
+    this.composition = null;
+    this.composing = false;
+    if (html !== original.html) this.beforeChange?.(original.selection);
+    this.doc.html = html;
+    this.render(this.doc, selection);
+    if (html !== original.html) this.onChange();
+  }
   typeoverInput(event) {
     if (!this.typeover || this.overwriting || event.isComposing || event.inputType !== "insertText" || !event.data) return false;
     const s = getSelection();
@@ -221,6 +245,7 @@ export class VisualEditor {
     return true;
   }
   navigatePages(event) {
+    if (this.composing || event.isComposing || event.keyCode === 229) return;
     const documentEdge = (event.ctrlKey || event.metaKey) && ["Home", "End"].includes(event.key);
     if (event.altKey || (!documentEdge && (event.ctrlKey || event.metaKey || !["ArrowLeft", "ArrowRight"].includes(event.key)))) return;
     const s = getSelection(), pages = this.editors();
@@ -635,6 +660,11 @@ export class VisualEditor {
     return { paper, editor };
   }
   render(doc, selection = null) {
+    if (this.composition && doc !== this.doc) {
+      clearTimeout(this.compositionTimer);
+      this.composition = null;
+      this.composing = false;
+    }
     this.rendering = true;
     this.doc = doc;
     this.root.replaceChildren();

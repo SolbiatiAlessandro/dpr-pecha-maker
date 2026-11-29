@@ -22,9 +22,9 @@ let doc = new URLSearchParams(location.search).has("demo")
   undo = [],
   redo = [],
   menu = null;
-const checkpoint = () => {
+const checkpoint = (selection = editor.selection() || editor.savedSelection) => {
   if (JSON.stringify(undo.at(-1)?.doc) === JSON.stringify(doc)) return;
-  undo.push({ doc: clone(doc), selection: editor.selection() || editor.savedSelection });
+  undo.push({ doc: clone(doc), selection });
   if (undo.length > 100) undo.shift();
   redo = [];
 };
@@ -47,7 +47,7 @@ const dialogs = new Dialogs(() => doc, setDoc, editor, checkpoint);
 const pageImages = new PageImageDialog(() => doc, setDoc, checkpoint, editor);
 let imageTargetPage = 1;
 const recovery = new Recovery({
-  snapshot: () => ({ doc: { ...doc, name: $("#window-title").value.trim() || doc.name, html: editor.collect() }, savedCopy }),
+  snapshot: () => ({ doc: { ...doc, name: $("#window-title").value.trim() || doc.name, html: editor.composition ? doc.html : editor.collect() }, savedCopy }),
   dirty: () => dirty,
   notify: text => { $("#recovery-status").textContent = text; },
 });
@@ -185,6 +185,7 @@ function style(command) {
   updateStatus();
 }
 async function execute(command) {
+  editor.finishComposition(true);
   if (document.activeElement.matches("input, select"))
     document.activeElement.blur();
   closeMenu();
@@ -673,7 +674,10 @@ $("#font-size").onchange = (e) => {
   }
 };
 // Capture before the editor's custom boundary operation changes the model.
-$("#pages").addEventListener("beforeinput", () => checkpoint(), true);
+$("#pages").addEventListener("beforeinput", e => {
+  if (editor.composition || e.isComposing) return;
+  checkpoint();
+}, true);
 $("#open-file").onchange = async (e) => {
   const f = e.target.files[0];
   if (!f) return;
@@ -733,6 +737,7 @@ document.addEventListener("pointerdown", (e) => {
   if (!e.target.closest(".menu") && !e.target.closest("#menubar")) closeMenu();
 });
 document.addEventListener("keydown", (e) => {
+  if (editor.composing || e.isComposing || e.keyCode === 229) return;
   if (e.key === "Escape") {
     closeMenu();
     return;
