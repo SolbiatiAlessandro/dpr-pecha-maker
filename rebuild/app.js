@@ -1,3 +1,4 @@
+import { YiGoDialog } from "./yi-go-dialog.js";
 import { PrintOptions } from "./print-options.js";
 import { InlineImageDialog } from "./inline-image-dialog.js";
 import { AnnotationDialog } from "./annotation-dialog.js";
@@ -59,6 +60,7 @@ const inlineImages = new InlineImageDialog(() => doc, (next, html, selection) =>
   editor.replaceAcrossPages({ html, force: true });
 }, checkpoint, editor);
 let inlineSelection = null;
+const yiGo = new YiGoDialog(() => doc, setDoc, checkpoint, editor);
 const annotations = new AnnotationDialog(() => doc, setDoc, checkpoint, editor);
 let imageTargetPage = 1;
 const recovery = new Recovery({
@@ -308,6 +310,7 @@ async function execute(command) {
     font: () => dialogs.open("font"),
     layout: () => dialogs.open("layout"),
     annotations: () => annotations.open(),
+    yiGo: () => yiGo.open(),
     line: () => dialogs.open("line"),
     paper: () => dialogs.open("paper"),
     placement: () => dialogs.open("placement"),
@@ -497,7 +500,7 @@ const menus = {
     null,
     unavailable("Rinchen Pung Shad Conversion"),
     unavailable("Dzog Thik (end Mark) Controls..."),
-    unavailable("Yi-go Controls..."),
+    item("Yi-go Controls...", "yiGo", "Ctrl+Y"),
   ],
   Pecha: [
     item("Pecha Mode", "pecha", "Ctrl+E", () => doc.pecha),
@@ -885,6 +888,7 @@ document.addEventListener("keydown", (e) => {
     t: "font",
     l: "layout",
     m: "annotations",
+    y: "yiGo",
     e: "pecha",
     d: "compact",
     g: "goto",
@@ -970,3 +974,13 @@ updateStatus();
 status("Ready");
 $("#recovery-status").textContent = recovery.preferences.enabled ? `Auto Save every ${recovery.preferences.minutes} min` : "Auto Save off";
 try { if (recovery.list().length) openRecovery(); } catch { /* Ordinary editing still works. */ }
+// Web fonts can finish after the first layout. Re-measure automatic prefixes
+// without committing an active IME candidate or taking focus from a dialog.
+document.fonts.addEventListener('loadingdone', () => {
+  if (!documentOpen || !doc.yiGo.enabled || editor.composing) return;
+  const selection = editor.selection() || editor.savedSelection;
+  doc.html = editor.collect();
+  editor.savedSelection = selection;
+  editor.render(doc, editor.root.contains(document.activeElement) ? selection : null);
+  updateStatus();
+});

@@ -1,3 +1,4 @@
+import { newYiGo, normalizeYiGo } from "./yi-go.js";
 import { paperMargins, normalizePaperMargins } from "./paper.js";
 import { newAnnotations, normalizeAnnotations } from "./annotations.js";
 import { normalizePageImages } from "./page-images.js";
@@ -42,6 +43,7 @@ export function newDocument() {
     size: 12,
     fontCatalog: { families: [], sizes: [] },
     annotations: newAnnotations(),
+    yiGo: newYiGo(),
     imageAssets: [],
     pageImages: [],
     inlineImages: [],
@@ -172,6 +174,7 @@ export function loadDocument(input) {
   d.html = sanitizeHTML(d.html);
   Object.assign(d, normalizePageImages({ ...input, html: d.html }));
   d.annotations = normalizeAnnotations(input.annotations);
+  d.yiGo = normalizeYiGo(input.yiGo);
   d.html = sanitizeHTML(d.html);
   validate(d);
   return d;

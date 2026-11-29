@@ -851,3 +851,12 @@ legend {
 .inline-image-marker { color:transparent; }
 
 #print-options input[type="radio"] { width: auto; flex: none; }
+
+/* Automatic yi-go reserves only the first body line, outside editable text. */
+.page-editor.yi-go-reserved > :first-child { text-indent: var(--yi-go-width); }
+#yi-go-dialog { width:min(620px, calc(100vw - 24px)); }
+#yi-go-dialog form { padding:20px; }
+#yi-go-dialog h2 { margin-top:0; }
+#yi-go-dialog fieldset { border:1px solid var(--line); border-radius:10px; padding:12px; margin:14px 0; min-width:0; }
+#yi-go-dialog p { font-size:14px; line-height:1.5; }
+#yi-go-dialog input[type="checkbox"] { width:auto; }

@@ -5,7 +5,7 @@ export const annotationPositions = {inL:'Inside left',inR:'Inside right',outL:'O
 export function newAnnotations() {
   return {outsideLeft:0,outsideRight:0,sets:Object.fromEntries(annotationSets.map(key=>[key,Object.fromEntries(Object.keys(annotationPositions).map(pos=>[pos,{enabled:false,html:'',lowerHtml:'',size:20,inset:.2}]))]))};
 }
-export function annotationHTML(html) {
+export function annotationHTML(html, preserveWhitespace = false) {
   const host=document.createElement('div');host.innerHTML=sanitizeHTML(String(html));
   for(const image of host.querySelectorAll('[data-inline-image]'))image.remove();
   for(const br of host.querySelectorAll('br'))br.replaceWith(' ');
@@ -19,7 +19,7 @@ export function annotationHTML(html) {
   while((node=walker.nextNode()))node.data=node.data.replace(/[\r\n\t\u2028\u2029]/g,' ');
   for(const element of host.querySelectorAll('[style]'))if(!element.getAttribute('style').trim())element.removeAttribute('style');
   // Empty pasted blocks should not become visible annotations.
-  return host.textContent.trim() ? host.innerHTML.trim() : '';
+  return host.textContent.trim() ? (preserveWhitespace ? host.innerHTML : host.innerHTML.trim()) : '';
 }
 export function normalizeAnnotations(value) {
   const a=newAnnotations();if(value===undefined)return a;
