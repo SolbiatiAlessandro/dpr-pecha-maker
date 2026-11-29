@@ -94,10 +94,25 @@ export class VisualEditor {
     root.addEventListener("keydown", (e) => this.navigatePages(e));
     root.addEventListener("compositionstart", () => {
       this.finishComposition(true);
+      const original = { html: this.doc.html, selection: this.selection() || this.savedSelection };
+      // Browser composition cannot replace text across editing hosts. Stage a
+      // selected placeholder in one host, retaining committed HTML for cancel,
+      // recovery and the eventual single undo checkpoint.
+      if (this.spansPages() && this.replaceAcrossPages({ text: "\u200b", notify: false })) {
+        const end = this.selection().focus;
+        this.restore({ anchor: { ...end, offset: end.offset - 1 }, focus: end });
+        this.doc.html = original.html;
+        original.bridged = true;
+        original.candidate = "";
+      }
       this.composing = true;
-      this.composition = { html: this.doc.html, selection: this.selection() || this.savedSelection };
+      this.composition = original;
     });
-    root.addEventListener("compositionend", () => {
+    root.addEventListener("compositionupdate", e => {
+      if (this.composition) this.composition.candidate = e.data;
+    });
+    root.addEventListener("compositionend", e => {
+      if (this.composition) this.composition.cancelled = e.data === "";
       this.composing = false;
       // Some engines emit the final input after compositionend. Keep the same
       // editing host through that event, then collect/reflow the committed text.
@@ -191,7 +206,10 @@ export class VisualEditor {
   finishComposition(force = false) {
     if (!this.composition || (this.composing && !force)) return;
     clearTimeout(this.compositionTimer);
-    const original = this.composition, html = this.collect(), selection = this.selection();
+    const original = this.composition;
+    const cancelled = original.bridged && (original.cancelled || (force && !original.candidate));
+    const html = cancelled ? original.html : this.collect();
+    const selection = cancelled ? original.selection : this.selection();
     this.composition = null;
     this.composing = false;
     if (html !== original.html) this.beforeChange?.(original.selection);
@@ -337,7 +355,7 @@ export class VisualEditor {
     host.innerHTML = this.collect();
     return { host, selection: this.selection() };
   }
-  replaceAcrossPages({ text = "", html, soft = false }) {
+  replaceAcrossPages({ text = "", html, soft = false, notify = true }) {
     if (!this.spansPages()) return false;
     const { host, selection: s } = this.logicalSelection();
     if (!s?.anchor || !s.focus) return false;
@@ -372,7 +390,7 @@ export class VisualEditor {
     this.doc.html = sanitizeHTML(host.innerHTML);
     this.render(this.doc, { anchor: mark, focus: { ...mark } });
     this.paintSelection();
-    this.onChange();
+    if (notify) this.onChange();
     return true;
   }
   deleteAtPageBoundary(event) {
