@@ -939,14 +939,17 @@ export class VisualEditor {
     this.restore({ anchor: { block: 0, offset: 0 },
       focus: { block: groups.length - 1, offset: groups.at(-1).reduce((n, p) => n + p.textContent.length, 0) } });
   }
-  print(target) {
+  print(target, options = {}) {
     target.replaceChildren();
     const editors = this.editors();
     const d = this.doc;
     const count = d.pecha && d.placement.center ? d.placement.count : 1;
+    const side = d.pecha ? options.side : "all";
+    const reverse = side === "even" && options.rotateEven;
     let sheet,
       slot = 0;
     for (let i = 0; i < editors.length; i++) {
+      if (side === "odd" && i % 2 === 1 || side === "even" && i % 2 === 0) continue;
       if (!sheet || slot >= count) {
         sheet = document.createElement("section");
         sheet.className = "paper print-sheet";
@@ -957,12 +960,44 @@ export class VisualEditor {
       }
       const { paper, editor } = this.page(i, true);
       editor.innerHTML = editors[i].innerHTML;
+      const position = reverse ? count - slot - 1 : slot;
+      paper.dataset.printSlot = position + 1;
       const usable = d.paper.height - 2 * d.paper.margin;
       const top = !d.placement.center ? d.paper.margin
         : count === 1 ? (d.paper.height - d.height) / 2
-        : d.paper.margin + slot * (usable - d.height) / (count - 1);
+        : d.paper.margin + position * (usable - d.height) / (count - 1);
       paper.style.cssText = `position:absolute;left:0;top:${d.pecha ? (top - d.paper.margin) * PX : 0}px;width:${d.paper.width * PX}px;height:${d.pecha ? (d.height + d.paper.margin) * PX : d.paper.height * PX}px;background:transparent;box-shadow:none;overflow:visible`;
       sheet.append(paper);
+      if (d.pecha && options.cutMarks) {
+        // The original marks the strip edges including top/bottom margins.
+        // Marks are 0.3 inches at each paper edge; printer clipping is device-specific.
+        const edges = [top + d.height + d.paper.margin];
+        if (d.placement.center) edges.push(top - d.paper.margin);
+        // A bounded SVG prevents a mark at the bottom paper edge from
+        // fragmenting into an extra blank sheet in Chromium print layout.
+        let marks = sheet.querySelector(".print-cut-layer");
+        const ns = "http://www.w3.org/2000/svg", width = d.paper.width * PX;
+        if (!marks) {
+          marks = document.createElementNS(ns, "svg");
+          marks.classList.add("print-cut-layer");
+          marks.setAttribute("aria-hidden", "true");
+          marks.setAttribute("width", width);
+          marks.setAttribute("height", d.paper.height * PX);
+          marks.style.cssText = "position:absolute;left:0;top:0;overflow:hidden;pointer-events:none";
+          sheet.append(marks);
+        }
+        for (const y of edges) for (const edge of ["left", "right"]) {
+          const mark = document.createElementNS(ns, "line");
+          mark.classList.add("print-cut-mark");
+          mark.setAttribute("x1", edge === "left" ? 0 : width - 0.3 * PX);
+          mark.setAttribute("x2", edge === "left" ? 0.3 * PX : width);
+          mark.setAttribute("y1", y * PX);
+          mark.setAttribute("y2", y * PX);
+          mark.setAttribute("stroke", "black");
+          mark.setAttribute("stroke-width", 2 / 3);
+          marks.append(mark);
+        }
+      }
       slot++;
     }
     let style = document.querySelector("#print-size");

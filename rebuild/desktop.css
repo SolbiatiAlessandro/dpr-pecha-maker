@@ -849,3 +849,5 @@ legend {
 #inline-image-preview { max-width:100%; max-height:110px; object-fit:contain; }
 .inline-image img { cursor:context-menu; user-select:none; }
 .inline-image-marker { color:transparent; }
+
+#print-options input[type="radio"] { width: auto; flex: none; }

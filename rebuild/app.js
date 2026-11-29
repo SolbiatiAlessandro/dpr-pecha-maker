@@ -1,3 +1,4 @@
+import { PrintOptions } from "./print-options.js";
 import { InlineImageDialog } from "./inline-image-dialog.js";
 import { AnnotationDialog } from "./annotation-dialog.js";
 import {
@@ -49,6 +50,7 @@ const setDoc = (d) => {
   dirty = true;
   updateStatus();
 };
+const printOptions = new PrintOptions(() => doc, editor);
 const dialogs = new Dialogs(() => doc, setDoc, editor, checkpoint);
 const pageImages = new PageImageDialog(() => doc, setDoc, checkpoint, editor);
 const inlineImages = new InlineImageDialog(() => doc, (next, html, selection) => {
@@ -297,8 +299,11 @@ async function execute(command) {
     italic: () => style("italic"),
     underline: () => style("underline"),
     print: () => {
-      editor.print($("#print-pages"));
-      window.print();
+      if (doc.pecha && doc.compact) {
+        if (!confirm("Printing requires leaving Compact Pecha View. Disable this view now?")) return;
+        toggle("compact");
+      }
+      printOptions.open();
     },
     font: () => dialogs.open("font"),
     layout: () => dialogs.open("layout"),
@@ -780,7 +785,7 @@ $("#open-file").onchange = async (e) => {
   e.target.value = "";
 };
 window.addEventListener("beforeprint", () => {
-  if (documentOpen) editor.print($("#print-pages"));
+  if (documentOpen) printOptions.prepare();
   else $("#print-pages").replaceChildren();
 });
 $("#page-image-file").onchange = async e => {
