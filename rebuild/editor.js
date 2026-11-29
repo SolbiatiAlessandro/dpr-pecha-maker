@@ -556,7 +556,8 @@ export class VisualEditor {
     const mark = node => {
       const p = node.parentElement.closest('p'), r = document.createRange();
       r.setStart(p, 0); r.setEndBefore(node);
-      return { block: [...host.children].indexOf(p), offset: r.toString().length };
+      return { block: [...host.children].indexOf(p), offset: r.toString().length,
+        breaks: r.cloneContents().querySelectorAll('br').length };
     };
     const restored = { anchor: mark(start), focus: mark(end), backward };
     start.remove(); end.remove();
@@ -1101,8 +1102,10 @@ export class VisualEditor {
   }
   selectAll() {
     const groups = blocks(this.editors());
-    this.restore({ anchor: { block: 0, offset: 0 },
-      focus: { block: groups.length - 1, offset: groups.at(-1).reduce((n, p) => n + p.textContent.length, 0) } });
+    this.restore({ anchor: { block: 0, offset: 0, breaks: 0 },
+      focus: { block: groups.length - 1,
+        offset: groups.at(-1).reduce((n, p) => n + p.textContent.length, 0),
+        breaks: groups.at(-1).reduce((n, p) => n + p.querySelectorAll('br').length, 0) } });
   }
   print(target, options = {}) {
     target.replaceChildren();
