@@ -42,7 +42,7 @@ export function pageImageGeometry(doc, type, placement, asset) {
   const height = asset.height / (placement.ignoreDpi ? 96 : asset.dpiY) * placement.scale / 100;
   const right = placement.slot > 3;
   const inset = textSlots.includes(placement.slot) ? type.outer + type.inner : [1,5].includes(placement.slot) ? type.outer : 0;
-  const edge = right ? doc.paper.width - doc.paper.margin - inset : doc.paper.margin + inset;
+  const edge = right ? doc.paper.width - doc.paper.margin - (doc.annotations?.outsideRight || 0) - inset : doc.paper.margin + (doc.annotations?.outsideLeft || 0) + inset;
   return { left: (edge + (right ? -width - placement.inward : placement.inward)) * 96,
     top: (doc.paper.margin + placement.down) * 96, width: width * 96, height: height * 96 };
 }

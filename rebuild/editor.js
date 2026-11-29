@@ -1,3 +1,4 @@
+import { annotationBox, renderAnnotations } from "./annotations.js";
 import { pageType, sanitizeHTML } from "./document.js";
 import { pageImageGeometry, pageImageTextInsets } from "./page-images.js";
 const PX = 96;
@@ -547,7 +548,8 @@ export class VisualEditor {
       `${type[0].toUpperCase() + type.slice(1)} page ${index + 1}`,
     );
     const margin = d.paper.margin * PX,
-      boxW = (d.paper.width - 2 * d.paper.margin) * PX,
+      box = annotationBox(d),
+      boxW = box.width,
       boxH = d.pecha
         ? d.height * PX
         : (d.paper.height - 2 * d.paper.margin) * PX;
@@ -570,7 +572,7 @@ export class VisualEditor {
     if (d.pecha && t.style !== "none") {
       const frame = document.createElement("div");
       frame.className = "pecha-frame";
-      frame.style.cssText = `left:${margin}px;top:${margin}px;width:${boxW}px;height:${boxH}px;--frame-color:${d.hints && !forPrint ? { title: "red", fancy: "green", body: "blue" }[type] : t.color};--double-gap:${d.doubleGap * PX}px;--side-width:${t.outer * PX}px`;
+      frame.style.cssText = `left:${box.left}px;top:${margin}px;width:${boxW}px;height:${boxH}px;--frame-color:${d.hints && !forPrint ? { title: "red", fancy: "green", body: "blue" }[type] : t.color};--double-gap:${d.doubleGap * PX}px;--side-width:${t.outer * PX}px`;
       frame.innerHTML =
         '<div class="frame-outer"></div>' +
         (t.style === "double" ? '<div class="frame-inner"></div>' : "") +
@@ -603,7 +605,7 @@ export class VisualEditor {
       side = d.pecha ? (t.outer + t.inner + t.side) * PX : 0,
       top = d.pecha ? t.top * PX : d.line.baseline * PX;
     Object.assign(editor.style, {
-      left: margin + side + "px",
+      left: box.left + side + "px",
       top: margin + top - line * 0.78 + "px",
       width: boxW - 2 * side + "px",
       height: (d.pecha ? t.lines * line : boxH - top) + "px",
@@ -617,7 +619,7 @@ export class VisualEditor {
     if (d.pecha) {
       const insets = pageImageTextInsets(d, t, index + 1);
       const width = Math.max(0, boxW - 2 * side - insets.left - insets.right);
-      editor.style.left = margin + side + insets.left + "px";
+      editor.style.left = box.left + side + insets.left + "px";
       editor.style.width = width + "px";
       if (insets.left) editor.classList.add("image-wrap-left");
       if (insets.right) editor.classList.add("image-wrap-right");
@@ -634,7 +636,7 @@ export class VisualEditor {
       n.className = "page-number" + (d.number.angle === 90 ? " rotated" : "");
       n.textContent = d.number.start + index;
       Object.assign(n.style, {
-        right: margin + d.number.inset * PX + "px",
+        right: d.paper.width * PX - box.right + d.number.inset * PX + "px",
         top:
           d.number.position === "center"
             ? margin + boxH / 2 + "px"
@@ -655,7 +657,7 @@ export class VisualEditor {
       f.textContent =
         typeof Folio !== "undefined" ? Folio.words(num) : String(num);
       Object.assign(f.style, {
-        left: margin + d.folio.inset * PX + "px",
+        left: box.left + d.folio.inset * PX + "px",
         top: margin + boxH / 2 + "px",
         fontSize: d.folio.size + "pt",
       });
@@ -675,6 +677,7 @@ export class VisualEditor {
       if (!forPrint) { img.tabIndex = 0; img.setAttribute("role", "button"); img.title = "Double-click or right-click to adjust image"; }
       paper.append(img);
     }
+    renderAnnotations(paper, d, type, index);
     return { paper, editor };
   }
   render(doc, selection = null) {

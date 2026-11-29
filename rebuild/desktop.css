@@ -817,3 +817,21 @@ legend {
     break-after: auto;
   }
 }
+
+/* Annotation notes share one responsive dialog and retain rich pasted runs. */
+#annotation-dialog { width: min(760px, calc(100vw - 24px)); }
+#annotation-dialog form { padding:20px; }
+#annotation-dialog h2 { margin:0 0 16px; font-size:22px; }
+#annotation-dialog > form > p { font-size:14px; line-height:1.5; }
+#annotation-dialog .annotation-tabs { display:flex; flex-wrap:wrap; }
+#annotation-fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+#annotation-dialog fieldset { min-width:0; border:1px solid var(--line, #d8dfe3); border-radius:10px; padding:12px; margin-bottom:12px; }
+#annotation-dialog legend { font-weight:600; padding:0 4px; }
+.annotation-entry { min-height:44px; padding:8px; border:1px solid #aebcc4; border-radius:6px; white-space:pre; overflow:auto; max-height:110px; background:white; color:#182830; }
+.annotation-entry:focus { outline:2px solid #257980; }
+.annotation-numbers { display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; }
+.annotation-numbers label { flex:1; min-width:110px; }
+.annotation-numbers input { display:block; width:100%; box-sizing:border-box; }
+#annotation-error { color:#9b2632; }
+.pecha-annotation { transform-origin:0 0; user-select:none; }
+@media(max-width:600px) { #annotation-fields { grid-template-columns:1fr; } }

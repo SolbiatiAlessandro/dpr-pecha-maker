@@ -1,3 +1,4 @@
+import { newAnnotations, normalizeAnnotations } from "./annotations.js";
 import { normalizePageImages } from "./page-images.js";
 export const clone = (value) => JSON.parse(JSON.stringify(value));
 export function primaryFont(family) {
@@ -39,6 +40,7 @@ export function newDocument() {
     font: "Times New Roman",
     size: 12,
     fontCatalog: { families: [], sizes: [] },
+    annotations: newAnnotations(),
     imageAssets: [],
     pageImages: [],
     pecha: true,
@@ -72,8 +74,9 @@ export function newDocument() {
   };
 }
 export function sanitizeHTML(html) {
-  const source = document.createElement("div");
-  source.innerHTML = html;
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const source = template.content;
   const allowed = new Set([
     "P",
     "DIV",
@@ -155,6 +158,7 @@ export function loadDocument(input) {
   merge(d, input);
   d.fontCatalog = normalizeFontCatalog(input.fontCatalog);
   Object.assign(d, normalizePageImages(input));
+  d.annotations = normalizeAnnotations(input.annotations);
   d.html = sanitizeHTML(d.html);
   validate(d);
   return d;
@@ -175,6 +179,7 @@ export function validate(d) {
   bounded(d.height, 0.5, d.paper.height - 2 * d.paper.margin, "Pecha height");
   bounded(d.doubleGap, 0.01, 0.2, "Double line thickness");
   bounded(d.size, 4, 144, "Font size");
+  const outside = (d.annotations?.outsideLeft || 0) + (d.annotations?.outsideRight || 0);
   for (const [name, t] of Object.entries(d.types)) {
     bounded(
       t.lines,
@@ -193,7 +198,7 @@ export function validate(d) {
     bounded(t.side, 0, 0.5, "Side margin");
     bounded(t.inner, 0, 1, "Inner side box");
     bounded(t.inside, 0, 1, "Inside box inset");
-    if (2 * (t.outer + t.inner + t.side) >= d.paper.width - 2 * d.paper.margin)
+    if (2 * (t.outer + t.inner + t.side) + outside >= d.paper.width - 2 * d.paper.margin)
       throw Error("Side boxes and margins leave no room for text.");
     if (!["double", "single", "none"].includes(t.style))
       throw Error("Invalid line style");

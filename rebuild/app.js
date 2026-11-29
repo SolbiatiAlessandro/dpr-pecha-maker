@@ -1,3 +1,4 @@
+import { AnnotationDialog } from "./annotation-dialog.js";
 import {
   newDocument,
   clone,
@@ -45,6 +46,7 @@ const setDoc = (d) => {
 };
 const dialogs = new Dialogs(() => doc, setDoc, editor, checkpoint);
 const pageImages = new PageImageDialog(() => doc, setDoc, checkpoint, editor);
+const annotations = new AnnotationDialog(() => doc, setDoc, checkpoint, editor);
 let imageTargetPage = 1;
 const recovery = new Recovery({
   snapshot: () => ({ doc: { ...doc, name: $("#window-title").value.trim() || doc.name, html: editor.composition ? doc.html : editor.collect() }, savedCopy }),
@@ -242,6 +244,7 @@ async function execute(command) {
     },
     font: () => dialogs.open("font"),
     layout: () => dialogs.open("layout"),
+    annotations: () => annotations.open(),
     line: () => dialogs.open("line"),
     paper: () => dialogs.open("paper"),
     placement: () => dialogs.open("placement"),
@@ -448,7 +451,7 @@ const menus = {
     unavailable("Load Layout Template..."),
     item("Layout Controls...", "layout", "Ctrl+L"),
     null,
-    unavailable("Annotation Controls..."),
+    item("Annotation Controls...", "annotations", "Ctrl+M"),
     item("Placement Controls...", "placement"),
   ],
   Help: [
@@ -790,6 +793,7 @@ document.addEventListener("keydown", (e) => {
     p: "print",
     t: "font",
     l: "layout",
+    m: "annotations",
     e: "pecha",
     d: "compact",
     g: "goto",
