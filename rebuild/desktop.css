@@ -74,9 +74,14 @@ button.primary {
   border-color: var(--accent);
   color: white;
 }
-button.primary:hover {
+button.primary:hover:not(:disabled) {
   background: #184c40;
   color: white;
+}
+button.primary:disabled {
+  background: var(--tint);
+  border-color: var(--line);
+  color: #94a29c;
 }
 input,
 select {
@@ -424,6 +429,24 @@ label {
 .page-editor p[data-hard-break] {
   height: 0;
   min-height: 0;
+}
+#pages.wrap-to-window {
+  min-width: 0;
+  padding: 2px 2px 48px;
+  gap: 0;
+}
+.wrap-sheet {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 24rem;
+  box-shadow: none;
+}
+.wrap-sheet > .page-editor {
+  position: relative;
+  inset: auto !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: inherit;
 }
 .page-editor.baselines {
   background: repeating-linear-gradient(
@@ -788,6 +811,13 @@ legend {
   #app,
   dialog {
     display: none !important;
+  }
+  #app.measure-print-layout {
+    display: flex !important;
+    position: fixed;
+    left: -100000px;
+    width: 100vw;
+    visibility: hidden;
   }
   #print-pages {
     display: block;

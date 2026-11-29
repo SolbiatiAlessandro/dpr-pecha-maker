@@ -30,7 +30,8 @@ let doc = new URLSearchParams(location.search).has("demo")
   redo = [],
   menu = null;
 const commandsWithoutDocument = new Set(["new", "open", "example", "about", "autoSave", "recover", "toolbar"]);
-const commandAvailable = command => documentOpen || commandsWithoutDocument.has(command);
+const commandAvailable = command => (documentOpen || commandsWithoutDocument.has(command)) &&
+  !(editor.wrapToWindow && ['print', 'marginsVisible'].includes(command));
 const checkpoint = (selection = editor.selection() || editor.savedSelection) => {
   if (!documentOpen) return;
   if (JSON.stringify(undo.at(-1)?.doc) === JSON.stringify(doc)) return;
@@ -142,6 +143,7 @@ function updateStatus() {
       $("#font-status").textContent = `${doc.font}, ${doc.size} pt`;
     }
   }
+  if (editor.wrapToWindow) $("#page-status").textContent = "Wrap to Window";
   for (const command of ["bold", "italic", "underline"]) {
     document
       .querySelector(`[data-command="${command}"]`)
@@ -245,6 +247,7 @@ async function execute(command) {
       recovery.clearOwned();
       doc = { ...doc, name: "Untitled", html: "<p><br></p>", fontCatalog: { families: [], sizes: [] }, imageAssets: doc.imageAssets.filter(a => a.id === doc.yiGo.image?.asset), pageImages: [], inlineImages: [] };
       editor.typeover = false;
+      editor.wrapToWindow = false;
       editor.savedSelection = null;
       editor.render(doc);
       dirty = false;
@@ -256,7 +259,7 @@ async function execute(command) {
       recovery.clearOwned();
       doc = newDocument();
       documentOpen = false; dirty = false;
-      editor.doc = doc; editor.typeover = false; editor.savedSelection = null;
+      editor.doc = doc; editor.typeover = false; editor.wrapToWindow = false; editor.savedSelection = null;
       getSelection().removeAllRanges();
       $("#pages").replaceChildren();
       $("#print-pages").replaceChildren();
@@ -320,7 +323,23 @@ async function execute(command) {
     placement: () => dialogs.open("placement"),
     selectAll: () => editor.selectAll(),
     scrollToPage: () => { editor.scrollToPage = !editor.scrollToPage; editor.restore(); },
-    pecha: () => toggle("pecha"),
+    pecha: () => {
+      if (!doc.pecha && editor.wrapToWindow) {
+        if (!confirm("Pecha Mode requires leaving Wrap to Window. Disable Wrap to Window now?")) { editor.restore(); return; }
+        editor.wrapToWindow = false;
+      }
+      toggle("pecha");
+    },
+    wrapToWindow: () => {
+      if (!editor.wrapToWindow && doc.pecha) {
+        if (!confirm("Wrap to Window requires Pecha Mode to be off. Disable Pecha Mode now?")) { editor.restore(); return; }
+        checkpoint(); doc.pecha = false; dirty = true;
+      }
+      editor.wrapToWindow = !editor.wrapToWindow;
+      editor.render(doc, editor.savedSelection);
+      if (editor.wrapToWindow) $("#workspace").scrollLeft = 0;
+      updateStatus();
+    },
     compact: () => toggle("compact"),
     hints: () => toggle("hints"),
     baselines: () => toggle("baselines"),
@@ -484,7 +503,7 @@ const menus = {
     item("Show Page Margins", "marginsVisible", "", () => doc.marginsVisible),
     item("Show Base Lines", "baselines", "", () => doc.baselines),
     item("Cursor Movement Scrolls to Page", "scrollToPage", "", () => editor.scrollToPage),
-    unavailable("Wrap to Window"),
+    item("Wrap to Window", "wrapToWindow", "", () => editor.wrapToWindow),
     null,
     unavailable("Rinchen Pung Shad Conversion"),
     item("Dzog Thik (end Mark) Controls...", "dzog"),
@@ -766,6 +785,7 @@ $("#open-file").onchange = async (e) => {
     savedCopy = clone(doc);
     editor.typeover = false;
     editor.savedSelection = null;
+    editor.wrapToWindow = false;
     editor.render(doc);
     dirty = false;
     updateStatus();

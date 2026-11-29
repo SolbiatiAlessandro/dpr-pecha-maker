@@ -146,6 +146,7 @@ export class VisualEditor {
     this.rendering = false;
     this.typeover = false;
     this.scrollToPage = true;
+    this.wrapToWindow = false;
     root.addEventListener("keydown", (e) => {
       this.queuePageScroll(e);
       this.navigatePages(e);
@@ -378,7 +379,7 @@ export class VisualEditor {
   }
   queuePageScroll(event) {
     const edge = (event.ctrlKey || event.metaKey) && ['Home', 'End'].includes(event.key);
-    if (!this.scrollToPage || this.composing || event.isComposing || event.keyCode === 229 ||
+    if (this.wrapToWindow || !this.scrollToPage || this.composing || event.isComposing || event.keyCode === 229 ||
         event.altKey || (!edge && (event.ctrlKey || event.metaKey)) ||
         !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key) ||
         !event.target.closest('.page-editor') || document.querySelector('dialog[open]')) return;
@@ -386,7 +387,7 @@ export class VisualEditor {
     if (!workspace || !this.root.contains(selection.focusNode)) return;
     const before = { top: workspace.scrollTop, node: selection.focusNode, offset: selection.focusOffset };
     requestAnimationFrame(() => {
-      if (!this.scrollToPage || this.composing || !this.root.contains(document.activeElement)) return;
+      if (this.wrapToWindow || !this.scrollToPage || this.composing || !this.root.contains(document.activeElement)) return;
       const s = getSelection(), node = s.focusNode;
       if (!node || (node === before.node && s.focusOffset === before.offset)) return;
       const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
@@ -947,10 +948,23 @@ export class VisualEditor {
     }
     this.rendering = true;
     this.doc = doc;
+    if (doc.pecha) this.wrapToWindow = false;
+    this.root.classList.toggle('wrap-to-window', this.wrapToWindow);
     this.root.replaceChildren();
     const source = document.createElement("div");
     source.innerHTML = sanitizeHTML(doc.html);
     hydrateInlineImages(source, doc);
+    if (this.wrapToWindow) {
+      const { paper, editor } = this.page(0);
+      paper.classList.add('wrap-sheet');
+      for (const child of [...paper.children]) if (child !== editor) child.remove();
+      editor.append(...source.childNodes);
+      if (!editor.childNodes.length) editor.innerHTML = '<p><br></p>';
+      this.root.append(paper);
+      this.rendering = false;
+      if (selection) this.restore(selection);
+      return;
+    }
     const queue = [...source.children];
     let index = 0,
       current = this.page(index);
@@ -1149,6 +1163,24 @@ export class VisualEditor {
         breaks: groups.at(-1).reduce((n, p) => n + p.querySelectorAll('br').length, 0) } });
   }
   print(target, options = {}) {
+    // Browser printing can bypass the disabled application Print command.
+    // Build physical pages, then restore the continuous editing view.
+    if (this.wrapToWindow) {
+      const selection = this.selection() || this.savedSelection;
+      const workspace = this.root.closest('#workspace');
+      const app = this.root.closest('#app');
+      const top = workspace?.scrollTop, left = workspace?.scrollLeft;
+      this.wrapToWindow = false;
+      app?.classList.add('measure-print-layout');
+      try { this.render(this.doc); this.print(target, options); }
+      finally {
+        this.wrapToWindow = true;
+        this.render(this.doc, selection);
+        app?.classList.remove('measure-print-layout');
+        if (workspace) workspace.scrollTo({ top, left, behavior: 'instant' });
+      }
+      return;
+    }
     target.replaceChildren();
     const editors = this.editors();
     const d = this.doc, margins = paperMargins(d.paper);
