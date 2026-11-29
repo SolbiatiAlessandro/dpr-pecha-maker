@@ -860,3 +860,7 @@ legend {
 #yi-go-dialog fieldset { border:1px solid var(--line); border-radius:10px; padding:12px; margin:14px 0; min-width:0; }
 #yi-go-dialog p { font-size:14px; line-height:1.5; }
 #yi-go-dialog input[type="checkbox"] { width:auto; }
+#yi-go-dialog input[type="radio"] { width:auto; }
+#yi-go-thumbnail img, #yi-go-image-preview { max-width:100%; max-height:110px; object-fit:contain; }
+#yi-go-thumbnail { display:block; margin-bottom:12px; }
+#yi-go-thumbnail[hidden] { display:none; }

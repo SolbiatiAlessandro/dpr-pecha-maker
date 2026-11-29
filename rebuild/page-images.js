@@ -43,11 +43,13 @@ export function normalizePageImages(input) {
     if (!p || typeof p.id !== 'string' || !/^[\w-]+$/.test(p.id) || inline.some(x=>x.id===p.id) || !assets.some(a=>a.id===p.asset) || !Number.isFinite(p.scale) || p.scale<10 || p.scale>200 || !Number.isFinite(p.above) || Math.abs(p.above)>30 || !Number.isFinite(p.space) || p.space<0 || p.space>3) throw Error('Invalid inline-image placement.');
     inline.push({id:p.id,asset:p.asset,scale:p.scale,above:p.above,space:p.space,addTibetan:p.addTibetan===true,ignoreDpi:p.ignoreDpi===true});
   }
+  const yiGoAsset = input.yiGo?.image?.asset;
+  if (yiGoAsset !== undefined && !assets.some(a=>a.id===yiGoAsset)) throw Error('Missing yi-go image asset.');
   const source=document.createElement('template');source.innerHTML=input.html || '';
   const used=[...source.content.querySelectorAll('[data-inline-image]')].map(e=>e.dataset.inlineImage);
   if (used.some(id=>!inline.some(p=>p.id===id))) throw Error('Missing inline-image placement.');
   const retained=inline.filter(p=>used.includes(p.id));
-  return { imageAssets: assets.filter(a=>images.some(p=>p.asset===a.id)||retained.some(p=>p.asset===a.id)), pageImages: images, inlineImages: retained };
+  return { imageAssets: assets.filter(a=>a.id===yiGoAsset||images.some(p=>p.asset===a.id)||retained.some(p=>p.asset===a.id)), pageImages: images, inlineImages: retained };
 }
 export function pageImageGeometry(doc, type, placement, asset) {
   const margins = paperMargins(doc.paper);

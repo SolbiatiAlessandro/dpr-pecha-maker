@@ -1,3 +1,4 @@
+import { savedYiGo } from './yi-go.js';
 import { YiGoDialog } from "./yi-go-dialog.js";
 import { PrintOptions } from "./print-options.js";
 import { InlineImageDialog } from "./inline-image-dialog.js";
@@ -150,7 +151,7 @@ function updateStatus() {
 }
 function save() {
   if (!documentOpen) return;
-  const file = { ...doc, html: editor.collect() };
+  const file = { ...doc, html: editor.collect(), yiGo: savedYiGo(doc.yiGo) };
   Object.assign(file, normalizePageImages(file));
   const blob = new Blob([JSON.stringify(file, null, 2)], {
       type: "application/json",
@@ -240,7 +241,7 @@ async function execute(command) {
       redo = [];
       savedCopy = null;
       recovery.clearOwned();
-      doc = { ...doc, name: "Untitled", html: "<p><br></p>", fontCatalog: { families: [], sizes: [] }, imageAssets: [], pageImages: [], inlineImages: [] };
+      doc = { ...doc, name: "Untitled", html: "<p><br></p>", fontCatalog: { families: [], sizes: [] }, imageAssets: doc.imageAssets.filter(a => a.id === doc.yiGo.image?.asset), pageImages: [], inlineImages: [] };
       editor.typeover = false;
       editor.savedSelection = null;
       editor.render(doc);

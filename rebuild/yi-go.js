@@ -1,8 +1,9 @@
+import { inlineGeometry } from './inline-images.js';
 import { annotationHTML } from './annotations.js';
 import { pageType } from './document.js';
 
 export const yiGoHTML = html => annotationHTML(html, true);
-export const newYiGo = () => ({ enabled: false, html: '', fancy: true, title: false, ignoreColor: true });
+export const newYiGo = () => ({ enabled: false, html: '', fancy: true, title: false, ignoreColor: true, mode: 'text', image: null });
 export function normalizeYiGo(value) {
   const result = newYiGo();
   if (value === undefined) return result;
@@ -13,10 +14,23 @@ export function normalizeYiGo(value) {
     if (typeof value.html !== 'string' || value.html.length > 10000) throw Error('Yi-go text is too long.');
     result.html = yiGoHTML(value.html);
   }
+  if (value.mode !== undefined && !['text', 'image'].includes(value.mode)) throw Error('Invalid yi-go mode.');
+  result.mode = value.mode || 'text';
+  if (value.image != null) {
+    const p = value.image;
+    if (!p || typeof p.asset !== 'string' || !/^[\w-]+$/.test(p.asset) || !Number.isFinite(p.scale) || p.scale < 10 || p.scale > 200 || !Number.isFinite(p.above) || Math.abs(p.above) > 30 || !Number.isFinite(p.space) || p.space < 0 || p.space > 3) throw Error('Invalid yi-go image adjustments.');
+    result.image = { asset:p.asset, scale:p.scale, above:p.above, space:p.space, addTibetan:p.addTibetan===true, ignoreDpi:p.ignoreDpi===true };
+  }
+  if (result.mode === 'image' && !result.image) throw Error('Choose a yi-go image first.');
   return result;
 }
+// Native document saves omit the inactive/disabled yi-go image. Recovery and
+// in-memory undo keep it so switching modes does not discard a working draft.
+export function savedYiGo(value) {
+  return value.enabled && value.mode === 'image' ? value : { ...value, mode:'text', image:null };
+}
 export function yiGoWanted(doc, index) {
-  if (!doc.yiGo?.enabled || !doc.yiGo.html) return false;
+  if (!doc.yiGo?.enabled || !(doc.yiGo.mode === 'image' ? doc.yiGo.image : doc.yiGo.html)) return false;
   const n = index + 1;
   if (!doc.pecha) return n > 1;
   const type = pageType(doc, index);
@@ -40,10 +54,20 @@ export function prepareYiGo(page, doc, index, paragraph) {
   const style = getComputedStyle(node.parentElement), prefix = document.createElement('span');
   prefix.className = 'yi-go';
   prefix.setAttribute('aria-hidden', 'true');
-  prefix.innerHTML = doc.yiGo.html;
+  prefix.innerHTML = doc.yiGo.mode === 'image' ? '' : doc.yiGo.html;
   Object.assign(prefix.style, { position: 'absolute', whiteSpace: 'pre', pointerEvents: 'none',
     fontFamily: style.fontFamily, fontSize: style.fontSize, lineHeight: getComputedStyle(paragraph).lineHeight,
     color: style.color, top: '0px', left: '0px' });
+  if (doc.yiGo.mode === 'image') {
+    const placement = doc.yiGo.image, asset = doc.imageAssets.find(a => a.id === placement.asset);
+    if (!asset) return;
+    const g = inlineGeometry(doc, placement, asset), box = document.createElement('span'), img = document.createElement('img');
+    box.className = 'yi-go-image';
+    Object.assign(box.style, {display:'inline-block',position:'relative',width:g.width+'px',height:'0px',verticalAlign:'baseline',marginLeft:g.space+'px',marginRight:g.space+'px'});
+    img.src = asset.data;img.alt = '';img.draggable = false;
+    Object.assign(img.style, {position:'absolute',left:'0px',top:-g.up+'px',width:g.width+'px',height:g.height+'px',maxWidth:'none'});
+    box.append(img);prefix.append(box);
+  }
   if (doc.yiGo.ignoreColor) for (const child of prefix.querySelectorAll('*')) child.style.color = style.color;
   page.paper.append(prefix);
   page.editor.classList.add('yi-go-reserved');
