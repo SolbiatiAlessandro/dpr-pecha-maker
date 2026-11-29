@@ -80,6 +80,7 @@ export class Dialogs {
                   ? Number(n.value)
                   : n.value,
           );
+        if (kind === 'dzog') this.syncDzogControls();
         if (kind === 'placement' && n.name === 'placement.center') {
           this.content.querySelector('[name="placement.count"]').disabled = !n.checked;
         }
@@ -131,6 +132,9 @@ export class Dialogs {
       } else
         html += `<fieldset><legend>Tibetan Folio Numbers (appearing on the left side of odd pages)</legend>${N("Beginning Number", "folio.start", 0, 999, 1)}<p class="note">0 to disable</p>${C("Show Folio Numbers on Title Pages", "folio.title")}${N("Font Size", "folio.size", 4, 72, 1)}${N("Inset (inches)", "folio.inset", 0, 1)}<p class="note">This web rebuild uses the bundled Unicode Jomolhari font. Original legacy font selection is pending.</p></fieldset>`;
       html += "</div>";
+    } else if (this.kind === "dzog") {
+      title = "Dzog Thik (end mark) Controls";
+      html = `${C("Enable Dzog Thik", "dzog.enabled")}<p>The end mark crosses below the last line of text, then rises under the previous line where space permits.</p><fieldset><legend>Vertical adjustment · inches up</legend>${N("Left segment", "dzog.leftUp", 0, 1.25)}${N("Right segment", "dzog.rightUp", 0, 1.25)}</fieldset><fieldset><legend>Horizontal adjustment</legend>${S("Position of rising segment", "dzog.mode", [["inches","Inches past the last character"],["percent","Percentage of remaining whitespace"]])}${N("Inches past the last character", "dzog.rise", 0, 1.5)}${N("Percentage of remaining whitespace", "dzog.percent", 0, 100, 1)}</fieldset><p class="note">The mark stays flat past 98% of the text width. A blank first line on the final page receives no mark.</p>`;
     } else if (this.kind === "font") {
       const families = [...new Set(["Times New Roman", "Arial", "Courier New", "Georgia", "Jomolhari", ...d.fontCatalog.families])];
       const sizes = [...new Set([8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72, ...d.fontCatalog.sizes])].sort((a, b) => a - b);
@@ -148,6 +152,7 @@ export class Dialogs {
     }
     document.querySelector("#dialog-title").textContent = title;
     this.content.innerHTML = html;
+    if (this.kind === "dzog") this.syncDzogControls();
     if (this.kind === 'placement') this.content.querySelector('[name="placement.count"]').disabled = !d.placement.center;
     this.content.querySelectorAll("[data-tab]").forEach(
       (b) =>
@@ -177,6 +182,11 @@ export class Dialogs {
         [d.paper.width, d.paper.height] = [d.paper.height, d.paper.width];
         this.render();
       };
+  }
+  syncDzogControls() {
+    const d=this.draft.dzog;
+    for(const n of this.content.querySelectorAll('input,select'))
+      n.disabled=n.name!=='dzog.enabled' && (!d.enabled || n.name==='dzog.rise' && d.mode!=='inches' || n.name==='dzog.percent' && d.mode!=='percent');
   }
   apply() {
     try {

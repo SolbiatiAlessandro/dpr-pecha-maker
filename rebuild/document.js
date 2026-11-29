@@ -1,3 +1,4 @@
+import { newDzogThik, normalizeDzogThik } from "./dzog-thik.js";
 import { newYiGo, normalizeYiGo } from "./yi-go.js";
 import { paperMargins, normalizePaperMargins } from "./paper.js";
 import { newAnnotations, normalizeAnnotations } from "./annotations.js";
@@ -44,6 +45,7 @@ export function newDocument() {
     fontCatalog: { families: [], sizes: [] },
     annotations: newAnnotations(),
     yiGo: newYiGo(),
+    dzog: newDzogThik(),
     imageAssets: [],
     pageImages: [],
     inlineImages: [],
@@ -175,11 +177,13 @@ export function loadDocument(input) {
   Object.assign(d, normalizePageImages({ ...input, html: d.html }));
   d.annotations = normalizeAnnotations(input.annotations);
   d.yiGo = normalizeYiGo(input.yiGo);
+  d.dzog = normalizeDzogThik(input.dzog);
   d.html = sanitizeHTML(d.html);
   validate(d);
   return d;
 }
 export function validate(d) {
+  normalizeDzogThik(d.dzog);
   const bounded = (value, min, max, label) => {
     if (!Number.isFinite(value) || value < min || value > max)
       throw Error(`${label} must be between ${min} and ${max}.`);

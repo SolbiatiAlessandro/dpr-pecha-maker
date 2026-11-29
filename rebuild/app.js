@@ -312,6 +312,7 @@ async function execute(command) {
     layout: () => dialogs.open("layout"),
     annotations: () => annotations.open(),
     yiGo: () => yiGo.open(),
+    dzog: () => dialogs.open("dzog"),
     line: () => dialogs.open("line"),
     paper: () => dialogs.open("paper"),
     placement: () => dialogs.open("placement"),
@@ -500,7 +501,7 @@ const menus = {
     unavailable("Wrap to Window"),
     null,
     unavailable("Rinchen Pung Shad Conversion"),
-    unavailable("Dzog Thik (end Mark) Controls..."),
+    item("Dzog Thik (end Mark) Controls...", "dzog"),
     item("Yi-go Controls...", "yiGo", "Ctrl+Y"),
   ],
   Pecha: [
@@ -978,7 +979,7 @@ try { if (recovery.list().length) openRecovery(); } catch { /* Ordinary editing 
 // Web fonts can finish after the first layout. Re-measure automatic prefixes
 // without committing an active IME candidate or taking focus from a dialog.
 document.fonts.addEventListener('loadingdone', () => {
-  if (!documentOpen || !doc.yiGo.enabled || editor.composing) return;
+  if (!documentOpen || (!doc.yiGo.enabled && !doc.dzog.enabled) || editor.composing) return;
   const selection = editor.selection() || editor.savedSelection;
   doc.html = editor.collect();
   editor.savedSelection = selection;

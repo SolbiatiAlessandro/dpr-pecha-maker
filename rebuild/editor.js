@@ -1,3 +1,4 @@
+import { renderDzogThik, copyDzogThik } from "./dzog-thik.js";
 import { prepareYiGo, positionYiGo, copyYiGo } from "./yi-go.js";
 import { paperMargins } from "./paper.js";
 import { hydrateInlineImages, inlineClipboardType, defaultInlineImage, inlineMarkup } from "./inline-images.js";
@@ -843,6 +844,7 @@ export class VisualEditor {
     for (const e of this.editors())
       if (!e.childNodes.length && !e.dataset.imageBlocked) e.innerHTML = "<p><br></p>";
     for (const paper of this.root.children) positionYiGo(paper);
+    renderDzogThik(this.root, doc);
     this.rendering = false;
     if (selection) this.restore(selection);
   }
@@ -972,6 +974,7 @@ export class VisualEditor {
       const { paper, editor } = this.page(i, true);
       editor.innerHTML = editors[i].innerHTML;
       copyYiGo(editors[i], paper, editor);
+      copyDzogThik(editors[i], paper);
       const position = reverse ? count - slot - 1 : slot;
       paper.dataset.printSlot = position + 1;
       const usable = d.paper.height - margins.top - margins.bottom;

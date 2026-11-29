@@ -864,3 +864,7 @@ legend {
 #yi-go-thumbnail img, #yi-go-image-preview { max-width:100%; max-height:110px; object-fit:contain; }
 #yi-go-thumbnail { display:block; margin-bottom:12px; }
 #yi-go-thumbnail[hidden] { display:none; }
+@media (max-width:600px) {
+  #dialog-content .field:has([name="dzog.mode"]) { display:block; }
+  #dialog-content [name="dzog.mode"] { width:100%; max-width:100%; margin-top:8px; }
+}
