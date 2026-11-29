@@ -30,9 +30,10 @@ export class Dialogs {
       if (this.apply()) this.close("ok");
     });
     document.querySelector("#apply").onclick = () => this.apply();
-    this.el.addEventListener("close", () => this.editor.restore(this.selection));
     this.el.addEventListener("cancel", e => { e.preventDefault(); this.close("cancel"); });
   }
+  // Restore once, synchronously. A queued close event can arrive after the
+  // user starts editing a toolbar field and must not move focus again.
   close(result) {
     this.el.close(result);
     this.editor.restore(this.selection);

@@ -28,7 +28,6 @@ export class YiGoDialog {
     this.form.onsubmit = e => { e.preventDefault();if (e.submitter?.value === 'cancel' || this.apply()) this.close(); };
     this.el.querySelector('#yi-go-apply').onclick = () => this.apply();
     this.el.addEventListener('cancel', e => { e.preventDefault();this.close(); });
-    this.el.addEventListener('close', () => editor.restore(this.selection));
   }
   open() {
     this.selection = this.editor.selection() || this.editor.savedSelection;

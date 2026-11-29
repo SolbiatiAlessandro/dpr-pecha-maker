@@ -34,7 +34,6 @@ export class PrintOptions {
       this.close('print');
       this.start(this.settings);
     });
-    this.el.addEventListener('close', () => this.editor.restore(this.selection));
     this.el.addEventListener('cancel', e => { e.preventDefault(); this.close('cancel'); });
     window.addEventListener('afterprint', () => { this.active = null; });
   }
