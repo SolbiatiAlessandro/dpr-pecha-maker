@@ -145,7 +145,11 @@ export class VisualEditor {
     this.savedSelection = null;
     this.rendering = false;
     this.typeover = false;
-    root.addEventListener("keydown", (e) => this.navigatePages(e));
+    this.scrollToPage = true;
+    root.addEventListener("keydown", (e) => {
+      this.queuePageScroll(e);
+      this.navigatePages(e);
+    });
     root.addEventListener("compositionstart", () => {
       this.finishComposition(true);
       const original = { html: this.doc.html, selection: this.selection() || this.savedSelection };
@@ -371,6 +375,43 @@ export class VisualEditor {
       if (!this.replaceAcrossPages({ text: event.data })) document.execCommand("insertText", false, event.data);
     } finally { this.overwriting = false; }
     return true;
+  }
+  queuePageScroll(event) {
+    const edge = (event.ctrlKey || event.metaKey) && ['Home', 'End'].includes(event.key);
+    if (!this.scrollToPage || this.composing || event.isComposing || event.keyCode === 229 ||
+        event.altKey || (!edge && (event.ctrlKey || event.metaKey)) ||
+        !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key) ||
+        !event.target.closest('.page-editor') || document.querySelector('dialog[open]')) return;
+    const workspace = this.root.closest('#workspace'), selection = getSelection();
+    if (!workspace || !this.root.contains(selection.focusNode)) return;
+    const before = { top: workspace.scrollTop, node: selection.focusNode, offset: selection.focusOffset };
+    requestAnimationFrame(() => {
+      if (!this.scrollToPage || this.composing || !this.root.contains(document.activeElement)) return;
+      const s = getSelection(), node = s.focusNode;
+      if (!node || (node === before.node && s.focusOffset === before.offset)) return;
+      const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+      const editor = element.closest('.page-editor');
+      if (!editor) return;
+      const range = document.createRange(); range.setStart(node, s.focusOffset); range.collapse(true);
+      const caret = range.getBoundingClientRect(), view = workspace.getBoundingClientRect();
+      if (!caret.height) return;
+      const paragraphs = [...editor.children].filter(p => !p.dataset.hardBreak);
+      const lineRects = p => { const r = document.createRange(); r.selectNodeContents(p); return [...r.getClientRects()].filter(r => r.height); };
+      const first = paragraphs[0], last = paragraphs.at(-1);
+      if (!first || !last) return;
+      const firstTop = Math.min(...lineRects(first).map(r => r.top));
+      const lastBottom = Math.max(...lineRects(last).map(r => r.bottom));
+      const line = parseFloat(getComputedStyle(element.closest('p') || editor).lineHeight) || 36;
+      const oldTop = caret.top + workspace.scrollTop - before.top;
+      const oldBottom = caret.bottom + workspace.scrollTop - before.top;
+      // Native page scrolling changes alignment only at the first/last text
+      // line outside the viewport. Other lines keep normal caret scrolling.
+      if (oldBottom > view.bottom - line && Math.abs(caret.top - firstTop) < caret.height / 2)
+        workspace.scrollTop += caret.top - view.top - line;
+      else if (oldTop < view.top + line && editor !== this.editors().at(-1) &&
+          Math.abs(caret.bottom - lastBottom) < caret.height / 2)
+        workspace.scrollTop += caret.bottom - view.bottom + line;
+    });
   }
   navigatePages(event) {
     if (this.composing || event.isComposing || event.keyCode === 229) return;
