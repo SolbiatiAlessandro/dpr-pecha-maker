@@ -1,4 +1,5 @@
 import {normalizeRinchen} from './rinchen-settings.js';
+import {normalizeTextStyles,normalizeVolume} from './dpr-settings.js';
 import {clone, newDocument, loadDocument, normalizeFontCatalog} from './document.js';
 import {annotationFormat, applyAnnotationFile} from './annotation-file.js';
 import {savedYiGo, newYiGo} from './yi-go.js';
@@ -6,7 +7,7 @@ import {newDzogThik} from './dzog-thik.js';
 import {normalizeFolioPhrase} from './folio-phrase.js';
 
 export const contentFormat = 'pechamaker-web-content';
-const bodyFields = ['name','html','font','size','fontCatalog','yiGo','dzog','rinchen','imageAssets','pageImages','inlineImages'];
+const bodyFields = ['name','html','font','size','fontCatalog','textStyles','volume','yiGo','dzog','rinchen','imageAssets','pageImages','inlineImages'];
 const numberFields = ['start','title','firstTitle'], folioFields = ['start','title','jyon','rhinoEnabled','rhinoHtml'];
 const pick = (object, fields) => Object.fromEntries(fields.map(key => [key, clone(object[key])]));
 export function contentFile(doc) {
@@ -32,7 +33,7 @@ export function applyContentFile(current, input) {
   if (input?.format !== contentFormat || input.version !== 1)
     throw Error('Choose a web content file (.pecha-content). Native .pxc files are not connected yet.');
   keys(input, ['format','version','content'], 'contents');
-  const c = {...input.content,rinchen:normalizeRinchen(input.content?.rinchen)}, defaults = newDocument();
+  const c = {...input.content,rinchen:normalizeRinchen(input.content?.rinchen),textStyles:normalizeTextStyles(input.content?.textStyles),volume:normalizeVolume(input.content?.volume)}, defaults = newDocument();
   keys(c, [...bodyFields,'annotationSets','number','folio','kerning'], 'content');
   if (['name','html','font'].some(key => typeof c[key] !== 'string') ||
       !c.font.trim() || c.font.length > 256 || !Number.isFinite(c.size) || typeof c.kerning !== 'boolean' ||

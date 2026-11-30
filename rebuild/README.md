@@ -1,6 +1,8 @@
 # PechaMaker web workspace
 
-A separate, independently written web workspace and direct editor for the original Windows PechaMaker workflows. The target is functional compatibility in a modern website; Windows visual imitation is no longer a goal. This is a review branch, not the production app. The previous `src/app.js`, its UI, and `docs/index.html` are unchanged.
+An independently written web workspace and direct editor for the original Windows PechaMaker workflows. The target is functional compatibility in a modern website; Windows visual imitation is no longer a goal. The modern studio is published at [makepecha.com](https://makepecha.com). The previous PDF example/import studio is preserved under `/classic/`. Full Windows parity remains incomplete.
+
+Build production with `python3 tools/build-production.py`; GitHub Pages serves `main:/docs`. Do not run the old `tools/build.py` over production: it builds the preserved classic interface. Keep the assistant, classic assets and [DPR request checklist](DPR-REQUESTS.md) in subsequent releases.
 
 Run from the repository root:
 

@@ -1,4 +1,5 @@
 import {sanitizeHTML, primaryFont} from './document.js';
+import {styleDetachedText} from './dpr-settings.js';
 
 const properties = [['font','FN','Font name'],['size','FS','Font size'],['bold','FB','Bold'],
   ['italic','FI','Italic'],['underline','FU','Underline'],['strike','FO','Strikeout'],['color','FC','Font color']];
@@ -12,6 +13,7 @@ export function formatCodes(doc) {
   host.style.cssText='position:fixed;left:-100000px;visibility:hidden;pointer-events:none;color:black;text-align:left';
   host.style.fontFamily=doc.font;host.style.fontSize=doc.size+'pt';
   host.innerHTML=sanitizeHTML(doc.html);document.body.append(host);
+  styleDetachedText(host,doc);
   function style(element) {
     const s=getComputedStyle(element);let underline=false,strike=false;
     for(let n=element;n&&n!==host;n=n.parentElement){const d=getComputedStyle(n).textDecorationLine;underline ||= d.includes('underline');strike ||= d.includes('line-through');}
@@ -71,7 +73,7 @@ export class FormatNavigation {
   reset(){this.cursor=null;}
   move(direction) {
     const e=this.editor,selection=e.selection()||e.savedSelection;
-    const doc={...e.doc,html:e.collect()},signature=JSON.stringify([doc.html,doc.font,doc.size]);
+    const doc={...e.doc,html:e.collect()},signature=JSON.stringify([doc.html,doc.font,doc.size,doc.textStyles]);
     const cached=this.cursor?.signature===signature&&this.cursor.doc===e.doc;
     const events=cached?this.cursor.events:formatCodes(doc);
     if(!events.length){this.reset();this.notify('No formatting changes or break codes in this document.');return;}

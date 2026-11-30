@@ -1,4 +1,5 @@
 import {newRinchen, normalizeRinchen} from './rinchen-settings.js';
+import {newTextStyles,normalizeTextStyles,newVolume,normalizeVolume,sectionAt,textPage} from './dpr-settings.js';
 import { newDzogThik, normalizeDzogThik } from "./dzog-thik.js";
 import { newYiGo, normalizeYiGo } from "./yi-go.js";
 import { paperMargins, normalizePaperMargins } from "./paper.js";
@@ -45,6 +46,8 @@ export function newDocument() {
     font: "Times New Roman",
     size: 12,
     fontCatalog: { families: [], sizes: [] },
+    textStyles: newTextStyles(),
+    volume: newVolume(),
     annotations: newAnnotations(),
     yiGo: newYiGo(),
     dzog: newDzogThik(),
@@ -140,10 +143,12 @@ export function sanitizeHTML(html) {
       if (style[key] && !/url|var\(/i.test(style[key])) keep[key] = style[key];
     const hardShad = node.tagName === "SPAN" && node.getAttribute("data-hard-shad") === "true" && node.textContent === "།";
     const hard = node.getAttribute("data-hard-break");
+    const textStyle = ['P','DIV'].includes(node.tagName) && node.getAttribute('data-text-style');
     for (const a of [...node.attributes]) node.removeAttribute(a.name);
     Object.assign(node.style, keep);
     if (hard === "true") node.dataset.hardBreak = "true";
     if (hardShad) node.dataset.hardShad = "true";
+    if (['main','commentary','heading'].includes(textStyle)) node.dataset.textStyle=textStyle;
   }
   const blocks = [];
   let pending = document.createElement("p");
@@ -156,6 +161,7 @@ export function sanitizeHTML(html) {
       const p = document.createElement("p");
       p.style.cssText = node.style.cssText;
       if (node.dataset.hardBreak) p.dataset.hardBreak = "true";
+      if (node.dataset.textStyle) p.dataset.textStyle=node.dataset.textStyle;
       p.append(...node.childNodes);
       blocks.push(p);
     } else pending.append(node);
@@ -183,6 +189,8 @@ export function loadDocument(input) {
   Object.assign(d.folio, normalizeFolioPhrase(input.folio));
   d.paper.margins = normalizePaperMargins(input.paper?.margins);
   d.fontCatalog = normalizeFontCatalog(input.fontCatalog);
+  d.textStyles = normalizeTextStyles(input.textStyles);
+  d.volume = normalizeVolume(input.volume);
   d.html = sanitizeHTML(d.html);
   Object.assign(d, normalizePageImages({ ...input, html: d.html }));
   d.annotations = normalizeAnnotations(input.annotations);
@@ -194,6 +202,8 @@ export function loadDocument(input) {
   return d;
 }
 export function validate(d) {
+  normalizeTextStyles(d.textStyles);
+  normalizeVolume(d.volume);
   normalizeRinchen(d.rinchen);
   normalizeFolioPhrase(d.folio);
   normalizeDzogThik(d.dzog);
@@ -262,9 +272,11 @@ export function validate(d) {
   bounded(d.folio.start, 0, 999, "Beginning folio number");
 }
 export function pageType(d, index) {
-  return index < d.counts.title
+  const section=sectionAt(d,index), counts=section||d.counts;
+  index=textPage(d,index);
+  return index < counts.title
     ? "title"
-    : index < d.counts.title + d.counts.fancy
+    : index < counts.title + counts.fancy
       ? "fancy"
       : "body";
 }

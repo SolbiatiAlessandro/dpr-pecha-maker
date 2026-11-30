@@ -1,4 +1,5 @@
 import {importDCT,inspectDCT} from './dct-import.js';
+import {DPRDialogs} from './dpr-dialogs.js';
 import {DCTDialog} from './dct-dialog.js';
 import {logicalFontFamily} from './rinchen-display.js';
 import {FormatNavigation} from './format-codes.js';
@@ -39,7 +40,7 @@ let doc = new URLSearchParams(location.search).has("demo")
   undo = [],
   redo = [],
   menu = null;
-const commandsWithoutDocument = new Set(["new", "open", "importRTF", "importDCT", "example", "about", "autoSave", "recover", "toolbar"]);
+const commandsWithoutDocument = new Set(["new", "open", "importRTF", "importDCT", "importPDF", "compatibility", "example", "about", "autoSave", "recover", "toolbar"]);
 const commandAvailable = command => (documentOpen || commandsWithoutDocument.has(command)) &&
   !(editor.wrapToWindow && ['print', 'marginsVisible'].includes(command));
 const checkpoint = (selection = editor.selection() || editor.savedSelection) => {
@@ -77,6 +78,7 @@ const goToPage = new GoToPage(editor);
 const formatNavigation = new FormatNavigation(editor, status);
 const characters = new CharacterSelect(() => doc, editor, checkpoint);
 const dialogs = new Dialogs(() => doc, setDoc, editor, checkpoint);
+const dpr = new DPRDialogs(() => doc, setDoc, checkpoint, editor);
 const pageImages = new PageImageDialog(() => doc, setDoc, checkpoint, editor);
 const inlineImages = new InlineImageDialog(() => doc, (next, html, selection) => {
   if (!html) { setDoc(next); return; }
@@ -108,7 +110,7 @@ function updateStatus() {
   $("#closed-document").hidden = documentOpen;
   $("#app").classList.toggle("document-closed", !documentOpen);
   for (const button of document.querySelectorAll("[data-command]")) button.disabled = !commandAvailable(button.dataset.command);
-  for (const id of ["window-title", "font-family", "font-size"]) $("#" + id).disabled = !documentOpen;
+  for (const id of ["window-title", "font-family", "font-size", "text-role"]) $("#" + id).disabled = !documentOpen;
   if (!documentOpen) {
     $("#rinchen-status").hidden = true;
     $("#window-title").value = "No document open";
@@ -350,13 +352,17 @@ async function execute(command) {
     return;
   }
   const actions = {
+    importPDF: () => window.open('../classic/','_blank','noopener'),
+    compatibility: () => window.open('./compatibility.html','_blank','noopener'),
+    textStyles: () => dpr.openStyles(),
+    volumeTexts: () => dpr.openVolume(),
     new: () => {
       documentOpen = true;
       undo = [];
       redo = [];
       savedCopy = null;
       recovery.clearOwned();
-      doc = { ...doc, name: "Untitled", html: "<p><br></p>", fontCatalog: { families: [], sizes: [] }, imageAssets: doc.imageAssets.filter(a => a.id === doc.yiGo.image?.asset), pageImages: [], inlineImages: [] };
+      doc = { ...doc, name: "Untitled", html: "<p><br></p>", volume:{...doc.volume,sections:[]}, fontCatalog: { families: [], sizes: [] }, imageAssets: doc.imageAssets.filter(a => a.id === doc.yiGo.image?.asset), pageImages: [], inlineImages: [] };
       editor.typeover = false;
       editor.wrapToWindow = false;
       editor.savedSelection = null;
@@ -589,6 +595,7 @@ const menus = {
     item("Export to RTF...", "exportRTF"),
     item("Import RTF file...", "importRTF"),
     item("Import .DCT (TibetDoc) File...", "importDCT"),
+    item("Import PDF (classic studio)...", "importPDF"),
     null,
     item("Print...", "print", "Ctrl+P"),
     item("Page and Printer Setup...", "paper"),
@@ -664,6 +671,7 @@ const menus = {
     item("Placement Controls...", "placement"),
   ],
   Help: [
+    item("Compatibility and requested features", "compatibility"),
     unavailable("Help in English..."),
     unavailable("Help in Tibetan..."),
     unavailable("Check for Updates..."),
@@ -859,6 +867,11 @@ $("#font-family").onchange = (e) => {
   checkpoint();
   const family = e.target.value;
   editor.format({ fontFamily: family.includes(",") ? JSON.stringify(family) : family });
+};
+$("#text-role").onchange = (e) => {
+  if(!e.target.value)return;checkpoint();
+  const applied=editor.applyTextStyle(e.target.value);e.target.value='';
+  status(applied?'Text style applied. Use Text styles to change it everywhere.':'Select a paragraph on the page first.');
 };
 let fontSizeBeforeEdit = "12", cancellingFontSize = false;
 $("#font-size").onfocus = (e) => { fontSizeBeforeEdit = e.target.value; };

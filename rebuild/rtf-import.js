@@ -5,6 +5,7 @@ import {pngInfo} from './page-images.js';
 // exact original import defaults still require Windows runtime verification.
 export function importRTF(bytes, current, name = 'Imported.rtf') {
   const doc = clone(current), root = document.createElement('div'), pictures = [];
+  if(doc.volume)doc.volume.sections=[];
   let paragraph = null, last = null;
   const warnings = new Set();
   const align = {l:'left',r:'right',c:'center',j:'justify'};

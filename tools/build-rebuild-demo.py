@@ -16,5 +16,9 @@ shutil.copytree(root / "fonts", dest / "fonts", dirs_exist_ok=True)
 for name in ("folio.js", "images.js", "rtf.js", "dct.js", "legacy-table.js", "legacy-table.LICENSE"):
     shutil.copy2(root / "src" / name, dest / "src" / name)
 shutil.copy2(root / "NOTICE.md", dest / "NOTICE.md")
+if (root / "classic").exists():
+    shutil.copytree(root / "classic", dest / "classic", dirs_exist_ok=True)
+if (root / "rebuild/DPR-REQUESTS.md").exists():
+    shutil.copy2(root / "rebuild/DPR-REQUESTS.md", dest / "rebuild/DPR-REQUESTS.md")
 (dest / "index.html").write_text('<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=rebuild/?demo"><title>PechaMaker Rebuild Demo</title></head><body><a href="rebuild/?demo">Open PechaMaker rebuild demo</a></body></html>')
 print(dest)

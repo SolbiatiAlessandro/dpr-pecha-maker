@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>PechaMaker — Document studio</title>
     <link rel="stylesheet" href="desktop.css" />
+    <link rel="stylesheet" href="feedback.css" />
   </head>
   <body>
     <div id="app" class="window">
@@ -29,11 +30,12 @@
               value="Untitled"
               maxlength="120"
               autocomplete="off"
-            /><span class="preview-badge">Preview</span>
+            /><a class="preview-badge" href="compatibility.html" target="_blank" rel="noopener">Preview · known gaps</a>
           </div>
           <span id="document-state">Save a copy to keep your work</span>
         </div>
         <div class="header-actions">
+          <a class="example-link" href="../classic/?sample" target="_blank" rel="noopener">PDF example</a>
           <button type="button" data-command="save" aria-label="Save document">
             Save a copy</button
           ><button
@@ -64,6 +66,10 @@
           <strong>Document</strong><span>Click the page to start writing</span>
         </div>
         <div class="workspace-tools">
+          <label class="sr-only" for="text-role">Apply text style</label>
+          <select id="text-role"><option value="">Apply text style…</option><option value="main">Main text</option><option value="commentary">Commentary</option><option value="heading">Heading</option></select>
+          <button type="button" data-command="textStyles">Text styles</button>
+          <button type="button" data-command="volumeTexts">Texts in volume</button>
           <button type="button" data-command="layout">Pecha layout</button
           ><button type="button" data-command="paper">Page setup</button
           ><button type="button" data-command="placement">
@@ -182,5 +188,6 @@
     <script src="../src/dct.js"></script>
     <script src="../src/folio.js"></script>
     <script type="module" src="app.js"></script>
+    <script type="module" src="feedback.js"></script>
   </body>
 </html>

@@ -1,4 +1,5 @@
 import { paperMargins } from "./paper.js";
+import {sectionAt} from './dpr-settings.js';
 import { sanitizeHTML } from './document.js';
 export const annotationSets = ['title.front','title.back','fancy.front','fancy.back','body.front','body.back'];
 export const annotationPositions = {inL:'Inside left',inR:'Inside right',outL:'Outside left',outR:'Outside right'};
@@ -45,6 +46,7 @@ export function renderAnnotations(paper,doc,type,index) {
   const m=paperMargins(doc.paper),box=annotationBox(doc),top=m.top*96,height=doc.height*96;
   for(const [pos,slot]of Object.entries(set)) {
     if(!slot.enabled)continue;
+    if(pos.startsWith('in') && doc.volume?.labels && sectionAt(doc,index))continue;
     const right=pos.endsWith('R'),inside=pos.startsWith('in');
     const edge=inside ? right?box.right:box.left : right?(doc.paper.width-m.right)*96:m.left*96;
     const x=edge+(right?-1:1)*slot.inset*96;

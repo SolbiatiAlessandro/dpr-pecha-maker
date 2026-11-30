@@ -1,0 +1,20 @@
+# DPR / Kathmandu requests
+
+Updated 30 November 2026. This is the product checklist, separate from the original Windows compatibility inventory. The private handwritten notes and later spoken clarifications are not published here. “Available” means implemented and web-tested; it does not mean verified against the Windows program.
+
+| Request | Modern studio | Original Windows evidence / remaining work |
+|---|---|---|
+| Restart Tibetan numbering for each text; keep the volume count continuous | Available in **Texts in volume**. Set text start pages and first folio. Tibetan increments every two pages from that start; Arabic continues. | Original separate-file number starts are documented. Automatic multi-text restart is unverified. Starts are fixed page numbers: review after reflow. Content-anchored sections and automatic front/back padding remain open. |
+| Names in both end boxes | Available for each text. Set name and label size in **Texts in volume**. Replaces inside annotations on those pages; outside annotations remain. | Original static annotations are documented. Automatic per-text names are unverified. Long names may need smaller label size. |
+| Tibetan margin numbers centered and facing inward | Available: **Texts in volume → Tibetan number orientation**. Inward, outward and original vertical layout. | Exact legacy orientation and intended printed direction still need reference-page validation. Test the preview before printing a whole volume. |
+| Single title frame, double opening frames, independent body layout | Available in **Pecha layout**. Text-specific title/opening page counts in **Texts in volume**. | Original independent Title/Fancy/Body controls are documented. Exact printer metrics remain open. |
+| Change text size globally through a style sheet | Available: tag paragraphs using **Apply text style**, then change **Text styles → Base text size**. All tagged roles resize together. | Original selected-font changes are documented; shared semantic styles are not established. Untagged imported paragraphs retain their direct formatting until assigned a role. |
+| Different fonts and bold rules for main text / commentary | Available: named Main text, Commentary and Heading styles, each with font, relative size and bold. No required commentary/bold convention is assumed. Full/content save, recovery, print and RTF formatting retain the result. | Native named-role support is unverified. Styles are paragraph-level; RTF exports appearance, not reusable style definitions. |
+| Heading/title typography | Available through Heading style and existing rich formatting / alignment. | Exact requested visual hierarchy needs a reference example. |
+| Multiple texts and page order | Multiple text numbering and labels available. Odd/even print passes and sheet order are available. | Automatic content-bound section movement/reordering remains pending in the modern studio. The preserved classic studio retains its earlier section/reorder workflow. Arbitrary page rearrangement was not clearly specified. |
+| Keep the existing PDF example and PDF workflow | Preserved under **PDF example** and **File → Import PDF (classic studio)**. Existing `?sample` links still open the example. | The public prayer example and its original attribution are preserved; no private translation was published. |
+| Collect feedback and feature requests beside the editor | Available in **Pecha Assistant**. Guided conversation, optional contact, review before sending, private durable storage, retry and saved draft. | Guided prompts, not AI-generated responses. No provider signup, API key or model subscription required. |
+
+The DPR website requests (events, lineage, videos and beginner material) belong to the separate website project.
+
+Validation: `test/dpr-feedback.browser.mjs` exercises numbering, labels, frames, style changes, round trips, PDF, invalid input, feedback submission/retry and mobile layout. Compatibility is still incomplete; see [the public status page](compatibility.html) and [SCREEN-MAP.md](SCREEN-MAP.md).

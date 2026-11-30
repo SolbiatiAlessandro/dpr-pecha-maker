@@ -1,4 +1,5 @@
 import {layoutRinchen} from './rinchen-layout.js';
+import {sectionAt,textPage,stylePaper} from './dpr-settings.js';
 import {rinchenContext} from './rinchen-settings.js';
 import { applyRinchenPositions } from "./rinchen-display.js";
 import { renderDzogThik, copyDzogThik } from "./dzog-thik.js";
@@ -869,8 +870,11 @@ export class VisualEditor {
     return sanitizeHTML(host.innerHTML);
   }
   folioText(index, pageCount = 0) {
-    const num = this.doc.folio.start + Math.floor(index / 2);
-    const last = pageCount > 0 && Math.floor(index / 2) === Math.floor((pageCount - 1) / 2);
+    const section=sectionAt(this.doc,index), relative=textPage(this.doc,index);
+    const num = (section?.folioStart ?? this.doc.folio.start) + Math.floor(relative / 2);
+    const next=this.doc.volume?.sections.find(s=>s.start>index+1);
+    const end=next?Math.min(pageCount,next.start-1):pageCount;
+    const last = end > 0 && Math.floor(relative / 2) === Math.floor(textPage(this.doc,end-1) / 2);
     return typeof Folio !== "undefined"
       ? Folio.words(num) + (this.doc.folio.jyon && last ? Folio.JYON : "")
       : String(num);
@@ -896,6 +900,7 @@ export class VisualEditor {
     paper.className = "paper";
     paper.dataset.type = type;
     paper.dataset.page = index + 1;
+    stylePaper(paper,d);
     paper.setAttribute(
       "aria-label",
       `${type[0].toUpperCase() + type.slice(1)} page ${index + 1}`,
@@ -984,7 +989,7 @@ export class VisualEditor {
       d.pecha &&
       d.number.start &&
       (type !== "title" ||
-        (d.number.title && (index !== 0 || d.number.firstTitle)))
+        (d.number.title && (textPage(d,index) !== 0 || d.number.firstTitle)))
     ) {
       const n = document.createElement("span");
       n.className = "page-number" + (d.number.angle === 90 ? " rotated" : "");
@@ -1001,8 +1006,8 @@ export class VisualEditor {
     }
     if (
       d.pecha &&
-      index % 2 === 0 &&
-      (d.folio.rhinoEnabled || d.folio.start && (type !== "title" || d.folio.title))
+      textPage(d,index) % 2 === 0 &&
+      (d.folio.rhinoEnabled || (sectionAt(d,index)?.folioStart ?? d.folio.start) && (type !== "title" || d.folio.title))
     ) {
       const f = document.createElement("span");
       f.className = "folio-number";
@@ -1012,7 +1017,18 @@ export class VisualEditor {
         top: margin + boxH / 2 + "px",
         fontSize: d.folio.size + "pt",
       });
+      if(d.volume?.orientation!=='legacy' && d.volume?.orientation && !d.folio.rhinoEnabled){
+        f.style.writingMode='horizontal-tb';f.style.whiteSpace='nowrap';
+        f.style.transform=`translate(-50%, -50%) rotate(${d.volume.orientation==='inward'?90:-90}deg)`;
+        f.style.left=box.left+Math.max(d.folio.inset*PX,t.outer*PX*.25)+'px';
+      }
       paper.append(f);
+    }
+    const section=sectionAt(d,index);
+    if(d.pecha && section && d.volume.labels) for(const side of ['left','right']){
+      const label=document.createElement('span');label.className='text-end-label '+side;label.textContent=section.name;
+      Object.assign(label.style,{left:(side==='left'?box.left+t.outer*PX*.72:box.right-t.outer*PX*.5)+'px',top:margin+boxH/2+'px',width:Math.max(0,boxH-24)+'px',fontFamily:d.font,fontSize:d.volume.labelSize+'pt',transform:`translate(-50%, -50%) rotate(${side==='left'?90:-90}deg)`});
+      paper.append(label);
     }
     if (d.pecha) for (const placement of d.pageImages || []) {
       if (placement.page !== index + 1) continue;
@@ -1329,6 +1345,18 @@ export class VisualEditor {
     this.onChange();
     return true;
   }
+  applyTextStyle(role) {
+    if(!['main','commentary','heading'].includes(role))return false;
+    this.restore();const selection=this.selection()||this.savedSelection;if(!selection)return false;
+    const from=Math.min(selection.anchor.block,selection.focus.block),to=Math.max(selection.anchor.block,selection.focus.block);
+    for(const group of blocks(this.editors()).slice(from,to+1))for(const p of group){
+      if(p.dataset.hardBreak)continue;
+      p.dataset.textStyle=role;
+      // Direct font/size overrides would prevent global style changes.
+      for(const node of [p,...p.querySelectorAll('[style]')])for(const key of ['font-size','font-family','font-weight'])node.style.removeProperty(key);
+    }
+    this.doc.html=this.collect();this.render(this.doc,selection);this.onChange();return true;
+  }
   align(value) {
     this.restore();
     const sel = getSelection();
@@ -1396,6 +1424,7 @@ export class VisualEditor {
         : count === 1 ? margins.top + (usable - d.height) / 2
         : margins.top + position * (usable - d.height) / (count - 1);
       paper.style.cssText = `position:absolute;left:0;top:${d.pecha ? (top - margins.top) * PX : 0}px;width:${d.paper.width * PX}px;height:${d.pecha ? (d.height + margins.top) * PX : d.paper.height * PX}px;background:transparent;box-shadow:none;overflow:visible`;
+      stylePaper(paper,d);
       sheet.append(paper);
       if (d.pecha && options.cutMarks) {
         // The original marks the strip edges including top/bottom margins.

@@ -10,6 +10,7 @@ export function inspectDCT(bytes) {
 }
 export function importDCT(bytes,current,options,name='Imported.dct') {
   const settings=validateDCTSettings(options),doc=clone(current),root=document.createElement('div');
+  if(doc.volume)doc.volume.sections=[];
   let paragraph=null,align='left',kind='tibetan',pending=[];
   const styles={tibetan:{fontFamily:'Jomolhari',fontSize:settings.tibetanSize*.75+'pt'},
     latin:{fontFamily:JSON.stringify(settings.latinFont),fontSize:settings.latinSize+'pt'},

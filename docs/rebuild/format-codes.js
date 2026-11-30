@@ -1,0 +1,94 @@
+import {sanitizeHTML, primaryFont} from './document.js';
+import {styleDetachedText} from './dpr-settings.js';
+
+const properties = [['font','FN','Font name'],['size','FS','Font size'],['bold','FB','Bold'],
+  ['italic','FI','Italic'],['underline','FU','Underline'],['strike','FO','Strikeout'],['color','FC','Font color']];
+const alignment = {left:'AL',start:'AL',right:'AR',end:'AR',center:'AC',justify:'AF'};
+const compare = (a,b) => a.block-b.block || a.offset-b.offset || (a.breaks||0)-(b.breaks||0);
+
+// These are effective changes in the web document, not a reconstruction of the
+// native stream's redundant codes or their original order at one text offset.
+export function formatCodes(doc) {
+  const host=document.createElement('div');
+  host.style.cssText='position:fixed;left:-100000px;visibility:hidden;pointer-events:none;color:black;text-align:left';
+  host.style.fontFamily=doc.font;host.style.fontSize=doc.size+'pt';
+  host.innerHTML=sanitizeHTML(doc.html);document.body.append(host);
+  styleDetachedText(host,doc);
+  function style(element) {
+    const s=getComputedStyle(element);let underline=false,strike=false;
+    for(let n=element;n&&n!==host;n=n.parentElement){const d=getComputedStyle(n).textDecorationLine;underline ||= d.includes('underline');strike ||= d.includes('line-through');}
+    return {font:primaryFont(s.fontFamily),size:Math.round(parseFloat(s.fontSize)*750)/1000,
+      bold:+s.fontWeight>=600,italic:/italic|oblique/.test(s.fontStyle),underline,strike,color:s.color};
+  }
+  const events=[];let previous=style(host),align='AL',mark;
+  const add=(code,label,value)=>events.push({code,label,value,mark:{...mark}});
+  function changes(element) {
+    const next=style(element);
+    for(const [key,code,label] of properties)if(next[key]!==previous[key])add(code,label,next[key]);
+    previous=next;
+  }
+  function walk(node) {
+    if(node.nodeType===Node.TEXT_NODE){
+      if(!node.length)return;
+      changes(node.parentElement);
+      for(let i=0;i<node.length;i++) {
+        if(node.data[i]==='\t')add('HT','Tab');
+        else if(/[\n\r\u2028\u2029]/.test(node.data[i]))add('HR','Line break');
+        mark.offset++;
+      }
+      return;
+    }
+    if(node.nodeType!==Node.ELEMENT_NODE)return;
+    if(node.hasAttribute('data-inline-image')){mark.offset++;return;}
+    if(node.dataset.hardShad==='true'){changes(node);add('HS','Hard shad');mark.offset+=node.textContent.length;return;}
+    if(node.tagName==='BR'){add('HR','Line break');mark.breaks++;return;}
+    for(const child of node.childNodes)walk(child);
+  }
+  try {
+    [...host.children].forEach((p,block,all)=>{
+      mark={block,offset:0,breaks:0};
+      if(p.dataset.hardBreak){add('HP','Page break');return;}
+      const next=alignment[getComputedStyle(p).textAlign]||'AL';
+      if(next!==align){add(next,'Alignment',getComputedStyle(p).textAlign);align=next;}
+      const empty=p.childNodes.length===1&&p.firstChild.nodeName==='BR';
+      if(empty||!p.childNodes.length)changes(p);else walk(p);
+      // The placeholder BR in an empty paragraph is not an extra return.
+      if(empty)mark.breaks=1;
+      if(block<all.length-1&&!all[block+1].dataset.hardBreak)add('HR','Paragraph break');
+    });
+    return events;
+  } finally {host.remove();}
+}
+
+export class FormatNavigation {
+  constructor(editor, notify) {
+    this.editor=editor;this.notify=notify;this.reset();
+    editor.root.addEventListener('pointerdown',()=>this.reset());
+    editor.root.addEventListener('beforeinput',()=>this.reset());
+    editor.root.addEventListener('keydown',e=>{
+      if(['Control','Meta','Shift','Alt'].includes(e.key))return;
+      if(!((e.ctrlKey||e.metaKey)&&['<','>',',','.'].includes(e.key)))this.reset();
+    });
+  }
+  reset(){this.cursor=null;}
+  move(direction) {
+    const e=this.editor,selection=e.selection()||e.savedSelection;
+    const doc={...e.doc,html:e.collect()},signature=JSON.stringify([doc.html,doc.font,doc.size,doc.textStyles]);
+    const cached=this.cursor?.signature===signature&&this.cursor.doc===e.doc;
+    const events=cached?this.cursor.events:formatCodes(doc);
+    if(!events.length){this.reset();this.notify('No formatting changes or break codes in this document.');return;}
+    const caret=selection?(direction>0?selection.focus:selection.anchor):{block:0,offset:0,breaks:0};
+    const continuing=cached&&caret&&(!selection||compare(selection.anchor,selection.focus)===0)&&compare(caret,this.cursor.mark)===0;
+    let index;
+    if(continuing)index=this.cursor.index+direction;
+    else if(direction>0)index=events.findIndex(event=>compare(event.mark,caret)>=0);
+    else index=events.findLastIndex(event=>compare(event.mark,caret)<=0);
+    if(index<0||index>=events.length){this.notify(direction>0?'No next format code.':'No previous format code.');return;}
+    const event=events[index];e.restore({anchor:event.mark,focus:event.mark});
+    this.cursor={signature,index,mark:event.mark,events,doc:e.doc};
+    const node=getSelection().focusNode;
+    (node?.nodeType===Node.ELEMENT_NODE?node:node?.parentElement)?.scrollIntoView({block:'nearest',inline:'nearest'});
+    const value=event.value===undefined?'':typeof event.value==='boolean'?event.value?' on':' off':': '+event.value+(event.code==='FS'?' pt':'');
+    this.notify(`${event.code} — ${event.label}${value} (${index+1} of ${events.length})`);
+  }
+}
