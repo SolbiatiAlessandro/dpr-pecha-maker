@@ -1,3 +1,4 @@
+import {layoutFormat, layoutTemplate, applyLayoutTemplate} from './layout-template.js';
 import { CharacterSelect } from './character-select.js';
 import { savedYiGo } from './yi-go.js';
 import { GoToPage } from './go-to-page.js';
@@ -173,6 +174,48 @@ function save() {
   updateStatus();
   status("Saved in the web rebuild format (.pecha-web).");
 }
+function saveLayoutTemplate() {
+  const artifact = layoutTemplate(doc);
+  try { applyLayoutTemplate(newDocument(), artifact); }
+  catch (error) { status(error.message); return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(artifact, null, 2)], {type:"application/json"}));
+  a.download = doc.name.replace(/\.(pecha-web|txt)$/, "") + ".pecha-layout";
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  // Exporting layout is not a full document save or a new Revert baseline.
+  status("Saved web layout template (.pecha-layout). Document text is not included.");
+}
+function applyTemplate(input, name) {
+  editor.finishComposition(true);
+  const hadDocument = documentOpen;
+  const current = hadDocument ? {...doc, html:editor.collect()} : newDocument();
+  const next = applyLayoutTemplate(current, input);
+  if (hadDocument && JSON.stringify(layoutTemplate(current)) === JSON.stringify(layoutTemplate(next))) {
+    editor.restore(); status("The document already uses this layout."); return;
+  }
+  if (editor.wrapToWindow && next.pecha &&
+      !confirm("This layout uses Pecha Mode. Disable Wrap to Window to apply it?")) {
+    editor.restore(); status("Layout template not applied."); return;
+  }
+  const selection = hadDocument ? editor.selection() || editor.savedSelection : null;
+  if (hadDocument) checkpoint(selection);
+  else { undo = []; redo = []; savedCopy = null; editor.typeover = false; editor.savedSelection = null; }
+  if (next.pecha || !hadDocument) editor.wrapToWindow = false;
+  doc = next; documentOpen = true; dirty = true;
+  editor.render(doc, selection); updateStatus();
+  status("Applied " + name + ". Text, annotation text and numbering starts kept.");
+}
+$("#layout-template-file").onchange = async e => {
+  const file = e.target.files[0], original = doc, wasOpen = documentOpen;
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const text = await file.text();
+    if (doc !== original || documentOpen !== wasOpen) throw Error("The document changed; choose the layout again.");
+    if (/\.pxt$/i.test(file.name)) throw Error("Native .pxt templates are not connected yet. Choose a .pecha-layout template.");
+    applyTemplate(JSON.parse(text), file.name);
+  } catch (error) { status(error.message); }
+};
 function status(text) {
   $("#status").textContent = text;
 }
@@ -423,6 +466,8 @@ async function execute(command) {
       if (!editor.removeHardReturns()) status("Select text containing returns to remove.");
     },
     goto: () => goToPage.open(),
+    saveTemplate: saveLayoutTemplate,
+    loadTemplate: () => $("#layout-template-file").click(),
     characters: () => characters.open(),
     example: () => {
       documentOpen = true;
@@ -462,7 +507,7 @@ const menus = {
     item("Save As...", "saveAs"),
     unavailable("Save Content Only..."),
     unavailable("Save Annotations Only..."),
-    unavailable("Save Template Only..."),
+    item("Save Template Only...", "saveTemplate"),
     item("Auto Save...", "autoSave"),
     item("Recover Auto Save...", "recover"),
     { ...item("Revert to Saved File", "revert"), enabled: () => !!savedCopy },
@@ -538,7 +583,7 @@ const menus = {
     { ...item("Insert Pecha-page Image...", "pageImage"), enabled: () => doc.pecha },
     { ...item("Pecha-page Images...", "managePageImages"), enabled: () => doc.pecha && doc.pageImages.length > 0 },
     null,
-    unavailable("Load Layout Template..."),
+    item("Load Layout Template...", "loadTemplate"),
     item("Layout Controls...", "layout", "Ctrl+L"),
     null,
     item("Annotation Controls...", "annotations", "Ctrl+M"),
@@ -772,7 +817,7 @@ $("#pages").addEventListener("beforeinput", e => {
   checkpoint();
 }, true);
 $("#open-file").onchange = async (e) => {
-  const f = e.target.files[0];
+  const f = e.target.files[0], original = doc, wasOpen = documentOpen;
   if (!f) return;
   try {
     const text = await f.text();
@@ -788,7 +833,14 @@ $("#open-file").onchange = async (e) => {
           return p.outerHTML;
         })
         .join("");
-    } else next = loadDocument(JSON.parse(text));
+    } else {
+      const input = JSON.parse(text);
+      if (input?.format === layoutFormat) {
+        if (doc !== original || documentOpen !== wasOpen) throw Error("The document changed; choose the layout again.");
+        applyTemplate(input, f.name); e.target.value = ""; return;
+      }
+      next = loadDocument(input);
+    }
     if (!(await confirmReplacement())) {
       e.target.value = "";
       return;

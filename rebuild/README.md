@@ -298,3 +298,18 @@ Equivalent insertion runs are joined so Tibetan combining marks stay with their
 base character, including PDF text extraction. Distinct formatting and semantic
 image/Hard Shad wrappers remain distinct. Run
 `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/character-select.browser.mjs`.
+
+File → Save Template Only exports a `.pecha-layout` web template. Pecha → Load
+Layout Template or File → Open applies it to the current document with one undo
+step. Templates contain paper/margins, page types/counts, frame and line geometry,
+placement, outside annotation space and number size/inset/position. They preserve
+body text/styles, fonts, images, annotation text, numbering starts, yi-go/dzog
+settings and view preferences. Exporting a template does not save dirty body text
+or replace the last full-save baseline used by Revert. Opening a template after
+Close starts a blank document with that layout. Invalid fields or geometry leave
+the document unchanged; native `.pxt` import/export remains unavailable.
+
+Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/layout-template.browser.mjs`
+for export boundaries, application, selection/history, lifecycle, invalid files,
+file-read races, Wrap to Window and landscape PDF checks. This web file workflow
+is not proof of native template compatibility or Windows layout equivalence.
