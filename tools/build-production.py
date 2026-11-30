@@ -6,6 +6,7 @@ import sys
 
 root = Path(__file__).resolve().parents[1]
 dest = root / "docs"
+subprocess.run([sys.executable, str(root / "tools/build.py")], check=True)
 subprocess.run([sys.executable, str(root / "tools/build-rebuild-demo.py"), str(dest)], check=True)
 shutil.copytree(root / "classic", dest / "classic", dirs_exist_ok=True)
 for name in ("DPR-REQUESTS.md", "COMPATIBILITY.md"):

@@ -14,7 +14,7 @@ python3 -m http.server 8766 --bind 127.0.0.1
 BASE_URL=http://127.0.0.1:8766/docs/rebuild/ node rebuild/test/dpr-feedback.browser.mjs
 ```
 
-GitHub Pages serves `main:/docs`. [Modern studio development](rebuild/README.md) describes the broader test suite. `tools/build.py` builds the older classic application; do not use it to overwrite the modern production entry point.
+GitHub Pages serves `main:/docs`. [Modern studio development](rebuild/README.md) describes the broader test suite. The production builder refreshes the classic importer from shared parser sources before packaging both studios. `tools/build.py` writes only `classic/index.html`; it does not overwrite the modern production entry point.
 
 `rebuild/` contains the modern editor; `classic/` preserves the previously published PDF workflow. `src/` and `SPEC.md` retain the original web implementation and shared parsers. `node test/engine.test.js` tests that older engine.
 

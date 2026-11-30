@@ -11,7 +11,7 @@ const out=process.env.QA_OUTPUT||'/tmp/pecha-native-unknown-glyphs';fs.mkdirSync
  try{
   const p=await browser.newPage({viewport:{width:1440,height:1000}});p.setDefaultTimeout(15000);
   p.on('pageerror',e=>errors.push(e.message));
-  await p.goto(process.argv[2]||'http://127.0.0.1:61846/docs/');await p.locator('#pasteText').click();
+  await p.goto(process.argv[2]||'http://127.0.0.1:61846/docs/classic/');await p.locator('#pasteText').click();
   const upload=(name,bytes)=>p.locator('#openFile').setInputFiles({name,mimeType:'application/octet-stream',buffer:bytes});
   const base=E.defaultDoc();base.text='Keep';base.counts={title:0,fancy:0};base.types.body.baseline=.5;base.dzog.enabled=false;base.yigo.enabled=false;
   await upload('base.pecha',Buffer.from(JSON.stringify(base)));await p.waitForFunction(()=>document.querySelector('#text').value==='Keep');

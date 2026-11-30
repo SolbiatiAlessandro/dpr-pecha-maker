@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Inline fonts and scripts into docs/index.html (served by GitHub Pages).
+"""Inline classic fonts and scripts into classic/index.html.
 
-docs/vendor holds pdf.js, loaded only when someone drops a PDF, so the first page stays light.
+Production publication uses build-production.py; this builder must not replace
+the modern docs/index.html entry point. Classic vendor assets stay alongside it.
 """
 import base64
 from pathlib import Path
@@ -27,7 +28,7 @@ def main():
     scripts = "\n".join((ROOT / s).read_text(encoding="utf-8").replace("</script", "<\\/script") for s in SCRIPTS)
     page = html.replace("/*FONTS*/", fonts).replace("/*SCRIPTS*/", scripts)
     page = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' + page.replace("<title>", "<title>", 1)
-    out = ROOT / "docs/index.html"
+    out = ROOT / "classic/index.html"
     out.parent.mkdir(exist_ok=True)
     out.write_text(page, encoding="utf-8")
     print(out, round(out.stat().st_size / 1024), "KB")
