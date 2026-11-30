@@ -131,10 +131,12 @@ export function sanitizeHTML(html) {
       "textAlign",
     ])
       if (style[key] && !/url|var\(/i.test(style[key])) keep[key] = style[key];
+    const hardShad = node.tagName === "SPAN" && node.getAttribute("data-hard-shad") === "true" && node.textContent === "།";
     const hard = node.getAttribute("data-hard-break");
     for (const a of [...node.attributes]) node.removeAttribute(a.name);
     Object.assign(node.style, keep);
     if (hard === "true") node.dataset.hardBreak = "true";
+    if (hardShad) node.dataset.hardShad = "true";
   }
   const blocks = [];
   let pending = document.createElement("p");

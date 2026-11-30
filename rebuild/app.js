@@ -221,7 +221,7 @@ function history(direction) {
 function style(command) {
   if (!documentOpen) return;
   checkpoint();
-  editor.restore();
+  editor.restore(editor.selection() || editor.savedSelection);
   if (editor.toggleAcrossPages(command)) return;
   document.execCommand(command);
   doc.html = editor.collect();
@@ -369,6 +369,19 @@ async function execute(command) {
       editor.restore();
       if (!editor.replaceAcrossPages({ text: "\t" })) document.execCommand("insertText", false, "\t");
     },
+    hardShad: () => {
+      editor.restore(editor.selection() || editor.savedSelection);
+      // This Unicode rebuild currently recognizes its bundled Tibetan font.
+      // Native legacy keyboard/font maps remain a separate compatibility task.
+      const s = getSelection(), node = s.anchorNode;
+      const element = node?.nodeType === Node.TEXT_NODE ? node.parentElement : node;
+      if (!element?.closest('.page-editor') || primaryFont(getComputedStyle(element).fontFamily).toLowerCase() !== 'jomolhari') {
+        status('Choose Jomolhari at the insertion point to insert a Hard Shad.');
+        return;
+      }
+      checkpoint();
+      editor.replaceAcrossPages({ text: '།', hardShad: true, force: true });
+    },
     hardBreak: () => {
       checkpoint();
       editor.restore();
@@ -479,7 +492,7 @@ const menus = {
   Insert: [
     item("Tab", "tab"),
     item("Hard Page Break", "hardBreak", "Ctrl+Enter"),
-    unavailable("Hard Shad"),
+    item("Hard Shad", "hardShad", "Ctrl+\\"),
     item("In-line Image...", "inlineImage"),
     unavailable("Character Select..."),
   ],
@@ -879,6 +892,9 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     history(e.shiftKey ? "redo" : "undo");
     return;
+  }
+  if (cmd && e.key === "\\" && !e.altKey && !e.shiftKey) {
+    e.preventDefault(); execute("hardShad"); return;
   }
   if (cmd && e.key === "Enter") {
     e.preventDefault();

@@ -6,6 +6,7 @@ import { normalizePageImages } from "./page-images.js";
 import { annotationBox, renderAnnotations } from "./annotations.js";
 import { pageType, sanitizeHTML } from "./document.js";
 import { pageImageGeometry, pageImageTextInsets } from "./page-images.js";
+const inlineAtom = "[data-inline-image], [data-hard-shad]";
 const PX = 96;
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const textBoundaries = (text) => [...graphemes.segment(text)].map((s) => s.index).concat(text.length);
@@ -31,7 +32,7 @@ function point(root, offset, breaks) {
         if (offset === 0 && breaks === 0) return [node.parentNode, index + 1];
       } else {
         if (offset < node.length || (offset === node.length && breaks <= 0)) {
-          const atom = node.parentElement.closest('[data-inline-image]');
+          const atom = node.parentElement.closest(inlineAtom);
           return atom ? [atom.parentNode, [...atom.parentNode.childNodes].indexOf(atom) + (offset ? 1 : 0)] : [node, offset];
         }
         offset -= node.length;
@@ -42,7 +43,7 @@ function point(root, offset, breaks) {
   const nodes = textNodes(root);
   for (const node of nodes) {
     if (offset <= node.length) {
-      const atom = node.parentElement.closest('[data-inline-image]');
+      const atom = node.parentElement.closest(inlineAtom);
       if (atom) return [atom.parentNode, [...atom.parentNode.childNodes].indexOf(atom) + (offset ? 1 : 0)];
       return [node, offset];
     }
@@ -155,12 +156,12 @@ export class VisualEditor {
       this.finishComposition(true);
       const original = { html: this.doc.html, selection: this.selection() || this.savedSelection };
       // Composition needs editable text in one host, including when a
-      // selection contains a non-editable image atom. Stage a placeholder
+      // selection contains a non-editable inline atom. Stage a placeholder
       // while retaining the committed model for cancellation, recovery/undo.
       const selection = getSelection(), range = selection.rangeCount ? selection.getRangeAt(0) : null;
-      const selectedImage = range && !selection.isCollapsed &&
-        [...root.querySelectorAll('[data-inline-image]')].some(image => range.intersectsNode(image));
-      if ((this.spansPages() || selectedImage) && this.replaceAcrossPages({ text: "\u200b", notify: false, force: true })) {
+      const selectedAtom = range && !selection.isCollapsed &&
+        [...root.querySelectorAll(inlineAtom)].some(image => range.intersectsNode(image));
+      if ((this.spansPages() || selectedAtom) && this.replaceAcrossPages({ text: "\u200b", notify: false, force: true })) {
         const end = this.selection().focus;
         this.restore({ anchor: { ...end, offset: end.offset - 1 }, focus: end });
         this.doc.html = original.html;
@@ -234,9 +235,10 @@ export class VisualEditor {
       }
       const html = e.clipboardData.getData("text/html"),
         plain = e.clipboardData.getData("text/plain");
-      if (this.spansPages()) {
+      const safeHTML = html ? this.textOnlyPaste(html) : '';
+      if (this.spansPages() || safeHTML.includes('data-hard-shad="true"')) {
         this.beforeChange?.();
-        this.replaceAcrossPages(html ? { html: this.textOnlyPaste(html) } : { text: plain });
+        this.replaceAcrossPages(html ? { html: safeHTML, force: true } : { text: plain });
         return;
       }
       document.execCommand(
@@ -258,7 +260,8 @@ export class VisualEditor {
       if (!e.clipboardData) return;
       const range=getSelection().rangeCount ? getSelection().getRangeAt(0) : null;
       const hasImage=range && [...root.querySelectorAll('[data-inline-image]')].some(n=>range.intersectsNode(n));
-      if (!this.spansPages() && !hasImage) return;
+      const hasHardShad = range && [...root.querySelectorAll('[data-hard-shad]')].some(n => range.intersectsNode(n));
+      if (!this.spansPages() && !hasImage && !hasHardShad) return;
       const { host, selection: s } = this.logicalSelection();
       if (!s?.anchor || !s.focus) return;
       const selected = [...host.children].slice(s.anchor.block, s.focus.block + 1)
@@ -323,12 +326,30 @@ export class VisualEditor {
     const selection=this.selection();if(!selection?.anchor)return false;
     if(selection.start!==selection.end) {
       const r=getSelection().getRangeAt(0);
-      if(![...this.root.querySelectorAll('[data-inline-image]')].some(e=>r.intersectsNode(e)))return false;
+      if(![...this.root.querySelectorAll(inlineAtom)].some(e=>r.intersectsNode(e)))return false;
     } else {
       const {host}=this.logicalSelection(),mark=selection.anchor;
+      // BR has no text offset: a break adjacent to the caret must be deleted
+      // before an atom beyond it, even though both share the same text offset.
+      const paragraph = host.children[mark.block], edge = document.createRange();
+      edge.selectNodeContents(paragraph);
+      const caret = point(paragraph, mark.offset, mark.breaks);
+      const backward = event.inputType === 'deleteContentBackward';
+      if (backward) edge.setEnd(...caret); else edge.setStart(...caret);
+      const fragment = edge.cloneContents(), walk = document.createTreeWalker(fragment,
+        NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+        {acceptNode: n => n.nodeName === 'BR' || (n.nodeType === Node.TEXT_NODE && n.length)
+          ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP});
+      let adjacent = null;
+      while (walk.nextNode()) { adjacent = walk.currentNode; if (!backward) break; }
       const at=mark.offset-(event.inputType==='deleteContentBackward'?1:0),p=host.children[mark.block];
-      if(at<0||at>=p.textContent.length||!fragmentAt(p,at,at+1).querySelector('[data-inline-image]'))return false;
-      this.restore({anchor:{...mark,offset:at},focus:{...mark,offset:at+1}});
+      if(at<0||at>=p.textContent.length||!fragmentAt(p,at,at+1).querySelector(inlineAtom))return false;
+      if (adjacent?.nodeName === 'BR') {
+        const breaks = mark.breaks - (backward ? 1 : 0);
+        this.restore({anchor:{...mark,breaks},focus:{...mark,breaks:breaks+1}});
+      } else {
+        this.restore({anchor:{...mark,offset:at},focus:{...mark,offset:at+1}});
+      }
     }
     event.preventDefault();return this.replaceAcrossPages({text:'',force:true});
   }
@@ -608,7 +629,7 @@ export class VisualEditor {
     this.render(this.doc, restored); this.paintSelection(); this.onChange();
     return true;
   }
-  replaceAcrossPages({ text = "", html, soft = false, notify = true, force = false }) {
+  replaceAcrossPages({ text = "", html, soft = false, notify = true, force = false, hardShad = false }) {
     if (!force && !this.spansPages()) return false;
     const { host, selection: s } = this.logicalSelection();
     if (!s?.anchor || !s.focus) return false;
@@ -625,6 +646,11 @@ export class VisualEditor {
         const p = first.cloneNode(false);
         delete p.dataset.hardBreak;
         let content = document.createTextNode(line);
+        if (hardShad) {
+          content = document.createElement("span");
+          content.dataset.hardShad = "true";
+          content.textContent = "།";
+        }
         // Plain text replacement inherits the insertion run's formatting.
         for (const format of formats) {
           const wrap = format.cloneNode(false); wrap.append(content); content = wrap;
@@ -954,6 +980,10 @@ export class VisualEditor {
     const source = document.createElement("div");
     source.innerHTML = sanitizeHTML(doc.html);
     hydrateInlineImages(source, doc);
+    for (const shad of source.querySelectorAll('[data-hard-shad]')) {
+      shad.contentEditable = 'false';
+      shad.title = 'Hard Shad';
+    }
     if (this.wrapToWindow) {
       const { paper, editor } = this.page(0);
       paper.classList.add('wrap-sheet');
@@ -1079,6 +1109,8 @@ export class VisualEditor {
           b = Math.min(length, s.end - at);
         at += length;
         if (b <= a) continue;
+        const shad = node.parentElement.closest('[data-hard-shad]');
+        if (shad) { Object.assign(shad.style, properties); continue; }
         const r = document.createRange();
         r.setStart(node, a);
         r.setEnd(node, b);
@@ -1114,6 +1146,16 @@ export class VisualEditor {
     });
   }
   toggleAcrossPages(command) {
+    const s = getSelection(), r = s.rangeCount ? s.getRangeAt(0) : null;
+    if (r && !s.isCollapsed && [...this.root.querySelectorAll('[data-hard-shad]')].some(n => r.intersectsNode(n))) {
+      // Browser formatting skips non-editable atoms. Apply the same target
+      // to the logical selection, retaining the marker as one character.
+      const on = !this.commandActive(command);
+      this.format(command === 'bold' ? {fontWeight: on ? 'bold' : 'normal'} :
+        command === 'italic' ? {fontStyle: on ? 'italic' : 'normal'} :
+        {textDecoration: on ? 'underline' : 'none'});
+      return true;
+    }
     if (!this.spansPages()) return false;
     const selection = this.selection(), target = !this.commandActive(command);
     const range = getSelection().getRangeAt(0), parts = [];

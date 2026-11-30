@@ -198,3 +198,12 @@ codes or claim complete structural-range parity for every editing command.
 Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/break-bookmarks.browser.mjs`
 for line-break selection and PDF regressions. `BASELINE=1` compares the current
 Git HEAD editor with uncommitted changes using browser module routing.
+
+Insert → Hard Shad (Ctrl+Backslash) inserts a persistent shad marker at a
+Jomolhari insertion point. It behaves as one character through editing, undo,
+rich copy/paste, save/reopen, pagination and printing. Plain-text clipboard data
+contains the visible shad. This is a Unicode adaptation using the bundled font;
+native legacy keyboard/font recognition and native file interchange remain open.
+Automatic Rinchen Pung conversion is still unavailable, so its exclusion behavior
+cannot yet be verified. Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node
+rebuild/test/hard-shad.browser.mjs` for the browser regression checks.
