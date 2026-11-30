@@ -1,3 +1,4 @@
+import {importRTF} from './rtf-import.js';
 import {exportRTF} from './rtf-export.js';
 import {contentFormat, contentFile, applyContentFile, contentChanged} from './content-file.js';
 import {annotationFormat, annotationFile, applyAnnotationFile} from './annotation-file.js';
@@ -34,7 +35,7 @@ let doc = new URLSearchParams(location.search).has("demo")
   undo = [],
   redo = [],
   menu = null;
-const commandsWithoutDocument = new Set(["new", "open", "example", "about", "autoSave", "recover", "toolbar"]);
+const commandsWithoutDocument = new Set(["new", "open", "importRTF", "example", "about", "autoSave", "recover", "toolbar"]);
 const commandAvailable = command => (documentOpen || commandsWithoutDocument.has(command)) &&
   !(editor.wrapToWindow && ['print', 'marginsVisible'].includes(command));
 const checkpoint = (selection = editor.selection() || editor.savedSelection) => {
@@ -366,6 +367,7 @@ async function execute(command) {
       status("Document closed. New starts with the rebuild's default settings.");
     },
     open: () => $("#open-file").click(),
+    importRTF: () => $("#rtf-file").click(),
     save,
     autoSave: () => {
       $("#auto-save-enabled").checked = recovery.preferences.enabled;
@@ -567,7 +569,7 @@ const menus = {
     { ...item("Revert to Saved File", "revert"), enabled: () => !!savedCopy },
     null,
     item("Export to RTF...", "exportRTF"),
-    unavailable("Import RTF file..."),
+    item("Import RTF file...", "importRTF"),
     unavailable("Import .DCT (TibetDoc) File..."),
     null,
     item("Print...", "print", "Ctrl+P"),
@@ -870,15 +872,22 @@ $("#pages").addEventListener("beforeinput", e => {
   if (editor.composition || e.isComposing) return;
   checkpoint();
 }, true);
-$("#open-file").onchange = async (e) => {
+$("#open-file").onchange = $("#rtf-file").onchange = async (e) => {
   const f = e.target.files[0], original = doc, wasOpen = documentOpen;
   if (!f) return;
   try {
-    const text = await f.text();
+    const isRTF = /\.rtf$/i.test(f.name);
+    if (isRTF && f.size > 24000000) throw Error("Choose an RTF file smaller than 24 MB.");
+    const text = isRTF ? new Uint8Array(await f.arrayBuffer()) : await f.text();
     if (/\.pxa$/i.test(f.name)) throw Error("Native .pxa files are not connected yet. Choose a .pecha-annotations file.");
     if (/\.pxc$/i.test(f.name)) throw Error("Native .pxc files are not connected yet. Choose a .pecha-content file.");
-    let next, contentOnly = false;
-    if (f.name.endsWith(".txt")) {
+    let next, contentOnly = false, importWarnings = [];
+    if (isRTF) {
+      if (doc !== original || documentOpen !== wasOpen) throw Error("The document changed; choose the RTF file again.");
+      editor.finishComposition(true);
+      const result = importRTF(text, documentOpen ? doc : newDocument(), f.name);
+      next = result.doc; importWarnings = result.warnings; contentOnly = true;
+    } else if (f.name.endsWith(".txt")) {
       next = newDocument();
       next.name = f.name;
       next.html = text
@@ -922,7 +931,7 @@ $("#open-file").onchange = async (e) => {
     editor.render(doc);
     dirty = contentOnly;
     updateStatus();
-    status(contentOnly ? "Opened content with the current layout. Save a full document to keep both." : "Opened " + f.name);
+    status(isRTF ? "Imported body from " + f.name + " with the current layout. Save a full document to keep both. " + importWarnings.join(" ") : contentOnly ? "Opened content with the current layout. Save a full document to keep both." : "Opened " + f.name);
   } catch (err) {
     status(err.message);
   }

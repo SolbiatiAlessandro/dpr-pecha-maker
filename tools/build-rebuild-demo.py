@@ -13,6 +13,8 @@ for path in (root / "rebuild").iterdir():
     if path.suffix in (".js", ".css", ".html"):
         shutil.copy2(path, dest / "rebuild" / path.name)
 shutil.copytree(root / "fonts", dest / "fonts", dirs_exist_ok=True)
-shutil.copy2(root / "src/folio.js", dest / "src/folio.js")
+for name in ("folio.js", "images.js", "rtf.js", "legacy-table.js", "legacy-table.LICENSE"):
+    shutil.copy2(root / "src" / name, dest / "src" / name)
+shutil.copy2(root / "NOTICE.md", dest / "NOTICE.md")
 (dest / "index.html").write_text('<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=rebuild/?demo"><title>PechaMaker Rebuild Demo</title></head><body><a href="rebuild/?demo">Open PechaMaker rebuild demo</a></body></html>')
 print(dest)

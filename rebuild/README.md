@@ -380,8 +380,22 @@ Inline PNG bytes and scaled dimensions are preserved with a half-point baseline
 shift; side spacing is currently omitted with a status message. Sub/superscripts
 use standard RTF positioning, translucent colors flatten against white, and
 unsupported color syntaxes fall back to black with a message. Fonts are named,
-not embedded; reader substitution and layout can differ. RTF import into this
-rebuild, native Windows comparison and exact image/font metrics remain open.
+not embedded; reader substitution and layout can differ. Native Windows comparison and exact image/font metrics remain open.
 Run `node rebuild/test/rtf-export.browser.mjs`; its independent macOS text-reader
 checks use `/usr/bin/textutil`. Control syntax follows Microsoft's
 [RTF specification](https://www.biblioscape.com/rtf15_spec.htm).
+
+File → Import RTF file and Open now import RTF body text into the current
+layout. Unicode and supported legacy encodings map to editable formatted runs;
+paragraphs, soft breaks, explicit page breaks and inline PNG dimensions are
+retained. Current annotations, numbering, yi-go and layout remain in place.
+The imported combination is unsaved until saved as a full web document.
+Replacement supports Save/Discard/Cancel, recovery and an imported Revert baseline.
+
+Cropped pictures reject the import before replacement. Non-PNG pictures and
+embedded objects are skipped with warnings; tables become tabs and lines.
+Raised/lowered text, paragraph spacing/indents, custom tab stops and highlighting
+are not reproduced; applicable controls report a warning. Fonts may substitute,
+legacy mappings remain provisional, and original font-selection dialogs and
+Windows runtime/visual equivalence remain open. These are body imports, not
+complete RTF page-layout conversions. Tests: `node rebuild/test/rtf-import.browser.mjs`.

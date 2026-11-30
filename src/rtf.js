@@ -77,7 +77,7 @@ const Rtf = (() => {
     }).replace(/\r\n?|\n|\u2028|\t/g,' ');
     return copySelection({...doc,font:slot.font||doc.font,textSize:18,assets:[],images:[]},text,0,text.length,Engine,TextFormat);
   }
-  function read(input, Engine, table = {}, current = null) {
+  function read(input, Engine, table = {}, current = null, onEvent = null) {
     const source = typeof input === 'string' ? input : Array.from(input, b => String.fromCharCode(b)).join('');
     if (!/^\s*\{\\rtf1\b/.test(source) || source.length > 24000000) throw new Error('Not a supported RTF file (maximum 24 MB).');
     const fallbackLength = n => Math.max(0,Math.min(source.length,n ?? 1));
@@ -263,8 +263,17 @@ const Rtf = (() => {
       const style = `{/role font:${fontToken(state.font)} ${size} ${state.bold?'b':'/b'} ${state.italic?'i':'/i'} ${state.underline?'u':'/u'} ${state.strike?'s':'/s'} ${colors[state.color] || 'color'} ${state.align}}`;
       if (style !== lastStyle) { output += style; lastStyle = style; }
     }
-    function emit(text, state) {
+    // Optional structured output keeps paragraph boundaries and actual font names
+    // available to visual editors without changing the legacy markup result.
+    function event(kind, state, extra = {}) {
+      if (!onEvent) return;
+      onEvent({kind, style:{font:Object.hasOwn(table,fonts[state.font]) ? 'Jomolhari' : fonts[state.font] || 'Times New Roman',
+        size:state.size * (Object.hasOwn(table,fonts[state.font]) ? .75 : 1), bold:state.bold, italic:state.italic,
+        underline:state.underline, strike:state.strike, color:colors[state.color] || '#000000', align:state.align, rise:state.rise || 0}, ...extra});
+    }
+    function emit(text, state, kind = 'text') {
       if (!text || omitHidden(state)) return;
+      event(kind,state,{text});
       emitStyle(state);
       output += text.replace(/[{}]/g, c => c === '{' ? '{lc}' : '{rc}');
     }
@@ -313,7 +322,7 @@ const Rtf = (() => {
         : 'Invalid or excessive RTF picture cropping was ignored. Check the full image.');
       const p = PechaImages.placement({id:uniqueId('rtf-image-',doc.images),asset:asset.id,dpi,
         dpiY:dpiY === dpi ? null : dpiY,scale,...(crop?{crop}:{})});
-      doc.images.push(p); emitStyle(state); output += `{image:${p.id}}`;
+      doc.images.push(p); event('image',state,{id:p.id}); emitStyle(state); output += `{image:${p.id}}`;
     }
     const skip = new Set(['fonttbl','colortbl','stylesheet','info','header','headerl','headerr','footer','footerl','footerr','footnote','annotation','object','objdata','fldinst','listtable','listoverridetable','generator','themedata','colorschememapping','datastore','xmlnstbl','shp','nonshppict']);
     function walk(list, inherited) {
@@ -365,19 +374,21 @@ const Rtf = (() => {
         else if (name === 'strike') state.strike = n !== 0;
         else if (name === 'v') state.hidden = n !== 0;
         else if (name === 'cf') state.color = n || 0;
-        else if (['ql','qr','qc','qj'].includes(name)) {state.align = name[1];if(!state.hidden)output += '{'+state.align+'}';}
-        else if (name === 'plain') Object.assign(state, {font:defaultFont,size:12,bold:false,italic:false,underline:false,strike:false,hidden:false,color:0});
-        else if (name === 'pard') {state.align = 'l';if(!state.hidden)output += '{l}';}
+        else if (['ql','qr','qc','qj'].includes(name)) {state.align = name[1];if(!state.hidden){output += '{'+state.align+'}';event('alignment',state);}}
+        else if (name === 'plain') Object.assign(state, {font:defaultFont,size:12,bold:false,italic:false,underline:false,strike:false,hidden:false,color:0,rise:0});
+        else if (name === 'pard') {state.align = 'l';if(!state.hidden){output += '{l}';event('alignment',state);}}
         else if (name === 'ansicpg') state.codepage = n;
         else if (name === 'mac') state.codepage = 10000;
-        else if (name === 'par' || name === 'line') emit('\n',state);
+        else if (name === 'up' || name === 'dn') state.rise = (name === 'up' ? 1 : -1) * (n ?? 6) / 2;
+        else if (name === 'par' || name === 'line') emit('\n',state,name === 'par' ? 'paragraph' : 'line');
         else if (name === 'tab') emit('\t',state);
-        else if (name === 'page') {if(!omitHidden(state))output += '{page}';}
+        else if (name === 'page') {if(!omitHidden(state)){output += '{page}';event('page',state);}}
         else if (name === 'emdash') emit('—',state);
         else if (name === 'endash') emit('–',state);
         else if (name === 'bullet') emit('•',state);
         else if (name === 'lquote' || name === 'rquote') emit(name === 'lquote' ? '‘' : '’',state);
         else if (name === 'ldblquote' || name === 'rdblquote') emit(name === 'ldblquote' ? '“' : '”',state);
+        else if (onEvent && ['super','sub','nosupersub','li','ri','fi','sb','sa','sl','tx','tqr','tqc','tqdec','highlight'].includes(name)) warnings.add('Some RTF text positioning, spacing, tab stops or highlighting is not supported by this import. Check against the source.');
         else if (name === 'cell' || name === 'row') { emit(name === 'cell' ? '\t' : '\n',state); warnings.add('Table layout was converted to tabs and lines.'); }
       }
       bytes.flush();
