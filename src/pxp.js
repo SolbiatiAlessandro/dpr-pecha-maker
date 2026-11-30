@@ -119,7 +119,8 @@ const Pxp = (() => {
         if (t[c] !== undefined) return t[c];
         if (c === 32) return ' ';
         unknown[name + ':' + c] = (unknown[name + ':' + c] || 0) + 1;
-        return '';
+        warnings.add('Some native legacy-font glyphs could not be converted and appear as �. Check them against the original.');
+        return '�';
       }
       const charset = fontCharsets[fontId] ?? 0, page = charsetPages[charset];
       let text = null;

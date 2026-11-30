@@ -26,7 +26,7 @@ for(const name of ['TibetanClassic','TibetanChogyalSkt1']){
 }
 const unknown=R.read('{\\rtf1{\\fonttbl{\\f0 TibetanClassicSkt4;}}'+"\\'8b}",E,T);assert.equal(visible(unknown.doc.text),'�');assert(unknown.warnings.some(w=>w.includes('could not be mapped')));assert(!Object.hasOwn(T['TibetanClassicSkt4'],139));
 const filtered=P.decodeStream(Uint8Array.of(33,139,128),{0:'TibetanClassicSkt4'},T);
-assert.equal(filtered.ev.filter(e=>e.t==='text').map(e=>e.s).join(''),'༊');assert.equal(Object.keys(filtered.unknown).length,1);
+assert.equal(filtered.ev.filter(e=>e.t==='text').map(e=>e.s).join(''),'༊�');assert.equal(Object.keys(filtered.unknown).length,1);assert(filtered.warnings.some(w=>w.includes('legacy-font')));
 const empty=R.read('{\\rtf1{\\fonttbl{\\f0 TibetanClassicSkt4;}}'+"\\'80}",E,T);assert.equal(visible(empty.doc.text),'');assert(!empty.warnings.some(w=>w.includes('could not be mapped')));
 const base=E.defaultDoc();base.text='KEEP';const snapshot=JSON.stringify(base);
 for(const ext of ['pxp','pxc','pxa']){
@@ -40,4 +40,4 @@ assert.equal(visible(D.normalize(D.artifact(imported.doc,'document'),E).text),ex
 const importedSnapshot=JSON.stringify(imported.doc);
 assert.throws(()=>P.writeContent(imported.doc,E,T),/cannot encode U\+FC0/);
 assert.equal(JSON.stringify(imported.doc),importedSnapshot);
-console.log('PASS: distinct Classic/Chogyal maps and aliases, exact glyph cases, filtered unknown/empty slots, native body/mark scopes, RTF typography and raw-byte precedence, PDF/charts, paste/Save/RTF and source isolation');
+console.log('PASS: distinct Classic/Chogyal maps and aliases, exact glyph cases, visible unknown and filtered empty slots, native body/mark scopes, RTF typography and raw-byte precedence, PDF/charts, paste/Save/RTF and source isolation');
