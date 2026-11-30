@@ -1,5 +1,7 @@
 import { paperMargins } from "./paper.js";
 import { clone, validate } from "./document.js";
+import {annotationHTML} from './annotations.js';
+import {normalizeFolioPhrase} from './folio-phrase.js';
 const esc = (s) =>
   String(s).replace(
     /[&<>"']/g,
@@ -130,7 +132,7 @@ export class Dialogs {
           [90, "90°"],
         ])}</div><div>${N("Inset (inches)", "number.inset", 0, 1)}${N("Font Size", "number.size", 4, 72, 1)}</div></div></fieldset>`;
       } else
-        html += `<fieldset><legend>Tibetan Folio Numbers (appearing on the left side of odd pages)</legend>${N("Beginning Number", "folio.start", 0, 999, 1)}<p class="note">0 to disable</p>${C("Show Folio Numbers on Title Pages", "folio.title")}${C("Add jyon (བྱོན།) to the final folio", "folio.jyon")}${N("Font Size", "folio.size", 4, 72, 1)}${N("Inset (inches)", "folio.inset", 0, 1)}<p class="note">This web rebuild uses the bundled Unicode Jomolhari font. Original legacy font selection is pending.</p></fieldset>`;
+        html += `<fieldset><legend>Tibetan Folio Numbers (appearing on the left side of odd pages)</legend>${N("Beginning Number", "folio.start", 0, 999, 1)}<p class="note">0 to disable</p>${C("Show Folio Numbers on Title Pages", "folio.title")}${C("Add jyon (བྱོན།) to the final folio", "folio.jyon")}${C("Use a fixed phrase (Rhino / Seru)", "folio.rhinoEnabled")}<div id="folio-phrase-entry" class="annotation-entry" contenteditable="true" role="textbox" aria-label="Fixed folio phrase" aria-multiline="false" spellcheck="false"></div><p class="note">Paste formatted text; Delete and Backspace edit it. The phrase replaces numbering on every folio front, including title pages. Font size below applies to the whole phrase.</p>${N("Font Size", "folio.size", 4, 72, 1)}${N("Inset (inches)", "folio.inset", 0, 1)}<p class="note">Automatic numbers use Jomolhari. Fixed phrases keep pasted fonts and formatting.</p></fieldset>`;
       html += "</div>";
     } else if (this.kind === "dzog") {
       title = "Dzog Thik (end mark) Controls";
@@ -152,6 +154,7 @@ export class Dialogs {
     }
     document.querySelector("#dialog-title").textContent = title;
     this.content.innerHTML = html;
+    if (this.kind === 'layout' && this.tab === 'folio') this.setupFolioPhrase();
     if (this.kind === "dzog") this.syncDzogControls();
     if (this.kind === 'placement') this.content.querySelector('[name="placement.count"]').disabled = !d.placement.center;
     this.content.querySelectorAll("[data-tab]").forEach(
@@ -187,6 +190,30 @@ export class Dialogs {
     const d=this.draft.dzog;
     for(const n of this.content.querySelectorAll('input,select'))
       n.disabled=n.name!=='dzog.enabled' && (!d.enabled || n.name==='dzog.rise' && d.mode!=='inches' || n.name==='dzog.percent' && d.mode!=='percent');
+  }
+  setupFolioPhrase() {
+    const entry = this.content.querySelector('#folio-phrase-entry');
+    entry.innerHTML = this.draft.folio.rhinoHtml;
+    entry.style.fontFamily = this.draft.font;
+    entry.style.fontSize = this.draft.folio.size + 'pt';
+    entry.addEventListener('beforeinput', e => {
+      if (!e.inputType.startsWith('delete') && !['historyUndo','historyRedo'].includes(e.inputType)) e.preventDefault();
+    });
+    entry.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+    entry.addEventListener('drop', e => e.preventDefault());
+    entry.addEventListener('paste', e => {
+      e.preventDefault();
+      const text = document.createElement('span');
+      text.style.fontFamily = this.draft.font;
+      const html = e.clipboardData.getData('text/html');
+      if (html) text.innerHTML = annotationHTML(html);
+      else text.textContent = e.clipboardData.getData('text/plain');
+      document.execCommand('insertHTML', false, normalizeFolioPhrase({rhinoHtml:text.outerHTML}).rhinoHtml);
+    });
+    entry.addEventListener('input', () => { this.draft.folio.rhinoHtml = normalizeFolioPhrase({rhinoHtml:entry.innerHTML}).rhinoHtml; });
+    this.content.querySelector('[name="folio.size"]').addEventListener('input', e => {
+      if (e.target.validity.valid) entry.style.fontSize = e.target.value + 'pt';
+    });
   }
   apply() {
     try {

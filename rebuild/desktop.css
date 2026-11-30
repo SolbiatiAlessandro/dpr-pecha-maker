@@ -470,6 +470,13 @@ label {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
 }
+.folio-phrase {
+  writing-mode: horizontal-tb;
+  white-space: pre;
+  transform: rotate(-90deg);
+  transform-origin: 0 0;
+}
+.folio-phrase > span { display:block; transform:translate(-50%, 0); }
 .page-number.rotated {
   writing-mode: vertical-rl;
   transform: rotate(180deg);

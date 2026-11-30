@@ -3,6 +3,7 @@ import { newYiGo, normalizeYiGo } from "./yi-go.js";
 import { paperMargins, normalizePaperMargins } from "./paper.js";
 import { newAnnotations, normalizeAnnotations } from "./annotations.js";
 import { normalizePageImages } from "./page-images.js";
+import { newFolioPhrase, normalizeFolioPhrase } from './folio-phrase.js';
 export const clone = (value) => JSON.parse(JSON.stringify(value));
 export function primaryFont(family) {
   const match = String(family).trim().match(/^(?:"([^"]+)"|'([^']+)'|([^,]+))/);
@@ -75,7 +76,7 @@ export function newDocument() {
       inset: 0.05,
       size: 10,
     },
-    folio: { start: 1, title: false, size: 14, inset: 0.1, jyon: false },
+    folio: { start: 1, title: false, size: 14, inset: 0.1, jyon: false, ...newFolioPhrase() },
     placement: { count: 1, center: false },
   };
 }
@@ -177,6 +178,7 @@ export function loadDocument(input) {
     }
   }
   merge(d, input);
+  Object.assign(d.folio, normalizeFolioPhrase(input.folio));
   d.paper.margins = normalizePaperMargins(input.paper?.margins);
   d.fontCatalog = normalizeFontCatalog(input.fontCatalog);
   d.html = sanitizeHTML(d.html);
@@ -189,6 +191,7 @@ export function loadDocument(input) {
   return d;
 }
 export function validate(d) {
+  normalizeFolioPhrase(d.folio);
   normalizeDzogThik(d.dzog);
   const bounded = (value, min, max, label) => {
     if (!Number.isFinite(value) || value < min || value > max)

@@ -1,5 +1,6 @@
 import {clone, newDocument, validate} from './document.js';
 import {normalizeAnnotations, annotationHTML, annotationSets, annotationPositions} from './annotations.js';
+import {normalizeFolioPhrase} from './folio-phrase.js';
 
 export const annotationFormat = 'pechamaker-web-annotations';
 // PXA's documented scope includes notes, their spacing and numbering controls,
@@ -23,7 +24,9 @@ export function annotationFile(doc) {
   const annotations = normalizeAnnotations(doc.annotations);
   for (const slots of Object.values(annotations.sets)) for (const slot of Object.values(slots))
     for (const key of ['html','lowerHtml']) slot[key] = explicitFonts(slot[key], doc.font);
-  return {format:annotationFormat, version:1, annotations, number:clone(doc.number), folio:clone(doc.folio)};
+  const folio = {...clone(doc.folio), ...normalizeFolioPhrase(doc.folio)};
+  folio.rhinoHtml = explicitFonts(folio.rhinoHtml, doc.font);
+  return {format:annotationFormat, version:1, annotations, number:clone(doc.number), folio};
 }
 function keys(value, expected, label) {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
@@ -49,13 +52,15 @@ export function applyAnnotationFile(current, input) {
       scalarFields(input.annotations.sets[set][position], defaults.annotations.sets[set][position], set+'.'+position);
   }
   scalarFields(input.number, defaults.number, 'page numbers');
-  scalarFields(input.folio, defaults.folio, 'folio numbers');
+  // Older v1 web files predate fixed phrases; absent fields mean disabled/empty.
+  const folio = {...input.folio, ...normalizeFolioPhrase(input.folio)};
+  scalarFields(folio, defaults.folio, 'folio numbers');
   if (![0,90].includes(input.number.angle) || !['bottom','center'].includes(input.number.position))
     throw Error('Annotation file page-number position is invalid.');
   const next = clone(current);
   next.annotations = normalizeAnnotations(input.annotations);
   next.number = Object.fromEntries(Object.keys(defaults.number).map(key => [key, input.number[key]]));
-  next.folio = Object.fromEntries(Object.keys(defaults.folio).map(key => [key, input.folio[key]]));
+  next.folio = Object.fromEntries(Object.keys(defaults.folio).map(key => [key, folio[key]]));
   validate(next); // Outside annotation space must also fit the retained paper.
   return next;
 }

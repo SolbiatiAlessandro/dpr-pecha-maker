@@ -2,10 +2,11 @@ import {clone, newDocument, loadDocument, normalizeFontCatalog} from './document
 import {annotationFormat, applyAnnotationFile} from './annotation-file.js';
 import {savedYiGo, newYiGo} from './yi-go.js';
 import {newDzogThik} from './dzog-thik.js';
+import {normalizeFolioPhrase} from './folio-phrase.js';
 
 export const contentFormat = 'pechamaker-web-content';
 const bodyFields = ['name','html','font','size','fontCatalog','yiGo','dzog','imageAssets','pageImages','inlineImages'];
-const numberFields = ['start','title','firstTitle'], folioFields = ['start','title','jyon'];
+const numberFields = ['start','title','firstTitle'], folioFields = ['start','title','jyon','rhinoEnabled','rhinoHtml'];
 const pick = (object, fields) => Object.fromEntries(fields.map(key => [key, clone(object[key])]));
 export function contentFile(doc) {
   // Match full Save's inactive yi-go image policy and prune unreferenced assets.
@@ -42,13 +43,14 @@ export function applyContentFile(current, input) {
       c.fontCatalog.sizes.some(s => !Number.isFinite(s) || s < 4 || s > 144))
     throw Error('Content file font history is invalid.');
   scalars(c.number, pick(defaults.number,numberFields), 'page numbers');
-  scalars(c.folio, pick(defaults.folio,folioFields), 'folio numbers');
+  const folio = {...c.folio,...normalizeFolioPhrase(c.folio)};
+  scalars(folio, pick(defaults.folio,folioFields), 'folio numbers');
   scalars(c.yiGo, newYiGo(), 'yi-go'); scalars(c.dzog, newDzogThik(), 'dzog thik');
   if (c.yiGo.image !== null)
     scalars(c.yiGo.image, {asset:'',scale:100,above:0,space:0,addTibetan:false,ignoreDpi:false}, 'yi-go image');
   const next = applyAnnotationFile(current, {format:annotationFormat, version:1,
     annotations:{...current.annotations,sets:c.annotationSets},
-    number:{...current.number,...c.number},folio:{...current.folio,...c.folio}});
+    number:{...current.number,...c.number},folio:{...current.folio,...folio}});
   Object.assign(next,pick(c,bodyFields)); next.line.kerning=c.kerning;
   const normalized = loadDocument(next);
   const body = document.createElement('div'); body.innerHTML=normalized.html;

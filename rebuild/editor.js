@@ -6,6 +6,7 @@ import { hydrateInlineImages, inlineClipboardType, defaultInlineImage, inlineMar
 import { normalizePageImages } from "./page-images.js";
 import { annotationBox, renderAnnotations } from "./annotations.js";
 import { pageType, sanitizeHTML } from "./document.js";
+import { normalizeFolioPhrase } from './folio-phrase.js';
 import { pageImageGeometry, pageImageTextInsets } from "./page-images.js";
 const inlineAtom = "[data-inline-image], [data-hard-shad]";
 const PX = 96;
@@ -870,6 +871,19 @@ export class VisualEditor {
       ? Folio.words(num) + (this.doc.folio.jyon && last ? Folio.JYON : "")
       : String(num);
   }
+  paintFolioLabel(label, index, pageCount = 0) {
+    if (this.doc.folio.rhinoEnabled) {
+      label.classList.add('folio-phrase');
+      label.style.fontFamily = this.doc.font;
+      const text = document.createElement('span');
+      text.innerHTML = normalizeFolioPhrase(this.doc.folio).rhinoHtml;
+      label.replaceChildren(text);
+    } else {
+      label.classList.remove('folio-phrase');
+      label.style.removeProperty('font-family');
+      label.textContent = this.folioText(index, pageCount);
+    }
+  }
   page(index, forPrint = false, pageCount = 0) {
     const d = this.doc,
       type = pageType(d, index),
@@ -983,13 +997,12 @@ export class VisualEditor {
     }
     if (
       d.pecha &&
-      d.folio.start &&
       index % 2 === 0 &&
-      (type !== "title" || d.folio.title)
+      (d.folio.rhinoEnabled || d.folio.start && (type !== "title" || d.folio.title))
     ) {
       const f = document.createElement("span");
       f.className = "folio-number";
-      f.textContent = this.folioText(index, pageCount);
+      this.paintFolioLabel(f, index, pageCount);
       Object.assign(f.style, {
         left: box.left + d.folio.inset * PX + "px",
         top: margin + boxH / 2 + "px",
@@ -1176,7 +1189,7 @@ export class VisualEditor {
     // pages too: repagination can move the suffix away from an earlier folio.
     [...this.root.children].forEach((paper, index) => {
       const label = paper.querySelector('.folio-number');
-      if (label) label.textContent = this.folioText(index, this.root.children.length);
+      if (label) this.paintFolioLabel(label, index, this.root.children.length);
     });
     renderDzogThik(this.root, doc);
     this.rendering = false;

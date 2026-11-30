@@ -351,5 +351,19 @@ repagination moves the last folio. Print uses the complete document page count,
 so odd/even passes and multi-up sheets keep the suffix on its original folio.
 The existing setting survives full/content/annotation files and recovery; layout
 templates leave it unchanged. The guide and prior static research support this
-behavior; original Windows runtime, legacy fonts and the fixed Rhino/Seru phrase
-remain unverified or incomplete. Run `node rebuild/test/folio-jyon.browser.mjs`.
+behavior; original Windows runtime and legacy font selection remain unverified
+or incomplete. Run `node rebuild/test/folio-jyon.browser.mjs`.
+
+The Folio Numbers tab also supports a fixed Rhino/Seru phrase. Paste formatted
+text and edit it with Delete/Backspace; the folio point size applies uniformly,
+while pasted font families, color and emphasis remain. Enabled phrases appear
+on every front, including title pages and zero-numbered documents, replace
+ordinary numbers, and omit Jyon. An empty enabled phrase stays blank. Disabling
+retains the phrase for later use. Body text and normal document mode are unchanged.
+Full, content and annotation web files and recovery preserve the settings;
+layout templates retain the receiving phrase. Older v1 files without phrase
+fields default to disabled/empty. Annotation exports materialize inherited fonts
+so phrases can be reused with a different body font. The guide and existing
+static dispatcher/stream research support these rules; native file encoding,
+legacy font selection and original runtime/metrics remain open. Tests:
+`node rebuild/test/folio-phrase.browser.mjs`.
