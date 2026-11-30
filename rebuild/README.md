@@ -251,3 +251,19 @@ it, and the four conversion controls remain unavailable. Run
 `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/rinchen-display.browser.mjs`.
 Rebuild the derivative font with `python tools/build-rinchen-font.py` in an
 environment with `fonttools[woff]`; its OFL notice is in `fonts/PechaRinchenShad.README`.
+
+`rinchen-layout.js` provides an opt-in, bounded layout API. It applies logical
+candidate bookmarks to sanitized source before pagination, then reevaluates
+candidates using the projected font's actual metrics. The document model stays
+unchanged. Stable results restore logical selection and scroll. Hidden layouts,
+unloaded fonts and active composition defer without touching the DOM. Cycles,
+errors or the pass budget restore the ordinary unconverted layout; they must
+never be treated as successful conversion. The default budget is 12 passes,
+with an explicit maximum of 32. A narrow 20-word fixture needs 21 passes, so
+performance and incremental layout remain open before connecting editing/UI.
+
+Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/rinchen-layout.browser.mjs`
+for physical/continuous wrapping, page changes, source/selection preservation,
+convergence and fallback checks. This API is not invoked by the application;
+conversion settings, live editing/clipboard integration and native runtime
+verification remain incomplete.

@@ -56,7 +56,10 @@ export function measureRinchenLines(root) {
           if (image) offset++;else breaks++;
           continue;
         }
-        const style = styleOf(node.parentElement);
+        // A disposable display font changes only the shad glyph. Recognition
+        // follows its logical parent; measurement still uses the display face.
+        const projection = node.parentElement.closest('span[data-rinchen-display]');
+        const style = styleOf(projection ? projection.parentElement : node.parentElement);
         const recognized = style.fontFamily.split(',')[0].replace(/["']/g,'').trim().toLowerCase() === 'jomolhari';
         const hard = !!node.parentElement.closest('[data-hard-shad]');
         // Superscript/subscript and custom vertical shifts need a baseline

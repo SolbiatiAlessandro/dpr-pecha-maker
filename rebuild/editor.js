@@ -1,3 +1,4 @@
+import { applyRinchenPositions } from "./rinchen-display.js";
 import { renderDzogThik, copyDzogThik } from "./dzog-thik.js";
 import { prepareYiGo, positionYiGo, copyYiGo } from "./yi-go.js";
 import { paperMargins } from "./paper.js";
@@ -966,7 +967,7 @@ export class VisualEditor {
     renderAnnotations(paper, d, type, index);
     return { paper, editor };
   }
-  render(doc, selection = null) {
+  render(doc, selection = null, { rinchenPositions = [] } = {}) {
     if (this.composition && doc !== this.doc) {
       clearTimeout(this.compositionTimer);
       this.composition = null;
@@ -979,6 +980,7 @@ export class VisualEditor {
     this.root.replaceChildren();
     const source = document.createElement("div");
     source.innerHTML = sanitizeHTML(doc.html);
+    applyRinchenPositions(source, rinchenPositions);
     hydrateInlineImages(source, doc);
     for (const shad of source.querySelectorAll('[data-hard-shad]')) {
       shad.contentEditable = 'false';
