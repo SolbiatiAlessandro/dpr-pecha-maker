@@ -313,3 +313,16 @@ Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/layout-template.
 for export boundaries, application, selection/history, lifecycle, invalid files,
 file-read races, Wrap to Window and landscape PDF checks. This web file workflow
 is not proof of native template compatibility or Windows layout equivalence.
+
+File → Save Annotations Only exports `.pecha-annotations` files. Open applies
+all six front/back note sets, lower-left notes, outside spacing and numbering
+controls without replacing body text, fonts, images, paper or page-type settings.
+Note font families that previously inherited the body font are made explicit in
+the exported notes; mixed run fonts/styles remain intact. Fonts still need to be
+available in the receiving browser. Annotation spacing may move the text frame.
+
+Application validates the combined document, sanitizes note HTML and supports
+selection restoration, undo/redo and blank-document startup after Close. Export
+does not save dirty body edits or reset the full-save Revert baseline. Native
+`.pxa` compatibility remains unavailable. Run
+`BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/annotation-file.browser.mjs`.

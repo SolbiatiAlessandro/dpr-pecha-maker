@@ -1,3 +1,4 @@
+import {annotationFormat, annotationFile, applyAnnotationFile} from './annotation-file.js';
 import {layoutFormat, layoutTemplate, applyLayoutTemplate} from './layout-template.js';
 import { CharacterSelect } from './character-select.js';
 import { savedYiGo } from './yi-go.js';
@@ -173,6 +174,32 @@ function save() {
   recovery.clearOwned();
   updateStatus();
   status("Saved in the web rebuild format (.pecha-web).");
+}
+function saveAnnotations() {
+  try {
+    const artifact = annotationFile(doc);
+    applyAnnotationFile(doc, artifact);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(artifact, null, 2)], {type:"application/json"}));
+    a.download = doc.name.replace(/\.(pecha-web|txt)$/, "") + ".pecha-annotations";
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    status("Saved web annotations and numbering (.pecha-annotations). Document text is not included.");
+  } catch (error) { status(error.message); }
+}
+function applyAnnotations(input, name) {
+  editor.finishComposition(true);
+  const hadDocument = documentOpen;
+  const current = hadDocument ? {...doc, html:editor.collect()} : newDocument();
+  const next = applyAnnotationFile(current, input);
+  if (hadDocument && JSON.stringify(annotationFile(current)) === JSON.stringify(annotationFile(next))) {
+    editor.restore(); status("The document already uses these annotations."); return;
+  }
+  const selection = hadDocument ? editor.selection() || editor.savedSelection : null;
+  if (hadDocument) checkpoint(selection);
+  else { undo = []; redo = []; savedCopy = null; editor.typeover = false; editor.savedSelection = null; editor.wrapToWindow = false; }
+  doc = next; documentOpen = true; dirty = true;
+  editor.render(doc, selection); updateStatus();
+  status("Applied " + name + ". Body text, paper and page-type settings kept.");
 }
 function saveLayoutTemplate() {
   const artifact = layoutTemplate(doc);
@@ -467,6 +494,7 @@ async function execute(command) {
     },
     goto: () => goToPage.open(),
     saveTemplate: saveLayoutTemplate,
+    saveAnnotations,
     loadTemplate: () => $("#layout-template-file").click(),
     characters: () => characters.open(),
     example: () => {
@@ -506,7 +534,7 @@ const menus = {
     item("Save", "save", "Ctrl+S"),
     item("Save As...", "saveAs"),
     unavailable("Save Content Only..."),
-    unavailable("Save Annotations Only..."),
+    item("Save Annotations Only...", "saveAnnotations"),
     item("Save Template Only...", "saveTemplate"),
     item("Auto Save...", "autoSave"),
     item("Recover Auto Save...", "recover"),
@@ -821,6 +849,7 @@ $("#open-file").onchange = async (e) => {
   if (!f) return;
   try {
     const text = await f.text();
+    if (/\.pxa$/i.test(f.name)) throw Error("Native .pxa files are not connected yet. Choose a .pecha-annotations file.");
     let next;
     if (f.name.endsWith(".txt")) {
       next = newDocument();
@@ -835,9 +864,11 @@ $("#open-file").onchange = async (e) => {
         .join("");
     } else {
       const input = JSON.parse(text);
-      if (input?.format === layoutFormat) {
-        if (doc !== original || documentOpen !== wasOpen) throw Error("The document changed; choose the layout again.");
-        applyTemplate(input, f.name); e.target.value = ""; return;
+      if ([layoutFormat, annotationFormat].includes(input?.format)) {
+        if (doc !== original || documentOpen !== wasOpen) throw Error("The document changed; choose the file again.");
+        if (input.format === annotationFormat) applyAnnotations(input, f.name);
+        else applyTemplate(input, f.name);
+        e.target.value = ""; return;
       }
       next = loadDocument(input);
     }
