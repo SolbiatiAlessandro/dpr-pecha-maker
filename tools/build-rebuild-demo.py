@@ -13,7 +13,7 @@ for path in (root / "rebuild").iterdir():
     if path.suffix in (".js", ".css", ".html"):
         shutil.copy2(path, dest / "rebuild" / path.name)
 shutil.copytree(root / "fonts", dest / "fonts", dirs_exist_ok=True)
-for name in ("folio.js", "images.js", "rtf.js", "dct.js", "legacy-table.js", "legacy-table.LICENSE"):
+for name in ("folio.js", "images.js", "rtf.js", "dct.js", "pxp.js", "legacy-table.js", "legacy-table.LICENSE"):
     shutil.copy2(root / "src" / name, dest / "src" / name)
 shutil.copy2(root / "NOTICE.md", dest / "NOTICE.md")
 if (root / "classic").exists():

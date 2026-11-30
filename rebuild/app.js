@@ -7,6 +7,7 @@ import {importRTF} from './rtf-import.js';
 import {exportRTF} from './rtf-export.js';
 import {contentFormat, contentFile, applyContentFile, contentChanged} from './content-file.js';
 import {annotationFormat, annotationFile, applyAnnotationFile} from './annotation-file.js';
+import {readNativeAnnotations} from './native-annotations.js';
 import {layoutFormat, layoutTemplate, applyLayoutTemplate} from './layout-template.js';
 import {readNativeTemplate,writeNativeTemplate} from './native-template.js';
 import { CharacterSelect } from './character-select.js';
@@ -227,20 +228,20 @@ function saveAnnotations() {
     status("Saved web annotations and numbering (.pecha-annotations). Document text is not included.");
   } catch (error) { status(error.message); }
 }
-function applyAnnotations(input, name) {
+function applyAnnotations(input, name, warnings = []) {
   editor.finishComposition(true);
   const hadDocument = documentOpen;
   const current = hadDocument ? {...doc, html:editor.collect()} : newDocument();
   const next = applyAnnotationFile(current, input);
   if (hadDocument && JSON.stringify(annotationFile(current)) === JSON.stringify(annotationFile(next))) {
-    editor.restore(); status("The document already uses these annotations."); return;
+    editor.restore(); status("The document already uses these annotations. "+warnings.join(' ')); return;
   }
   const selection = hadDocument ? editor.selection() || editor.savedSelection : null;
   if (hadDocument) checkpoint(selection);
   else { undo = []; redo = []; savedCopy = null; editor.typeover = false; editor.savedSelection = null; editor.wrapToWindow = false; }
   doc = next; documentOpen = true; dirty = true;
   editor.render(doc, selection); updateStatus();
-  status("Applied " + name + ". Body text, paper and page-type settings kept.");
+  status("Applied " + name + ". Body text, paper and page-type settings kept. "+warnings.join(' '));
 }
 function saveLayoutTemplate() {
   const artifact = layoutTemplate(doc);
@@ -924,16 +925,21 @@ $("#open-file").onchange = $("#rtf-file").onchange = $("#dct-file").onchange = a
   const f = e.target.files[0], original = doc, wasOpen = documentOpen;
   if (!f) return;
   try {
-    const isRTF = /\.rtf$/i.test(f.name), isDCT = /\.dct$/i.test(f.name);
+    const isRTF = /\.rtf$/i.test(f.name), isDCT = /\.dct$/i.test(f.name), isPXA = /\.pxa$/i.test(f.name);
     if (isRTF && f.size > 24000000) throw Error("Choose an RTF file smaller than 24 MB.");
     if (isDCT && f.size > 4000000) throw Error("Choose a DCT file smaller than 4 MB.");
     if (/\.pxt$/i.test(f.name) && f.size > 128000) throw Error("Native .pxt template exceeds 128 KB.");
-    const text = isRTF || isDCT ? new Uint8Array(await f.arrayBuffer()) : await f.text();
+    if(isPXA&&f.size>1000000)throw Error('Choose a native .pxa file smaller than 1 MB.');
+    const text = isRTF || isDCT || isPXA ? new Uint8Array(await f.arrayBuffer()) : await f.text();
     if (/\.pxt$/i.test(f.name)) {
       if(doc!==original||documentOpen!==wasOpen)throw Error("The document changed; choose the layout again.");
       applyNativeTemplate(text,f.name);e.target.value="";return;
     }
-    if (/\.pxa$/i.test(f.name)) throw Error("Native .pxa files are not connected yet. Choose a .pecha-annotations file.");
+    if(isPXA){
+      if(doc!==original||documentOpen!==wasOpen)throw Error('The document changed; choose the annotation file again.');
+      const result=readNativeAnnotations(text,documentOpen?doc:newDocument());
+      applyAnnotations(result.annotations,f.name,result.warnings);e.target.value='';return;
+    }
     if (/\.pxc$/i.test(f.name)) throw Error("Native .pxc files are not connected yet. Choose a .pecha-content file.");
     let next, contentOnly = false, importWarnings = [];
     if (isRTF || isDCT) {

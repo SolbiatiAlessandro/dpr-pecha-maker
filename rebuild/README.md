@@ -324,7 +324,7 @@ available in the receiving browser. Annotation spacing may move the text frame.
 Application validates the combined document, sanitizes note HTML and supports
 selection restoration, undo/redo and blank-document startup after Close. Export
 does not save dirty body edits or reset the full-save Revert baseline. Native
-`.pxa` compatibility remains unavailable. Run
+`.pxa` import is available experimentally; native export remains unavailable. Run
 `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/annotation-file.browser.mjs`.
 
 File → Save Content Only exports `.pecha-content` files. Open loads their body
@@ -483,3 +483,25 @@ Windows acceptance and font/print fidelity remain unverified.
 Run `node rebuild/test/native-template-export.browser.mjs` with `BASE_URL` for
 framing, existing-parser agreement, exclusions, precision/rejection, document
 state preservation, reimport and PDF checks.
+
+
+File → Open accepts native `.pxa` 0.1 annotation files (up to 1 MB). The existing
+length-aware native decoder supplies Windows codepages and legacy Tibetan
+conversion; the modern adapter maps all 24 note slots and three front lower-left
+notes, rich font/color/emphasis, folio/fixed phrase and Arabic numbering controls.
+Body text, geometry, images, automatic marks and DPR settings remain intact;
+application is one undo step and does not replace the full-save Revert baseline.
+Missing notes clear the receiving note set; omitted counter settings keep their
+receiving values. Number-font references without portable context produce a
+warning. Unmapped glyphs stay visible as replacement characters.
+
+Native inherited TCC faces use the TibetanMachine Unicode mapping, with
+Jomolhari substitution and the existing 0.75 size ratio. Notes remain single-line:
+breaks/tabs flatten, and embedded size/alignment codes use slot size and placement.
+Unsupported codes warn; images, unresolved font references, malformed envelopes,
+truncated records and invalid geometry reject before application. Original
+Windows acceptance, font metrics and placement remain unverified. Native PXA
+export and PXP/PXC document integration are still open.
+
+Run `node rebuild/test/native-annotations.browser.mjs` with `BASE_URL` for native
+annotation scopes, Unicode/styles, retention, undo, malformed inputs and PDF.

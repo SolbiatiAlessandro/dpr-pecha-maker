@@ -41,7 +41,7 @@ function scalarFields(value, shape, label) {
 }
 export function applyAnnotationFile(current, input) {
   if (input?.format !== annotationFormat || input.version !== 1)
-    throw Error('Choose a web annotation file (.pecha-annotations). Native .pxa files are not connected yet.');
+    throw Error('Choose a web annotation file (.pecha-annotations), or open a native .pxa file through the file picker.');
   keys(input, ['format','version','annotations','number','folio'], 'contents');
   const defaults = newDocument();
   keys(input.annotations, ['outsideLeft','outsideRight','sets'], 'annotations');
