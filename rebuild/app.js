@@ -1,3 +1,4 @@
+import { CharacterSelect } from './character-select.js';
 import { savedYiGo } from './yi-go.js';
 import { GoToPage } from './go-to-page.js';
 import { YiGoDialog } from "./yi-go-dialog.js";
@@ -56,6 +57,7 @@ const setDoc = (d) => {
 };
 const printOptions = new PrintOptions(() => doc, editor);
 const goToPage = new GoToPage(editor);
+const characters = new CharacterSelect(() => doc, editor, checkpoint);
 const dialogs = new Dialogs(() => doc, setDoc, editor, checkpoint);
 const pageImages = new PageImageDialog(() => doc, setDoc, checkpoint, editor);
 const inlineImages = new InlineImageDialog(() => doc, (next, html, selection) => {
@@ -421,6 +423,7 @@ async function execute(command) {
       if (!editor.removeHardReturns()) status("Select text containing returns to remove.");
     },
     goto: () => goToPage.open(),
+    characters: () => characters.open(),
     example: () => {
       documentOpen = true;
       undo = [];
@@ -494,7 +497,7 @@ const menus = {
     item("Hard Page Break", "hardBreak", "Ctrl+Enter"),
     item("Hard Shad", "hardShad", "Ctrl+\\"),
     item("In-line Image...", "inlineImage"),
-    unavailable("Character Select..."),
+    item("Character Select...", "characters", "Ctrl+I"),
   ],
   Format: [
     item("Font...", "font", "Ctrl+T"),
@@ -663,7 +666,7 @@ $("#toolbar").insertAdjacentHTML(
 );
 for (const [command, title] of [
   ["bold", "Bold (Ctrl+B)"],
-  ["italic", "Italic (Ctrl+I)"],
+  ["italic", "Italic"],
   ["underline", "Underline (Ctrl+U)"],
 ])
   toolButton(command, title);
@@ -901,12 +904,13 @@ document.addEventListener("keydown", (e) => {
     execute("hardBreak");
     return;
   }
-  if (cmd && ["b", "i", "u"].includes(e.key.toLowerCase())) {
+  if (cmd && ["b", "u"].includes(e.key.toLowerCase())) {
     e.preventDefault();
-    style({ b: "bold", i: "italic", u: "underline" }[e.key.toLowerCase()]);
+    style({ b: "bold", u: "underline" }[e.key.toLowerCase()]);
     return;
   }
   const keys = {
+    i: "characters",
     n: "new",
     o: "open",
     s: "save",

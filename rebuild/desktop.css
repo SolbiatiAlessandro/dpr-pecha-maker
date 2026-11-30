@@ -908,3 +908,17 @@ legend {
 span[data-rinchen-display] {
   font-family: "Pecha Rinchen Shad", Jomolhari;
 }
+
+#character-select { width: min(900px, calc(100vw - 24px)); padding: 24px; }
+#character-select h2 { margin: 0 0 16px; }
+.character-controls, .character-footer { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; }
+.character-controls .field { flex: 1; min-width: 130px; }
+.character-controls input, .character-controls select { width: 100%; }
+.character-grid { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); max-height: 45vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.character-grid button { font-family: inherit; font-size: 28px; line-height: 1.6; min-height: 48px; padding: 2px; border-radius: 0; }
+.character-grid button:disabled { background: #f5f7f6; }
+.character-grid button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.character-footer { align-items: center; margin-top: 16px; }
+.character-footer output { flex: 1; min-width: 130px; }
+.character-error { color: #9d2929; }
+@media (max-width: 600px) { .character-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); } #character-select { padding: 16px; } }

@@ -17,6 +17,32 @@ const textNodes = (root) => {
   while (w.nextNode()) if (w.currentNode.length) nodes.push(w.currentNode);
   return nodes;
 };
+// Joining equivalent insertion runs keeps combining sequences in one text
+// node. Chromium can paint split clusters correctly but lose their marks in
+// PDF text mappings. Never merge image/shad or other semantic wrappers.
+function compactInsertionRuns(root) {
+  const signature = node => node.nodeType === Node.ELEMENT_NODE &&
+    /^(SPAN|B|STRONG|I|EM|U|S|STRIKE)$/.test(node.tagName) &&
+    (!node.style.fontSize || /^(?:[\d.]+(?:px|pt))$/.test(node.style.fontSize)) &&
+    !/^(bolder|lighter)$/.test(node.style.fontWeight) &&
+    [...node.attributes].every(a => a.name === "style")
+      ? node.tagName + ":" + (node.getAttribute("style") || "") : null;
+  for (const child of [...root.children]) compactInsertionRuns(child);
+  root.normalize();
+  for (const node of [...root.children]) {
+    const key = signature(node);
+    if (!key) continue;
+    if (node.tagName === "SPAN" && signature(root) === key) { node.replaceWith(...node.childNodes); continue; }
+    if (!node.childNodes.length) { node.remove(); continue; }
+    while (node.tagName === "SPAN" && node.childNodes.length === 1 && signature(node.firstChild) === key)
+      node.replaceChildren(...node.firstChild.childNodes);
+    while (signature(node.nextSibling || {}) === key) {
+      const next = node.nextSibling;
+      node.append(...next.childNodes); next.remove(); compactInsertionRuns(node);
+    }
+  }
+  root.normalize();
+}
 function point(root, offset, breaks) {
   // A BR occupies no text offset. Keep its ordinal as well, so a caret or
   // selection on either side survives pagination, dialog focus and undo.
@@ -637,7 +663,7 @@ export class VisualEditor {
     this.render(this.doc, restored); this.paintSelection(); this.onChange();
     return true;
   }
-  replaceAcrossPages({ text = "", html, soft = false, notify = true, force = false, hardShad = false }) {
+  replaceAcrossPages({ text = "", html, soft = false, notify = true, force = false, hardShad = false, textStyle = null }) {
     if (!force && !this.spansPages()) return false;
     const { host, selection: s } = this.logicalSelection();
     if (!s?.anchor || !s.focus) return false;
@@ -659,6 +685,10 @@ export class VisualEditor {
           content.dataset.hardShad = "true";
           content.textContent = "།";
         }
+        if (textStyle && Object.keys(textStyle).length) {
+          const styled = document.createElement("span");
+          Object.assign(styled.style, textStyle); styled.append(content); content = styled;
+        }
         // Plain text replacement inherits the insertion run's formatting.
         for (const format of formats) {
           const wrap = format.cloneNode(false); wrap.append(content); content = wrap;
@@ -673,6 +703,7 @@ export class VisualEditor {
     inserted[0].prepend(...prefix.childNodes);
     inserted.at(-1).append(...suffix.childNodes);
     for (const p of inserted) if (!p.childNodes.length) p.append(document.createElement("br"));
+    if (textStyle) inserted.forEach(compactInsertionRuns);
     first.before(...inserted);
     originals.slice(s.anchor.block, s.focus.block + 1).forEach((p) => p.remove());
     this.doc.html = sanitizeHTML(host.innerHTML);

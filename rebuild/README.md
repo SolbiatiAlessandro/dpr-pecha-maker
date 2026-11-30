@@ -284,3 +284,17 @@ prevents delayed selection events from turning range formatting into a phantom
 caret placeholder. Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/toolbar-selection.browser.mjs`
 for Tibetan text, delayed font events, backward cross-page ranges, caret typing,
 Escape and undo/redo checks. These are web regressions, not native parity proof.
+
+Character Select is available from Insert or Ctrl+I (matching the original
+guide shortcut). It lists document-used fonts, retains the target selection,
+and supports repeated Unicode insertion, selected-text replacement, Escape
+and one undo step per character. Italic remains available from the toolbar.
+The Unicode grid has Tibetan/Latin/punctuation ranges, hex lookup, decimal/hex
+feedback and keyboard navigation. It does not emulate legacy font byte slots
+or TCC/Sambhota mapping; native window behavior remains unverified. Font fallback
+may display characters absent from the selected face.
+
+Equivalent insertion runs are joined so Tibetan combining marks stay with their
+base character, including PDF text extraction. Distinct formatting and semantic
+image/Hard Shad wrappers remain distinct. Run
+`BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/character-select.browser.mjs`.
