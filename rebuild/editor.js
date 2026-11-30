@@ -863,7 +863,14 @@ export class VisualEditor {
       }
     return sanitizeHTML(host.innerHTML);
   }
-  page(index, forPrint = false) {
+  folioText(index, pageCount = 0) {
+    const num = this.doc.folio.start + Math.floor(index / 2);
+    const last = pageCount > 0 && Math.floor(index / 2) === Math.floor((pageCount - 1) / 2);
+    return typeof Folio !== "undefined"
+      ? Folio.words(num) + (this.doc.folio.jyon && last ? Folio.JYON : "")
+      : String(num);
+  }
+  page(index, forPrint = false, pageCount = 0) {
     const d = this.doc,
       type = pageType(d, index),
       t = d.types[type],
@@ -982,9 +989,7 @@ export class VisualEditor {
     ) {
       const f = document.createElement("span");
       f.className = "folio-number";
-      const num = d.folio.start + Math.floor(index / 2);
-      f.textContent =
-        typeof Folio !== "undefined" ? Folio.words(num) : String(num);
+      f.textContent = this.folioText(index, pageCount);
       Object.assign(f.style, {
         left: box.left + d.folio.inset * PX + "px",
         top: margin + boxH / 2 + "px",
@@ -1167,6 +1172,12 @@ export class VisualEditor {
     for (const e of this.editors())
       if (!e.childNodes.length && !e.dataset.imageBlocked) e.innerHTML = "<p><br></p>";
     for (const paper of this.root.children) positionYiGo(paper);
+    // The final folio is known only after pagination. Refresh retained prefix
+    // pages too: repagination can move the suffix away from an earlier folio.
+    [...this.root.children].forEach((paper, index) => {
+      const label = paper.querySelector('.folio-number');
+      if (label) label.textContent = this.folioText(index, this.root.children.length);
+    });
     renderDzogThik(this.root, doc);
     this.rendering = false;
     if (selection) this.restore(selection);
@@ -1328,7 +1339,7 @@ export class VisualEditor {
         target.append(sheet);
         slot = 0;
       }
-      const { paper, editor } = this.page(i, true);
+      const { paper, editor } = this.page(i, true, editors.length);
       editor.innerHTML = editors[i].innerHTML;
       copyYiGo(editors[i], paper, editor);
       copyDzogThik(editors[i], paper);

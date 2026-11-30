@@ -342,3 +342,14 @@ The assembled content-plus-layout document stays unsaved until a full Save; its
 initial assembled state is the Revert baseline. Content export does not move
 that baseline. Native `.pxc` encoding and original runtime behavior remain open.
 Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/content-file.browser.mjs`.
+
+Pecha → Layout Controls → Folio Numbers now includes “Add jyon (བྱོན།) to the
+final folio.” The suffix follows the last folio front after pagination, including
+a final blank page created by a hard break. It respects disabled/title-hidden
+folio numbering and stays outside editable body text. Reused pages refresh when
+repagination moves the last folio. Print uses the complete document page count,
+so odd/even passes and multi-up sheets keep the suffix on its original folio.
+The existing setting survives full/content/annotation files and recovery; layout
+templates leave it unchanged. The guide and prior static research support this
+behavior; original Windows runtime, legacy fonts and the fixed Rhino/Seru phrase
+remain unverified or incomplete. Run `node rebuild/test/folio-jyon.browser.mjs`.

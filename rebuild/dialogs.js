@@ -130,7 +130,7 @@ export class Dialogs {
           [90, "90°"],
         ])}</div><div>${N("Inset (inches)", "number.inset", 0, 1)}${N("Font Size", "number.size", 4, 72, 1)}</div></div></fieldset>`;
       } else
-        html += `<fieldset><legend>Tibetan Folio Numbers (appearing on the left side of odd pages)</legend>${N("Beginning Number", "folio.start", 0, 999, 1)}<p class="note">0 to disable</p>${C("Show Folio Numbers on Title Pages", "folio.title")}${N("Font Size", "folio.size", 4, 72, 1)}${N("Inset (inches)", "folio.inset", 0, 1)}<p class="note">This web rebuild uses the bundled Unicode Jomolhari font. Original legacy font selection is pending.</p></fieldset>`;
+        html += `<fieldset><legend>Tibetan Folio Numbers (appearing on the left side of odd pages)</legend>${N("Beginning Number", "folio.start", 0, 999, 1)}<p class="note">0 to disable</p>${C("Show Folio Numbers on Title Pages", "folio.title")}${C("Add jyon (བྱོན།) to the final folio", "folio.jyon")}${N("Font Size", "folio.size", 4, 72, 1)}${N("Inset (inches)", "folio.inset", 0, 1)}<p class="note">This web rebuild uses the bundled Unicode Jomolhari font. Original legacy font selection is pending.</p></fieldset>`;
       html += "</div>";
     } else if (this.kind === "dzog") {
       title = "Dzog Thik (end mark) Controls";
