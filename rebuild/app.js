@@ -1,3 +1,4 @@
+import {FormatNavigation} from './format-codes.js';
 import {importRTF} from './rtf-import.js';
 import {exportRTF} from './rtf-export.js';
 import {contentFormat, contentFile, applyContentFile, contentChanged} from './content-file.js';
@@ -62,6 +63,7 @@ const setDoc = (d) => {
 };
 const printOptions = new PrintOptions(() => doc, editor);
 const goToPage = new GoToPage(editor);
+const formatNavigation = new FormatNavigation(editor, status);
 const characters = new CharacterSelect(() => doc, editor, checkpoint);
 const dialogs = new Dialogs(() => doc, setDoc, editor, checkpoint);
 const pageImages = new PageImageDialog(() => doc, setDoc, checkpoint, editor);
@@ -366,6 +368,8 @@ async function execute(command) {
       $("#closed-document [data-command='new']").focus();
       status("Document closed. New starts with the rebuild's default settings.");
     },
+    previousFormat: () => formatNavigation.move(-1),
+    nextFormat: () => formatNavigation.move(1),
     open: () => $("#open-file").click(),
     importRTF: () => $("#rtf-file").click(),
     save,
@@ -590,8 +594,8 @@ const menus = {
     item("Remove Hard Returns", "removeReturns"),
     item("Go To Page...", "goto", "Ctrl+G"),
     null,
-    unavailable("Find Previous Format Code"),
-    unavailable("Find Next Format Code"),
+    item("Find Previous Format Code", "previousFormat", "Ctrl+<"),
+    item("Find Next Format Code", "nextFormat", "Ctrl+>"),
   ],
   Insert: [
     item("Tab", "tab"),
@@ -1016,6 +1020,9 @@ document.addEventListener("keydown", (e) => {
   if (e.target.matches("input, select, textarea")) return;
   if (e.key === "Insert" && !cmd && !e.shiftKey && !e.altKey && !e.repeat && e.target.closest(".page-editor")) {
     e.preventDefault(); execute("typeover"); return;
+  }
+  if (cmd && !e.altKey && ["<", ">", ",", "."].includes(e.key)) {
+    e.preventDefault(); execute(["<", ","].includes(e.key) ? "previousFormat" : "nextFormat"); return;
   }
   if (cmd && e.key.toLowerCase() === "z") {
     e.preventDefault();

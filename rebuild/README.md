@@ -399,3 +399,15 @@ are not reproduced; applicable controls report a warning. Fonts may substitute,
 legacy mappings remain provisional, and original font-selection dialogs and
 Windows runtime/visual equivalence remain open. These are body imports, not
 complete RTF page-layout conversions. Tests: `node rebuild/test/rtf-import.browser.mjs`.
+
+Edit → Find Next/Previous Format Code now navigates effective formatting changes
+with Ctrl+>/Ctrl+< (Ctrl+period/comma also work). The status names each font,
+size, emphasis, color, alignment, tab, return, page-break or Hard Shad boundary;
+changes sharing one position are visited individually. Navigation does not wrap
+or alter content, save state, undo or print output. Automatic pagination adds
+no codes. It works in ordinary and Wrap views too.
+
+This is a canonical scan of the web document. Redundant original stream codes,
+their order at a shared offset, TCC stack codes, editing between separate native
+codes and Expose Mode remain open. Native runtime comparison is still required.
+Run `node rebuild/test/format-codes.browser.mjs`.
