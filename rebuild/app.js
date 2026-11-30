@@ -1,3 +1,4 @@
+import {exportRTF} from './rtf-export.js';
 import {contentFormat, contentFile, applyContentFile, contentChanged} from './content-file.js';
 import {annotationFormat, annotationFile, applyAnnotationFile} from './annotation-file.js';
 import {layoutFormat, layoutTemplate, applyLayoutTemplate} from './layout-template.js';
@@ -175,6 +176,16 @@ function save() {
   recovery.clearOwned();
   updateStatus();
   status("Saved in the web rebuild format (.pecha-web).");
+}
+function saveRTF() {
+  try {
+    const result = exportRTF({...doc, html:editor.collect()});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([result.rtf], {type:"application/rtf"}));
+    a.download = doc.name.replace(/\.(pecha-web|pecha-content|txt|rtf)$/i, "") + ".rtf";
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    status("Exported body text, formatting and inline images to RTF. Pecha layout and automatic labels are not included." + (result.warnings.length ? " " + result.warnings.join(" ") : ""));
+  } catch (error) { status("Could not export RTF: " + error.message); }
 }
 function saveContent() {
   try {
@@ -509,6 +520,7 @@ async function execute(command) {
     saveTemplate: saveLayoutTemplate,
     saveAnnotations,
     saveContent,
+    exportRTF: saveRTF,
     loadTemplate: () => $("#layout-template-file").click(),
     characters: () => characters.open(),
     example: () => {
@@ -554,7 +566,7 @@ const menus = {
     item("Recover Auto Save...", "recover"),
     { ...item("Revert to Saved File", "revert"), enabled: () => !!savedCopy },
     null,
-    unavailable("Export to RTF..."),
+    item("Export to RTF...", "exportRTF"),
     unavailable("Import RTF file..."),
     unavailable("Import .DCT (TibetDoc) File..."),
     null,

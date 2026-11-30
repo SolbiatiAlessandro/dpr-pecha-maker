@@ -367,3 +367,21 @@ so phrases can be reused with a different body font. The guide and existing
 static dispatcher/stream research support these rules; native file encoding,
 legacy font selection and original runtime/metrics remain open. Tests:
 `node rebuild/test/folio-phrase.browser.mjs`.
+
+File → Export to RTF downloads the logical body with Unicode text, fonts,
+half-point sizes, color, emphasis, paragraph alignment, tabs, soft breaks,
+explicit page breaks and inline PNGs. Automatic pagination adds no breaks;
+page images, frames, annotations, numbering, yi-go and dzog thik stay outside
+the export. Hard Shad exports its visible Unicode shad and disposable Rinchen
+projections retain their original characters. Export does not mark the full
+document saved, move its Revert baseline or clear recovery/history.
+
+Inline PNG bytes and scaled dimensions are preserved with a half-point baseline
+shift; side spacing is currently omitted with a status message. Sub/superscripts
+use standard RTF positioning, translucent colors flatten against white, and
+unsupported color syntaxes fall back to black with a message. Fonts are named,
+not embedded; reader substitution and layout can differ. RTF import into this
+rebuild, native Windows comparison and exact image/font metrics remain open.
+Run `node rebuild/test/rtf-export.browser.mjs`; its independent macOS text-reader
+checks use `/usr/bin/textutil`. Control syntax follows Microsoft's
+[RTF specification](https://www.biblioscape.com/rtf15_spec.htm).
