@@ -307,7 +307,7 @@ body text/styles, fonts, images, annotation text, numbering starts, yi-go/dzog
 settings and view preferences. Exporting a template does not save dirty body text
 or replace the last full-save baseline used by Revert. Opening a template after
 Close starts a blank document with that layout. Invalid fields or geometry leave
-the document unchanged. Native `.pxt` 0.1 layout import is also available; native template export remains unavailable.
+the document unchanged. Native `.pxt` 0.1 layout import is also available; native template export is available through File → Export Layout to PXT.
 
 Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/layout-template.browser.mjs`
 for export boundaries, application, selection/history, lifecycle, invalid files,
@@ -469,3 +469,17 @@ original font metrics, print geometry and Windows runtime verification open.
 
 Run `node rebuild/test/native-template.browser.mjs` with `BASE_URL` for native
 layout mapping, atomic rejection, retention, undo, lifecycle, Save/Open and PDF.
+
+
+File → Export Layout to PXT writes a standalone native 0.1 template with ASCII
+fields and CRLF endings. It preserves the current document and its undo/Revert
+state. Paper dimensions/margins use thousandths of an inch; number sizes use
+whole native font points; other spacing uses six decimals. Rounding is reported
+and the rounded file is validated before download. Export includes global layout
+only, with no body/annotation text, images, font table, numbering starts, automatic
+marks or DPR section overrides. Keep a full web save for those settings. Original
+Windows acceptance and font/print fidelity remain unverified.
+
+Run `node rebuild/test/native-template-export.browser.mjs` with `BASE_URL` for
+framing, existing-parser agreement, exclusions, precision/rejection, document
+state preservation, reimport and PDF checks.

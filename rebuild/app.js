@@ -8,7 +8,7 @@ import {exportRTF} from './rtf-export.js';
 import {contentFormat, contentFile, applyContentFile, contentChanged} from './content-file.js';
 import {annotationFormat, annotationFile, applyAnnotationFile} from './annotation-file.js';
 import {layoutFormat, layoutTemplate, applyLayoutTemplate} from './layout-template.js';
-import {readNativeTemplate} from './native-template.js';
+import {readNativeTemplate,writeNativeTemplate} from './native-template.js';
 import { CharacterSelect } from './character-select.js';
 import { savedYiGo } from './yi-go.js';
 import { GoToPage } from './go-to-page.js';
@@ -252,6 +252,15 @@ function saveLayoutTemplate() {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   // Exporting layout is not a full document save or a new Revert baseline.
   status("Saved web layout template (.pecha-layout). Document text is not included.");
+}
+function exportNativeTemplate() {
+  try {
+    const result=writeNativeTemplate(doc),a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([result.text],{type:'text/plain;charset=us-ascii'}));
+    a.download=doc.name.replace(/\.(pecha-web|pecha-layout|pxt|txt)$/i,'')+'.pxt';
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    status('Saved native layout template (.pxt). '+result.warnings.join(' '));
+  } catch(error) {status(error.message);}
 }
 function applyTemplate(input, name, warnings = []) {
   editor.finishComposition(true);
@@ -550,6 +559,7 @@ async function execute(command) {
     },
     goto: () => goToPage.open(),
     saveTemplate: saveLayoutTemplate,
+    exportNativeTemplate,
     saveAnnotations,
     saveContent,
     exportRTF: saveRTF,
@@ -599,6 +609,7 @@ const menus = {
     { ...item("Revert to Saved File", "revert"), enabled: () => !!savedCopy },
     null,
     item("Export to RTF...", "exportRTF"),
+    item("Export Layout to PXT...", "exportNativeTemplate"),
     item("Import RTF file...", "importRTF"),
     item("Import .DCT (TibetDoc) File...", "importDCT"),
     item("Import PDF (classic studio)...", "importPDF"),

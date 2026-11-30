@@ -12,6 +12,47 @@ const keys={
 };
 const typeKeys=['PageType','EndPage','LinesPerPage','LineHeight','BaseLineAdj','MarginSide','BoxLinestyle','BoxColor','SideBoxIn','SideBoxOut','InBoxEn','InBox','OutBoxEn','OutBox'];
 for(let i=0;i<3;i++)keys['Type_'+i]=typeKeys;
+export function writeNativeTemplate(current){
+  const artifact=layoutTemplate(current);
+  applyLayoutTemplate(current,artifact);
+  const d=artifact.layout,margins=paperMargins(d.paper),warnings=[
+    'Experimental native template: Windows opening, fonts and printed geometry still need verification.',
+    'Layout only: text, images, annotation text, numbering starts, fonts, automatic marks and print options are not included. Keep a full web save.'
+  ];
+  let rounded=false;
+  const integer=value=>{const n=Math.round(value);if(Math.abs(n-value)>1e-8)rounded=true;return String(n);};
+  const decimal=value=>{const text=value.toFixed(6);if(Math.abs(+text-value)>1e-9)rounded=true;return text;};
+  const flag=value=>value?'1':'0';
+  const lines=['; PechaMaker Template file.  Pecha layout control settings.','; WARNING, whitespace is not forgiven.',';','','[File Version 0.1]'];
+  const section=(name,values)=>{lines.push('','['+name+']');for(const [key,value]of Object.entries(values))lines.push(key+'='+value);};
+  section('PageSetup',{
+    PechaMode:flag(d.pecha),'PaperSize.x':integer(d.paper.width*1000),'PaperSize.y':integer(d.paper.height*1000),
+    PageOrientation:d.paper.width>d.paper.height?'2':'1',
+    ...Object.fromEntries(['left','right','top','bottom'].map(side=>['PageMargin.'+side,integer(margins[side]*1000)])),
+    PechaPagesPerSheet:integer(d.placement.count),PechaPagesCentered:flag(d.placement.center)
+  });
+  section('LineControl',{TibFontAdj:decimal(d.line.raise),TabWidth:decimal(d.line.tab),LineHeight:decimal(d.line.height),BaseLnAdjTM:decimal(d.line.baseline)});
+  section('PechaControl',{PechaHeight:decimal(d.height),PechaboxDLT:decimal(d.doubleGap)});
+  section('PechaAnnotation',{
+    AnnoOutLeftSpace:decimal(d.annotations.outsideLeft),AnnoOutRightSpace:decimal(d.annotations.outsideRight),
+    FolioNumInset:decimal(d.folio.inset),FolioNumPtSz:integer(d.folio.size/.75),
+    PageNumInset:decimal(d.number.inset),PageNumPtSz:integer(d.number.size),PageNumCenter:flag(d.number.position==='center'),PageNumAngle:integer(d.number.angle)
+  });
+  for(const [i,kind]of ['title','fancy','body'].entries()){
+    const t=d.types[kind];
+    section('Type_'+i,{
+      PageType:kind[0].toUpperCase()+kind.slice(1),EndPage:integer(i===0?d.counts.title:i===1?d.counts.title+d.counts.fancy:65535),
+      LinesPerPage:integer(t.lines),LineHeight:decimal(t.lineHeight),BaseLineAdj:decimal(t.top),MarginSide:decimal(t.side),
+      BoxLinestyle:String(['none','single','double'].indexOf(t.style)),BoxColor:'0x'+t.color.slice(1).match(/../g).reverse().join('').toUpperCase(),
+      SideBoxIn:decimal(t.inner),SideBoxOut:decimal(t.outer),InBoxEn:flag(t.insideOn),InBox:decimal(t.inside),OutBoxEn:'0',OutBox:'0.000000'
+    });
+  }
+  if(rounded)warnings.push('Some values were rounded to native precision: paper and margins use thousandths of an inch, number sizes use whole native points, and spacing uses six decimals.');
+  if(current.volume?.sections.length)warnings.push('Per-text sections, labels and count overrides are not exported; this template uses the global title and opening-page counts.');
+  const text=lines.join('\r\n')+'\r\n';
+  readNativeTemplate(text,current); // Rounded output must still be valid before download.
+  return {text,warnings};
+}
 export function readNativeTemplate(text,current){
   if(typeof text!=='string'||text.length>128000||/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(text))throw Error('Native .pxt template is invalid or exceeds 128 KB.');
   const sections=Object.create(null);let section;
