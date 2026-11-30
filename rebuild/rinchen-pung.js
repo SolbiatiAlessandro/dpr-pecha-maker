@@ -1,5 +1,5 @@
 // Unicode adaptation of the original line-local conversion state machine.
-// This analyzer is deliberately not connected to rendering yet: callers must
+// The live layout bridge supplies current line context; callers must
 // resolve native page/line eligibility and supply original (unconverted) text.
 const vowelSigns = /[\u0f72\u0f74\u0f7a-\u0f7d\u0f80]/gu;
 export function rinchenVowelCount(character) {

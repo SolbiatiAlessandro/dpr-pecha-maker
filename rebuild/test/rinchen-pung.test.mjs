@@ -51,4 +51,4 @@ for(const [name,settings,context,expected] of [
  ['yi-go exception',{enabled:true,afterYigo:true},{documentLine:2,yigoShad:true},true],
  ['yi-go exception does not override first-line gate',{enabled:true,afterYigo:true},{documentLine:1,yigoShad:true},false]
 ]){assert.equal(rinchenLineEligible(settings,context),expected,name);checks++;}
-console.log(`PASS: ${checks} Rinchen Pung analyzer assertions; source events unchanged; rendering not connected.`);
+console.log(`PASS: ${checks} Rinchen Pung analyzer assertions; source events unchanged; native runtime remains unverified.`);

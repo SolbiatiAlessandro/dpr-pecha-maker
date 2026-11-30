@@ -6,7 +6,7 @@ import {rinchenCandidates, rinchenLineEligible} from './rinchen-pung.js';
 // face with document.fonts.load('16px "Pecha Rinchen Shad"', '།') first.
 // Glyph widths change:
 // callers must repaginate and re-evaluate candidates before enabling editing.
-// The application does not invoke this projection yet.
+// Live editing uses the converged positions through layoutRinchen.
 export function clearRinchenDisplay(root) {
   for (const span of root.querySelectorAll('span[data-rinchen-display]'))
     span.replaceWith(...span.childNodes);

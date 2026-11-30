@@ -83,6 +83,7 @@ export class Dialogs {
                   : n.value,
           );
         if (kind === 'dzog') this.syncDzogControls();
+        if (kind === 'rinchen') this.syncRinchenControls();
         if (kind === 'placement' && n.name === 'placement.center') {
           this.content.querySelector('[name="placement.count"]').disabled = !n.checked;
         }
@@ -134,6 +135,9 @@ export class Dialogs {
       } else
         html += `<fieldset><legend>Tibetan Folio Numbers (appearing on the left side of odd pages)</legend>${N("Beginning Number", "folio.start", 0, 999, 1)}<p class="note">0 to disable</p>${C("Show Folio Numbers on Title Pages", "folio.title")}${C("Add jyon (བྱོན།) to the final folio", "folio.jyon")}${C("Use a fixed phrase (Rhino / Seru)", "folio.rhinoEnabled")}<div id="folio-phrase-entry" class="annotation-entry" contenteditable="true" role="textbox" aria-label="Fixed folio phrase" aria-multiline="false" spellcheck="false"></div><p class="note">Paste formatted text; Delete and Backspace edit it. The phrase replaces numbering on every folio front, including title pages. Font size below applies to the whole phrase.</p>${N("Font Size", "folio.size", 4, 72, 1)}${N("Inset (inches)", "folio.inset", 0, 1)}<p class="note">Automatic numbers use Jomolhari. Fixed phrases keep pasted fonts and formatting.</p></fieldset>`;
       html += "</div>";
+    } else if (this.kind === "rinchen") {
+      title = "Rinchen Pung Shad Conversion";
+      html = `${C("Enable automatic conversion", "rinchen.enabled")}<fieldset><legend>Conversion choices</legend>${C("Convert the second shad in a spaced pair", "rinchen.yang")}${C("Ignore shads in the yi-go", "rinchen.afterYigo")}${C("Convert on title pages", "rinchen.titlePages")}</fieldset><p>Conversion changes display and printing only. Saved text, Copy and RTF export keep the original shads.</p><p class="note">Currently supports Jomolhari. Hard Shads and typed Rinchen shads stay unchanged. Image yi-go lines are skipped unless the yi-go is ignored.</p>`;
     } else if (this.kind === "dzog") {
       title = "Dzog Thik (end mark) Controls";
       html = `${C("Enable Dzog Thik", "dzog.enabled")}<p>The end mark crosses below the last line of text, then rises under the previous line where space permits.</p><fieldset><legend>Vertical adjustment · inches up</legend>${N("Left segment", "dzog.leftUp", 0, 1.25)}${N("Right segment", "dzog.rightUp", 0, 1.25)}</fieldset><fieldset><legend>Horizontal adjustment</legend>${S("Position of rising segment", "dzog.mode", [["inches","Inches past the last character"],["percent","Percentage of remaining whitespace"]])}${N("Inches past the last character", "dzog.rise", 0, 1.5)}${N("Percentage of remaining whitespace", "dzog.percent", 0, 100, 1)}</fieldset><p class="note">The mark stays flat past 98% of the text width. A blank first line on the final page receives no mark.</p>`;
@@ -156,6 +160,7 @@ export class Dialogs {
     this.content.innerHTML = html;
     if (this.kind === 'layout' && this.tab === 'folio') this.setupFolioPhrase();
     if (this.kind === "dzog") this.syncDzogControls();
+    if (this.kind === "rinchen") this.syncRinchenControls();
     if (this.kind === 'placement') this.content.querySelector('[name="placement.count"]').disabled = !d.placement.center;
     this.content.querySelectorAll("[data-tab]").forEach(
       (b) =>
@@ -185,6 +190,9 @@ export class Dialogs {
         [d.paper.width, d.paper.height] = [d.paper.height, d.paper.width];
         this.render();
       };
+  }
+  syncRinchenControls() {
+    for(const n of this.content.querySelectorAll("input"))n.disabled=n.name!=="rinchen.enabled"&&!this.draft.rinchen.enabled;
   }
   syncDzogControls() {
     const d=this.draft.dzog;

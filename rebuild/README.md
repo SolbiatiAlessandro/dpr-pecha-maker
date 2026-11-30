@@ -204,8 +204,8 @@ Jomolhari insertion point. It behaves as one character through editing, undo,
 rich copy/paste, save/reopen, pagination and printing. Plain-text clipboard data
 contains the visible shad. This is a Unicode adaptation using the bundled font;
 native legacy keyboard/font recognition and native file interchange remain open.
-Automatic Rinchen Pung conversion is still unavailable, so its exclusion behavior
-cannot yet be verified. Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node
+Automatic Rinchen conversion now preserves Hard Shad exclusions in web tests;
+original runtime verification remains open. Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node
 rebuild/test/hard-shad.browser.mjs` for the browser regression checks.
 
 Hard Shad formatting also handles inherited decoration: removing underline from
@@ -217,11 +217,11 @@ undo/redo, saved documents and PDF output; `BASELINE=1` runs against Git HEAD.
 `rinchen-pung.js` is an isolated, source-preserving analyzer for a caller-supplied
 visual line. It covers vowel counting, tsheg boundaries, Hard Shad and explicit
 Rinchen Pung exclusions, adjacent-shad cancellation and the Yang option. It is
-not connected to document rendering or menus yet. Callers must establish line
+used by the live layout bridge. Callers must establish line
 eligibility, font recognition and original character positions; leading shads use the statically reconstructed 1-based native positions. Native legacy compound glyphs can differ
 from Unicode vowel counting, so this is not a complete native compatibility rule.
 Run `node rebuild/test/rinchen-pung.test.mjs` for its rule fixtures. Original
-page/title runtime verification and display-only layout/clipboard integration remain open.
+page/title runtime verification remains open.
 
 `rinchen-lines.js` measures the mounted document editors without changing DOM,
 selection, focus or scroll. It maps visible line events to logical block/text/BR
@@ -233,9 +233,9 @@ The static 2.9 eligibility helper uses the global line-record index; its title
 behavior differs from the older guide wording and still needs Windows checks.
 Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/rinchen-lines.browser.mjs`
 for measured wrapping, mixed fonts, blank lines, images, source mapping and PDF
-checks. These helpers remain disconnected from conversion UI and rendering.
+checks. The live renderer supplies the current page and yi-go context.
 
-`rinchen-display.js` is a disconnected display projection for settled DOM. It
+`rinchen-display.js` supplies a display projection for settled DOM. It
 uses an OFL-licensed, renamed glyph subset built from the bundled public font:
 U+0F0D displays the original U+0F11 outline while source text stays U+0F0D.
 Color, size and decoration inherit. The sanitizer removes disposable wrappers.
@@ -245,9 +245,8 @@ screen/PDF output. They are not evidence of Windows runtime equivalence.
 Load the display face explicitly with `document.fonts.load` before projection.
 The replacement advance is wider (324 versus 234 font units). Production use
 requires reflow/re-pagination, candidate convergence and restoration of logical
-selection outside IME; clipboard and editing integration also remain open.
-Do not call the projection during editing yet. The application does not invoke
-it, and the four conversion controls remain unavailable. Run
+selection outside IME. The application uses the converged layout API, rather
+than painting wider glyphs onto already-paginated text. Run
 `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/rinchen-display.browser.mjs`.
 Rebuild the derivative font with `python tools/build-rinchen-font.py` in an
 environment with `fonttools[woff]`; its OFL notice is in `fonts/PechaRinchenShad.README`.
@@ -260,13 +259,12 @@ unloaded fonts and active composition defer without touching the DOM. Cycles,
 errors or the pass budget restore the ordinary unconverted layout; they must
 never be treated as successful conversion. The default budget is 12 passes,
 with an explicit maximum of 32. A narrow 20-word fixture needs 21 passes, so
-performance and incremental layout remain open before connecting editing/UI.
+the live renderer explicitly allows32 passes and reports unresolved layouts.
 
 Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/rinchen-layout.browser.mjs`
 for physical/continuous wrapping, page changes, source/selection preservation,
-convergence and fallback checks. This API is not invoked by the application;
-conversion settings, live editing/clipboard integration and native runtime
-verification remain incomplete.
+convergence and fallback checks. Original Windows runtime verification remains
+incomplete.
 
 The layout solver now reuses physical pages before the earliest changed glyph,
 rebuilding the preceding page too so shrinking a glyph can pull text backward.
@@ -411,3 +409,20 @@ This is a canonical scan of the web document. Redundant original stream codes,
 their order at a shared offset, TCC stack codes, editing between separate native
 codes and Expose Mode remain open. Native runtime comparison is still required.
 Run `node rebuild/test/format-codes.browser.mjs`.
+
+Options → Rinchen Pung Shad Conversion now exposes all four choices through a
+dialog: enable conversion, second shad, ignore yi-go shads and title pages.
+The option starts disabled for new and older web documents. Choices persist in
+full documents, content-only files and recovery; changes support Undo and Cancel.
+The live renderer rechecks actual visual lines after edits, layout changes,
+font loading and wrapped-window resizing. Print uses its own physical layout.
+Single-page and cross-page Copy/Cut remove display wrappers and retain original
+Unicode and the base font; Save and RTF export also keep source characters.
+
+Conversion currently recognizes Jomolhari. Image yi-go first lines are skipped
+unless Ignore yi-go is enabled; uncertain superscript/transformed lines are
+skipped. Title eligibility follows the existing static2.9 global-line rule,
+which still needs comparison with Windows and the older guide. Unstable layouts
+fall back to ordinary shads with a visible status, after at most32 passes.
+Legacy fonts, original defaults, exact native glyph/font metrics and runtime
+parity remain open. Run `node rebuild/test/rinchen-controls.browser.mjs`.

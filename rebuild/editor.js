@@ -1,3 +1,5 @@
+import {layoutRinchen} from './rinchen-layout.js';
+import {rinchenContext} from './rinchen-settings.js';
 import { applyRinchenPositions } from "./rinchen-display.js";
 import { renderDzogThik, copyDzogThik } from "./dzog-thik.js";
 import { prepareYiGo, positionYiGo, copyYiGo } from "./yi-go.js";
@@ -289,12 +291,14 @@ export class VisualEditor {
       const range=getSelection().rangeCount ? getSelection().getRangeAt(0) : null;
       const hasImage=range && [...root.querySelectorAll('[data-inline-image]')].some(n=>range.intersectsNode(n));
       const hasHardShad = range && [...root.querySelectorAll('[data-hard-shad]')].some(n => range.intersectsNode(n));
-      if (!this.spansPages() && !hasImage && !hasHardShad) return;
+      const hasProjection=range && [...root.querySelectorAll('[data-rinchen-display]')].some(n=>range.intersectsNode(n));
+      if (!this.spansPages() && !hasImage && !hasHardShad && !hasProjection) return;
       const { host, selection: s } = this.logicalSelection();
       if (!s?.anchor || !s.focus) return;
       const selected = [...host.children].slice(s.anchor.block, s.focus.block + 1)
         .map((p, i, list) => fragmentBetween(p, i === 0 ? s.anchor : null,
           i === list.length - 1 ? s.focus : null));
+      if(hasProjection)for(const p of selected){p.style.fontFamily ||= this.doc.font;p.style.fontSize ||= this.doc.size+'pt';}
       const html=selected.map(p=>p.outerHTML).join('');
       if (hasImage) {
         const records=normalizePageImages({...this.doc,html,pageImages:[]});
@@ -1044,6 +1048,35 @@ export class VisualEditor {
     return changed.length ? Math.max(0, first-1) : 0;
   }
   render(doc, selection = null, projection = null) {
+    if (projection || this.rinchenRendering) return this.renderDocument(doc, selection, projection);
+    if (!doc.rinchen?.enabled || this.composing || this.composition) {
+      this.renderDocument(doc, selection);
+      this.rinchenResult = {status:doc.rinchen?.enabled?'deferred':'off',reason:'composition'};
+    } else {
+      this.rinchenRendering = true;
+      try {
+        this.rinchenResult = layoutRinchen(this, doc, doc.rinchen,
+          line => rinchenContext(this, doc, line), {selection,maxPasses:32});
+        if (this.rinchenResult.status === 'deferred') this.renderDocument(doc, selection);
+      } finally { this.rinchenRendering = false; }
+      if (this.rinchenResult.reason === 'fonts' && !this.rinchenFontRequest) {
+        this.rinchenFontRequest = Promise.all([
+          document.fonts.load('16px Jomolhari','ཀ'), document.fonts.load('16px "Pecha Rinchen Shad"','།')
+        ]).then(() => {
+          if(this.doc.rinchen?.enabled && !this.composing && !this.composition && !this.rendering) {
+            const restore=this.root.contains(document.activeElement);
+            this.render(this.doc,restore?(this.selection()||this.savedSelection):null);
+          }
+        }).catch(() => {
+          this.rinchenResult={status:'deferred',reason:'font-load-failed'};
+          this.root.dispatchEvent(new Event('rinchenlayout'));
+        }).finally(() => {this.rinchenFontRequest=null;});
+      }
+    }
+    this.root.dataset.rinchenState=this.rinchenResult.status;
+    this.root.dispatchEvent(new Event('rinchenlayout'));
+  }
+  renderDocument(doc, selection = null, projection = null) {
     const {rinchenPositions = [], reusePages = 0} = projection || {};
     const renderKey = projection ? JSON.stringify(doc) : null;
     const oldEditors = this.editors();

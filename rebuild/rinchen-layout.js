@@ -1,7 +1,7 @@
 import {rinchenDisplayCandidates} from './rinchen-display.js';
 
 const signature = positions => JSON.stringify(positions.map(p=>[p.block,p.offset,p.breaks]));
-// Opt-in layout API, not yet called by application controls. Context must be
+// Bounded layout API used by enabled application controls. Context must be
 // derived from each current layout, not cached page numbers. This is a bounded
 // fixed-point solver for the web adaptation, not proof of native GDI parity.
 export function layoutRinchen(editor, doc, settings, contextForLine, {selection, maxPasses=12, incremental=true} = {}) {

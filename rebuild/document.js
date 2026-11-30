@@ -1,3 +1,4 @@
+import {newRinchen, normalizeRinchen} from './rinchen-settings.js';
 import { newDzogThik, normalizeDzogThik } from "./dzog-thik.js";
 import { newYiGo, normalizeYiGo } from "./yi-go.js";
 import { paperMargins, normalizePaperMargins } from "./paper.js";
@@ -47,6 +48,7 @@ export function newDocument() {
     annotations: newAnnotations(),
     yiGo: newYiGo(),
     dzog: newDzogThik(),
+    rinchen: newRinchen(),
     imageAssets: [],
     pageImages: [],
     inlineImages: [],
@@ -186,11 +188,13 @@ export function loadDocument(input) {
   d.annotations = normalizeAnnotations(input.annotations);
   d.yiGo = normalizeYiGo(input.yiGo);
   d.dzog = normalizeDzogThik(input.dzog);
+  d.rinchen = normalizeRinchen(input.rinchen);
   d.html = sanitizeHTML(d.html);
   validate(d);
   return d;
 }
 export function validate(d) {
+  normalizeRinchen(d.rinchen);
   normalizeFolioPhrase(d.folio);
   normalizeDzogThik(d.dzog);
   const bounded = (value, min, max, label) => {

@@ -55,6 +55,13 @@ const editor = new VisualEditor(
   updateStatus,
   checkpoint,
 );
+$("#pages").addEventListener('rinchenlayout', () => {
+  const result=editor.rinchenResult, field=$("#rinchen-status");
+  field.hidden=!editor.doc?.rinchen?.enabled;
+  field.textContent=result?.status==='stable'?'Rinchen on':result?.status==='unresolved'
+    ?'Rinchen paused: layout did not stabilize':result?.reason==='font-load-failed'
+    ?'Rinchen font unavailable':'Rinchen waiting for fonts or editing';
+});
 const setDoc = (d) => {
   doc = d;
   editor.render(doc, editor.savedSelection);
@@ -99,6 +106,7 @@ function updateStatus() {
   for (const button of document.querySelectorAll("[data-command]")) button.disabled = !commandAvailable(button.dataset.command);
   for (const id of ["window-title", "font-family", "font-size"]) $("#" + id).disabled = !documentOpen;
   if (!documentOpen) {
+    $("#rinchen-status").hidden = true;
     $("#window-title").value = "No document open";
     document.title = "PechaMaker — No document open";
     $("#document-state").textContent = "Create a document or open a saved copy";
@@ -420,6 +428,7 @@ async function execute(command) {
     annotations: () => annotations.open(),
     yiGo: () => yiGo.open(),
     dzog: () => dialogs.open("dzog"),
+    rinchen: () => dialogs.open("rinchen"),
     line: () => dialogs.open("line"),
     paper: () => dialogs.open("paper"),
     placement: () => dialogs.open("placement"),
@@ -626,7 +635,7 @@ const menus = {
     item("Cursor Movement Scrolls to Page", "scrollToPage", "", () => editor.scrollToPage),
     item("Wrap to Window", "wrapToWindow", "", () => editor.wrapToWindow),
     null,
-    unavailable("Rinchen Pung Shad Conversion"),
+    item("Rinchen Pung Shad Conversion", "rinchen", "", () => doc.rinchen.enabled),
     item("Dzog Thik (end Mark) Controls...", "dzog"),
     item("Yi-go Controls...", "yiGo", "Ctrl+Y"),
   ],
@@ -1148,7 +1157,7 @@ function refreshFontLayout(forPrint = false) {
         document.activeElement.matches('input, select, textarea') || matchMedia('print').matches))) return;
   fontLayoutPending = false;
   // Continuous CSS layout already follows new font metrics; retain its host.
-  if (editor.wrapToWindow) return;
+  if (editor.wrapToWindow && !doc.rinchen.enabled) return;
   const selection = editor.selection() || editor.savedSelection;
   const restore = editor.root.contains(document.activeElement);
   const workspace = $('#workspace'), top = workspace.scrollTop, left = workspace.scrollLeft;
@@ -1173,3 +1182,7 @@ document.addEventListener('focusout', scheduleFontLayout);
 document.addEventListener('close', scheduleFontLayout, true);
 document.addEventListener('compositionend', scheduleFontLayout);
 window.addEventListener('afterprint', scheduleFontLayout);
+
+window.addEventListener('resize', () => {
+  if(documentOpen && doc.rinchen.enabled && editor.wrapToWindow){fontLayoutPending=true;scheduleFontLayout();}
+});
