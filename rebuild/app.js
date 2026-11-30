@@ -1,3 +1,4 @@
+import {contentFormat, contentFile, applyContentFile, contentChanged} from './content-file.js';
 import {annotationFormat, annotationFile, applyAnnotationFile} from './annotation-file.js';
 import {layoutFormat, layoutTemplate, applyLayoutTemplate} from './layout-template.js';
 import { CharacterSelect } from './character-select.js';
@@ -175,6 +176,17 @@ function save() {
   updateStatus();
   status("Saved in the web rebuild format (.pecha-web).");
 }
+function saveContent() {
+  try {
+    const artifact = contentFile({...doc, html:editor.collect()});
+    applyContentFile(doc, artifact);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(artifact, null, 2)], {type:"application/json"}));
+    a.download = doc.name.replace(/\.(pecha-web|txt)$/, "") + ".pecha-content";
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    status("Saved web content (.pecha-content). Page layout is not included.");
+  } catch (error) { status(error.message); }
+}
 function saveAnnotations() {
   try {
     const artifact = annotationFile(doc);
@@ -253,7 +265,8 @@ function toggle(key) {
   editor.render(doc, editor.savedSelection);
   updateStatus();
 }
-function confirmReplacement() {
+function confirmReplacement(scope = "document") {
+  if (scope === "content" && !contentChanged({...doc,html:editor.collect()}, savedCopy || newDocument())) return Promise.resolve(true);
   if (!dirty) return Promise.resolve(true);
   const dialog = $("#confirm-replace");
   if (dialog.open) return Promise.resolve(false);
@@ -495,6 +508,7 @@ async function execute(command) {
     goto: () => goToPage.open(),
     saveTemplate: saveLayoutTemplate,
     saveAnnotations,
+    saveContent,
     loadTemplate: () => $("#layout-template-file").click(),
     characters: () => characters.open(),
     example: () => {
@@ -533,7 +547,7 @@ const menus = {
     null,
     item("Save", "save", "Ctrl+S"),
     item("Save As...", "saveAs"),
-    unavailable("Save Content Only..."),
+    item("Save Content Only...", "saveContent"),
     item("Save Annotations Only...", "saveAnnotations"),
     item("Save Template Only...", "saveTemplate"),
     item("Auto Save...", "autoSave"),
@@ -850,7 +864,8 @@ $("#open-file").onchange = async (e) => {
   try {
     const text = await f.text();
     if (/\.pxa$/i.test(f.name)) throw Error("Native .pxa files are not connected yet. Choose a .pecha-annotations file.");
-    let next;
+    if (/\.pxc$/i.test(f.name)) throw Error("Native .pxc files are not connected yet. Choose a .pecha-content file.");
+    let next, contentOnly = false;
     if (f.name.endsWith(".txt")) {
       next = newDocument();
       next.name = f.name;
@@ -870,12 +885,19 @@ $("#open-file").onchange = async (e) => {
         else applyTemplate(input, f.name);
         e.target.value = ""; return;
       }
-      next = loadDocument(input);
+      if (input?.format === contentFormat) {
+        if (doc !== original || documentOpen !== wasOpen) throw Error("The document changed; choose the content file again.");
+        editor.finishComposition(true);
+        next = applyContentFile(documentOpen ? doc : newDocument(), input);
+        contentOnly = true;
+      } else next = loadDocument(input);
     }
-    if (!(await confirmReplacement())) {
+    if (!(await confirmReplacement(contentOnly ? "content" : "document"))) {
       e.target.value = "";
       return;
     }
+    if (contentOnly && (doc !== original || documentOpen !== wasOpen)) throw Error("The document changed; choose the content file again.");
+    const keepWrap = contentOnly && documentOpen && editor.wrapToWindow;
     undo = [];
     redo = [];
     doc = next;
@@ -884,11 +906,11 @@ $("#open-file").onchange = async (e) => {
     savedCopy = clone(doc);
     editor.typeover = false;
     editor.savedSelection = null;
-    editor.wrapToWindow = false;
+    editor.wrapToWindow = keepWrap;
     editor.render(doc);
-    dirty = false;
+    dirty = contentOnly;
     updateStatus();
-    status("Opened " + f.name);
+    status(contentOnly ? "Opened content with the current layout. Save a full document to keep both." : "Opened " + f.name);
   } catch (err) {
     status(err.message);
   }

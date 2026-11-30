@@ -326,3 +326,19 @@ selection restoration, undo/redo and blank-document startup after Close. Export
 does not save dirty body edits or reset the full-save Revert baseline. Native
 `.pxa` compatibility remains unavailable. Run
 `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/annotation-file.browser.mjs`.
+
+File → Save Content Only exports `.pecha-content` files. Open loads their body
+text/styles, default fonts, font history, images, note sets, numbering starts/title
+flags, yi-go, dzog thik and kerning into the current layout. Paper/margins, page
+types/counts, frame and line geometry, outside annotation space, placement and
+number appearance stay with the receiving document. Content export follows full
+Save's policy of omitting inactive yi-go images and unreferenced assets.
+
+Loading validates before replacement. Unsaved content or note changes prompt to
+save/discard/cancel; preserved layout-only changes do not. Sequential content
+files can reuse one loaded template. Content loading resets Typeover and old
+undo history, retains Wrap to Window, and starts from default layout after Close.
+The assembled content-plus-layout document stays unsaved until a full Save; its
+initial assembled state is the Revert baseline. Content export does not move
+that baseline. Native `.pxc` encoding and original runtime behavior remain open.
+Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/content-file.browser.mjs`.
