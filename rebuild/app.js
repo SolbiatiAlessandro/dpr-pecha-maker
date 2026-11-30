@@ -1,3 +1,5 @@
+import {importDCT,inspectDCT} from './dct-import.js';
+import {DCTDialog} from './dct-dialog.js';
 import {logicalFontFamily} from './rinchen-display.js';
 import {FormatNavigation} from './format-codes.js';
 import {importRTF} from './rtf-import.js';
@@ -37,7 +39,7 @@ let doc = new URLSearchParams(location.search).has("demo")
   undo = [],
   redo = [],
   menu = null;
-const commandsWithoutDocument = new Set(["new", "open", "importRTF", "example", "about", "autoSave", "recover", "toolbar"]);
+const commandsWithoutDocument = new Set(["new", "open", "importRTF", "importDCT", "example", "about", "autoSave", "recover", "toolbar"]);
 const commandAvailable = command => (documentOpen || commandsWithoutDocument.has(command)) &&
   !(editor.wrapToWindow && ['print', 'marginsVisible'].includes(command));
 const checkpoint = (selection = editor.selection() || editor.savedSelection) => {
@@ -70,6 +72,7 @@ const setDoc = (d) => {
   updateStatus();
 };
 const printOptions = new PrintOptions(() => doc, editor);
+const dctDialog = new DCTDialog();
 const goToPage = new GoToPage(editor);
 const formatNavigation = new FormatNavigation(editor, status);
 const characters = new CharacterSelect(() => doc, editor, checkpoint);
@@ -381,6 +384,7 @@ async function execute(command) {
     nextFormat: () => formatNavigation.move(1),
     open: () => $("#open-file").click(),
     importRTF: () => $("#rtf-file").click(),
+    importDCT: () => $("#dct-file").click(),
     save,
     autoSave: () => {
       $("#auto-save-enabled").checked = recovery.preferences.enabled;
@@ -584,7 +588,7 @@ const menus = {
     null,
     item("Export to RTF...", "exportRTF"),
     item("Import RTF file...", "importRTF"),
-    unavailable("Import .DCT (TibetDoc) File..."),
+    item("Import .DCT (TibetDoc) File...", "importDCT"),
     null,
     item("Print...", "print", "Ctrl+P"),
     item("Page and Printer Setup...", "paper"),
@@ -886,20 +890,29 @@ $("#pages").addEventListener("beforeinput", e => {
   if (editor.composition || e.isComposing) return;
   checkpoint();
 }, true);
-$("#open-file").onchange = $("#rtf-file").onchange = async (e) => {
+$("#open-file").onchange = $("#rtf-file").onchange = $("#dct-file").onchange = async (e) => {
   const f = e.target.files[0], original = doc, wasOpen = documentOpen;
   if (!f) return;
   try {
-    const isRTF = /\.rtf$/i.test(f.name);
+    const isRTF = /\.rtf$/i.test(f.name), isDCT = /\.dct$/i.test(f.name);
     if (isRTF && f.size > 24000000) throw Error("Choose an RTF file smaller than 24 MB.");
-    const text = isRTF ? new Uint8Array(await f.arrayBuffer()) : await f.text();
+    if (isDCT && f.size > 4000000) throw Error("Choose a DCT file smaller than 4 MB.");
+    const text = isRTF || isDCT ? new Uint8Array(await f.arrayBuffer()) : await f.text();
     if (/\.pxa$/i.test(f.name)) throw Error("Native .pxa files are not connected yet. Choose a .pecha-annotations file.");
     if (/\.pxc$/i.test(f.name)) throw Error("Native .pxc files are not connected yet. Choose a .pecha-content file.");
     let next, contentOnly = false, importWarnings = [];
-    if (isRTF) {
-      if (doc !== original || documentOpen !== wasOpen) throw Error("The document changed; choose the RTF file again.");
+    if (isRTF || isDCT) {
+      if (doc !== original || documentOpen !== wasOpen) throw Error("The document changed; choose the import file again.");
       editor.finishComposition(true);
-      const result = importRTF(text, documentOpen ? doc : newDocument(), f.name);
+      let options;
+      if(isDCT){
+        const inspection=inspectDCT(text), selection=editor.selection()||editor.savedSelection;
+        options=await dctDialog.choose(f.name,inspection);
+        if(!options){if(doc===original&&documentOpen===wasOpen)editor.restore(selection);e.target.value="";return;}
+        if(doc!==original||documentOpen!==wasOpen)throw Error("The document changed; choose the DCT file again.");
+      }
+      const result = isDCT ? importDCT(text, documentOpen ? doc : newDocument(), options, f.name)
+        : importRTF(text, documentOpen ? doc : newDocument(), f.name);
       next = result.doc; importWarnings = result.warnings; contentOnly = true;
     } else if (f.name.endsWith(".txt")) {
       next = newDocument();
@@ -945,7 +958,7 @@ $("#open-file").onchange = $("#rtf-file").onchange = async (e) => {
     editor.render(doc);
     dirty = contentOnly;
     updateStatus();
-    status(isRTF ? "Imported body from " + f.name + " with the current layout. Save a full document to keep both. " + importWarnings.join(" ") : contentOnly ? "Opened content with the current layout. Save a full document to keep both." : "Opened " + f.name);
+    status(isRTF || isDCT ? "Imported body from " + f.name + " with the current layout. Save a full document to keep both. " + importWarnings.join(" ") : contentOnly ? "Opened content with the current layout. Save a full document to keep both." : "Opened " + f.name);
   } catch (err) {
     status(err.message);
   }

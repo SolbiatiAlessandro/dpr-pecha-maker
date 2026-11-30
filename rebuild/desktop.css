@@ -929,3 +929,13 @@ span[data-rinchen-display] {
 .character-footer output { flex: 1; min-width: 130px; }
 .character-error { color: #9d2929; }
 @media (max-width: 600px) { .character-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); } #character-select { padding: 16px; } }
+
+#dct-import { width: 600px; padding: 22px; }
+#dct-import h2 { margin: 0 0 12px; }
+#dct-import .dct-filename { overflow-wrap: anywhere; }
+#dct-import fieldset { margin: 12px 0; }
+#dct-import .field { margin: 8px 0; }
+#dct-import footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+#dct-import .dct-error { color: #a51c30; }
+#dct-import details { font-size: 14px; overflow-wrap: anywhere; }
+@media (max-width: 560px) { #dct-import { padding: 16px; } }

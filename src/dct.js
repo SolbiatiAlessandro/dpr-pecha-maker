@@ -37,7 +37,7 @@ const Dct = (() => {
     if (typeof result.remapDiacritics !== 'boolean') throw new Error('Invalid DCT diacritic remapping choice.');
     return {tibetanSize:result.tibetanSize,latinSize:result.latinSize,latinFont:result.latinFont,diacriticSize:result.diacriticSize,diacriticFont:result.diacriticFont,remapDiacritics:result.remapDiacritics};
   }
-  function read(input, Engine, table, base = null, options = {}) {
+  function read(input, Engine, table, base = null, options = {}, onEvent = null) {
     const typography = importSettings(options, Engine), tibetanSize = typography.tibetanSize * .75;
     const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
     if (!bytes.length || bytes.length > 4000000) throw new Error('DCT import requires a file smaller than 4 MB.');
@@ -85,6 +85,7 @@ const Dct = (() => {
     let font = null, output = '', unknown = 0;
     const ansi = new TextDecoder('windows-1252');
     const emit = (text, kind) => {
+      onEvent?.({kind:'text',text,fontKind:kind===true?'tibetan':kind==='diacritic'?'diacritic':'latin'});
       if (font !== kind) {
         output += kind === true ? `{font:${tibetanFont} ${tibetanSize}}` : kind === 'diacritic' ? `{font:${typography.diacriticFont} ${typography.diacriticSize}}` : `{font:${typography.latinFont} ${typography.latinSize}}`;
         font = kind;
@@ -113,10 +114,10 @@ const Dct = (() => {
       if (c === 10 || c === 11) {
         // Additional native records cannot safely be treated as prose.
         if (c === 10 && /^(?:\d+|hdr)\t/.test(Array.from(bytes.subarray(pos,pos+24),b=>String.fromCharCode(b)).join(''))) throw new Error('Multiple DCT body records or trailing metadata are not supported yet.');
-        output += '\n';continue;
+        output += '\n';onEvent?.({kind:'paragraph'});continue;
       }
-      if (c === 9) {output += '\t';continue;}
-      if (c === 12) {output += '{page}';continue;}
+      if (c === 9) {output += '\t';onEvent?.({kind:'tab'});continue;}
+      if (c === 12) {output += '{page}';onEvent?.({kind:'page'});continue;}
       if (c >= 16 && c <= 23) {
         const b = following();
         if (c === 21) {
@@ -133,9 +134,9 @@ const Dct = (() => {
         if (c === 25 && control === 101) {
           // Native import begins a new line except when entering at body byte 0.
           // The matching close returns to left alignment, not the prior style.
-          if (centered || pos-2 !== bodyStart) output += '\n';
+          if (centered || pos-2 !== bodyStart) {output += '\n';onEvent?.({kind:'paragraph'});}
           centered = !centered;
-          output += centered ? '{c}' : '{l}';
+          output += centered ? '{c}' : '{l}';onEvent?.({kind:'alignment',align:centered?'center':'left'});
         } else warnings.add('Unsupported DCT formatting control records were ignored. Check alignment, styling and spacing.');
         continue;
       }

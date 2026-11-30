@@ -429,3 +429,24 @@ parity remain open. Run `node rebuild/test/rinchen-controls.browser.mjs`.
 Caret font controls, Character Select, Hard Shad recognition and yi-go prefixes
 use the logical source font when a caret or first character is projected.
 The temporary display face is excluded from document font history.
+
+File → Import .DCT (TibetDoc) File and Open .dct now show import settings for
+Latin, Tibetan and diacritical text. The bounded existing decoder supports one
+PKTC5 or numeric TibetDoc2–5 body record, including known older-slot corrections,
+CSX+ Unicode equivalents, center/left toggles, tabs, returns and explicit pages.
+Consecutive same-kind glyphs share text runs for Tibetan shaping. Tibetan uses
+Jomolhari at75% of the legacy point size; Latin and diacritical sizes/fonts are
+independent. Diacritical text uses a Unicode substitute instead of Times_CSX+.
+Accepted choices remain available for later imports in the current session.
+
+The receiving page layout, notes, numbering, yi-go and Rinchen settings remain.
+Imported body/page images are replaced; the yi-go asset is retained. The combined
+document is unsaved, with Save/Discard/Cancel replacement, an imported Revert
+baseline, recovery and stale-read/settings guards. Invalid headers, oversized
+files, unsupported structural controls and multiple body records reject before
+replacement. Unknown glyphs remain visible as U+FFFD with reported counts.
+
+Import is experimental: most source formatting/layout, native TCC typeface and
+installed-font checks, exact glyph/ornament mappings and Windows dialog/runtime
+comparison remain open. This does not provide native DCT export or complete
+TibetDoc compatibility. Run `node rebuild/test/dct-import.browser.mjs`.
