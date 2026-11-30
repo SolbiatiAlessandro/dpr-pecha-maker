@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {rinchenCandidates, rinchenEvents, rinchenVowelCount} from '../rinchen-pung.js';
+import {rinchenCandidates, rinchenEvents, rinchenVowelCount, rinchenLineEligible} from '../rinchen-pung.js';
 let checks = 0;
 function check(name, text, expected, options = {}, eventOptions = {}) {
   const events = rinchenEvents(text, eventOptions), before = JSON.stringify(events);
@@ -35,4 +35,18 @@ check('Latin text is not a Tibetan Unicode syllable', 'ABC།', []);
 const changedFont = rinchenEvents('ཀ།');changedFont[1].recognized=false;
 assert.deepEqual(rinchenCandidates(changedFont,{eligible:true}),[]);checks++;
 for(const [char,n] of [['ཀ',0],['ྐ',0],['ཱ',0],['ི',1],['ུ',1],['ཱུ',1],['ཱི',1],['ེ',1],['ཻ',1],['ོ',1],['ཽ',1],['ྀ',1],['ཾ',0]]) {assert.equal(rinchenVowelCount(char),n,char);checks++;}
+for(const [name,settings,context,expected] of [
+ ['disabled',{}, {documentLine:2},false],
+ ['missing line',{enabled:true},{},false],
+ ['invalid line',{enabled:true},{documentLine:0},false],
+ ['first ordinary line',{enabled:true},{documentLine:1},false],
+ ['later ordinary line',{enabled:true},{documentLine:2},true],
+ ['first body line',{enabled:true},{documentLine:1,pecha:true},true],
+ ['first title line',{enabled:true,titlePages:true},{documentLine:1,pecha:true,title:true},false],
+ ['titles disabled',{enabled:true},{documentLine:2,pecha:true,title:true},false],
+ ['later global title line',{enabled:true,titlePages:true},{documentLine:2,pecha:true,title:true},true],
+ ['yi-go blocks',{enabled:true},{documentLine:2,yigoShad:true},false],
+ ['yi-go exception',{enabled:true,afterYigo:true},{documentLine:2,yigoShad:true},true],
+ ['yi-go exception does not override first-line gate',{enabled:true,afterYigo:true},{documentLine:1,yigoShad:true},false]
+]){assert.equal(rinchenLineEligible(settings,context),expected,name);checks++;}
 console.log(`PASS: ${checks} Rinchen Pung analyzer assertions; source events unchanged; rendering not connected.`);

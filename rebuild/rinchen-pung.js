@@ -62,3 +62,15 @@ export function rinchenEvents(text, {recognized = true, hardShads = []} = {}) {
   }
   return events;
 }
+
+// Static 2.9 gate: documentLine is the 1-based global line-record index, not
+// the line within its page. The older guide describes title-page first lines
+// differently; native runtime confirmation remains necessary before UI parity.
+export function rinchenLineEligible({enabled = false, titlePages = false, afterYigo = false} = {},
+  {documentLine, pecha = false, title = false, yigoShad = false} = {}) {
+  if (!enabled || !Number.isInteger(documentLine) || documentLine < 1) return false;
+  if (yigoShad && !afterYigo) return false;
+  if (!pecha) return documentLine !== 1;
+  if (title) return documentLine !== 1 && titlePages;
+  return true;
+}

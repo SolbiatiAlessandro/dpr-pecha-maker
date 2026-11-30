@@ -223,3 +223,15 @@ eligibility defaults to unresolved/off. Native legacy compound glyphs can differ
 from Unicode vowel counting, so this is not a complete native compatibility rule.
 Run `node rebuild/test/rinchen-pung.test.mjs` for its rule fixtures. Original
 page/title eligibility and display-only layout/clipboard integration remain open.
+
+`rinchen-lines.js` measures the mounted document editors without changing DOM,
+selection, focus or scroll. It maps visible line events to logical block/text/BR
+bookmarks and temporary DOM ranges, preserving continuation offsets and hard-shad
+metadata. Inline images block conversion; yi-go, annotations and folio decorations
+stay outside source events. Pass all pages after fonts/layout settle and outside
+IME composition. Superscript/subscript or transformed runs are marked uncertain.
+The static 2.9 eligibility helper uses the global line-record index; its title
+behavior differs from the older guide wording and still needs Windows checks.
+Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/rinchen-lines.browser.mjs`
+for measured wrapping, mixed fonts, blank lines, images, source mapping and PDF
+checks. These helpers remain disconnected from conversion UI and rendering.
