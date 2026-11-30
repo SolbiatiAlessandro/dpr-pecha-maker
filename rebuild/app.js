@@ -8,6 +8,7 @@ import {exportRTF} from './rtf-export.js';
 import {contentFormat, contentFile, applyContentFile, contentChanged} from './content-file.js';
 import {annotationFormat, annotationFile, applyAnnotationFile} from './annotation-file.js';
 import {layoutFormat, layoutTemplate, applyLayoutTemplate} from './layout-template.js';
+import {readNativeTemplate} from './native-template.js';
 import { CharacterSelect } from './character-select.js';
 import { savedYiGo } from './yi-go.js';
 import { GoToPage } from './go-to-page.js';
@@ -252,13 +253,13 @@ function saveLayoutTemplate() {
   // Exporting layout is not a full document save or a new Revert baseline.
   status("Saved web layout template (.pecha-layout). Document text is not included.");
 }
-function applyTemplate(input, name) {
+function applyTemplate(input, name, warnings = []) {
   editor.finishComposition(true);
   const hadDocument = documentOpen;
   const current = hadDocument ? {...doc, html:editor.collect()} : newDocument();
   const next = applyLayoutTemplate(current, input);
   if (hadDocument && JSON.stringify(layoutTemplate(current)) === JSON.stringify(layoutTemplate(next))) {
-    editor.restore(); status("The document already uses this layout."); return;
+    editor.restore(); status("The document already uses this layout. " + warnings.join(' ')); return;
   }
   if (editor.wrapToWindow && next.pecha &&
       !confirm("This layout uses Pecha Mode. Disable Wrap to Window to apply it?")) {
@@ -270,17 +271,22 @@ function applyTemplate(input, name) {
   if (next.pecha || !hadDocument) editor.wrapToWindow = false;
   doc = next; documentOpen = true; dirty = true;
   editor.render(doc, selection); updateStatus();
-  status("Applied " + name + ". Text, annotation text and numbering starts kept.");
+  status("Applied " + name + ". Text, annotation text and numbering starts kept. " + warnings.join(' '));
+}
+function applyNativeTemplate(text,name) {
+  const result=readNativeTemplate(text,documentOpen?doc:newDocument());
+  applyTemplate(result.template,name,result.warnings);
 }
 $("#layout-template-file").onchange = async e => {
   const file = e.target.files[0], original = doc, wasOpen = documentOpen;
   e.target.value = "";
   if (!file) return;
   try {
+    if (/\.pxt$/i.test(file.name) && file.size > 128000) throw Error("Native .pxt template exceeds 128 KB.");
     const text = await file.text();
     if (doc !== original || documentOpen !== wasOpen) throw Error("The document changed; choose the layout again.");
-    if (/\.pxt$/i.test(file.name)) throw Error("Native .pxt templates are not connected yet. Choose a .pecha-layout template.");
-    applyTemplate(JSON.parse(text), file.name);
+    if (/\.pxt$/i.test(file.name)) applyNativeTemplate(text,file.name);
+    else applyTemplate(JSON.parse(text), file.name);
   } catch (error) { status(error.message); }
 };
 function status(text) {
@@ -910,7 +916,12 @@ $("#open-file").onchange = $("#rtf-file").onchange = $("#dct-file").onchange = a
     const isRTF = /\.rtf$/i.test(f.name), isDCT = /\.dct$/i.test(f.name);
     if (isRTF && f.size > 24000000) throw Error("Choose an RTF file smaller than 24 MB.");
     if (isDCT && f.size > 4000000) throw Error("Choose a DCT file smaller than 4 MB.");
+    if (/\.pxt$/i.test(f.name) && f.size > 128000) throw Error("Native .pxt template exceeds 128 KB.");
     const text = isRTF || isDCT ? new Uint8Array(await f.arrayBuffer()) : await f.text();
+    if (/\.pxt$/i.test(f.name)) {
+      if(doc!==original||documentOpen!==wasOpen)throw Error("The document changed; choose the layout again.");
+      applyNativeTemplate(text,f.name);e.target.value="";return;
+    }
     if (/\.pxa$/i.test(f.name)) throw Error("Native .pxa files are not connected yet. Choose a .pecha-annotations file.");
     if (/\.pxc$/i.test(f.name)) throw Error("Native .pxc files are not connected yet. Choose a .pecha-content file.");
     let next, contentOnly = false, importWarnings = [];

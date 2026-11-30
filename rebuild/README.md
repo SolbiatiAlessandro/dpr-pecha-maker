@@ -307,7 +307,7 @@ body text/styles, fonts, images, annotation text, numbering starts, yi-go/dzog
 settings and view preferences. Exporting a template does not save dirty body text
 or replace the last full-save baseline used by Revert. Opening a template after
 Close starts a blank document with that layout. Invalid fields or geometry leave
-the document unchanged; native `.pxt` import/export remains unavailable.
+the document unchanged. Native `.pxt` 0.1 layout import is also available; native template export remains unavailable.
 
 Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/layout-template.browser.mjs`
 for export boundaries, application, selection/history, lifecycle, invalid files,
@@ -452,3 +452,20 @@ Import is experimental: most source formatting/layout, native TCC typeface and
 installed-font checks, exact glyph/ornament mappings and Windows dialog/runtime
 comparison remain open. This does not provide native DCT export or complete
 TibetDoc compatibility. Run `node rebuild/test/dct-import.browser.mjs`.
+
+
+Native layout templates (`.pxt`) load through Pecha → Load Layout Template or
+File → Open. The bounded standalone INI reader preserves receiving content,
+annotations, numbering starts, fonts, images, automatic marks and DPR settings.
+It maps native thousandths-of-inch paper dimensions/margins, first-baseline
+positions, frame BGR colors, cumulative page-type ends and number placement.
+Tibetan number size uses the existing legacy-to-Unicode 0.75 ratio. Missing
+settings retain current values. Unknown/duplicate fields, unsupported versions,
+invalid geometry and active outer-box squeezing reject before application.
+A number-font index cannot identify a font without a font table and produces a
+warning; inactive squeeze values are not retained. DPR sections retain their
+own title/opening counts. This is experimental format compatibility, with
+original font metrics, print geometry and Windows runtime verification open.
+
+Run `node rebuild/test/native-template.browser.mjs` with `BASE_URL` for native
+layout mapping, atomic rejection, retention, undo, lifecycle, Save/Open and PDF.

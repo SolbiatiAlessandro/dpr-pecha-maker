@@ -4,7 +4,7 @@ import {normalizePaperMargins} from './paper.js';
 export const layoutFormat = 'pechamaker-web-layout';
 // Layout scope follows the guide's template/content distinction and the
 // independently researched native template fields. This is a web format;
-// native PXT encoding, font metrics and unsupported native boxes remain open.
+// native font metrics and unsupported native boxes remain open.
 const fields = ['paper','pecha','height','doubleGap','counts','types','placement',
   'line.height','line.baseline','line.tab','line.raise',
   'annotations.outsideLeft','annotations.outsideRight',
@@ -39,7 +39,7 @@ function readShape(shape, value, path = 'layout') {
 }
 export function applyLayoutTemplate(current, input) {
   if (input?.format !== layoutFormat || input.version !== 1)
-    throw Error('Choose a web layout template (.pecha-layout). Native .pxt templates are not connected yet.');
+    throw Error('Choose a web layout template (.pecha-layout), or load a native .pxt file through the file picker.');
   const layout = readShape(layoutTemplate(newDocument()).layout, input.layout);
   const next = clone(current);
   for (const path of fields) set(next, path, get(layout, path));
