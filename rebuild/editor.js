@@ -1147,16 +1147,8 @@ export class VisualEditor {
   }
   toggleAcrossPages(command) {
     const s = getSelection(), r = s.rangeCount ? s.getRangeAt(0) : null;
-    if (r && !s.isCollapsed && [...this.root.querySelectorAll('[data-hard-shad]')].some(n => r.intersectsNode(n))) {
-      // Browser formatting skips non-editable atoms. Apply the same target
-      // to the logical selection, retaining the marker as one character.
-      const on = !this.commandActive(command);
-      this.format(command === 'bold' ? {fontWeight: on ? 'bold' : 'normal'} :
-        command === 'italic' ? {fontStyle: on ? 'italic' : 'normal'} :
-        {textDecoration: on ? 'underline' : 'none'});
-      return true;
-    }
-    if (!this.spansPages()) return false;
+    const shads = r && !s.isCollapsed ? [...this.root.querySelectorAll('[data-hard-shad]')].filter(n => r.intersectsNode(n)) : [];
+    if (!this.spansPages() && !shads.length) return false;
     const selection = this.selection(), target = !this.commandActive(command);
     const range = getSelection().getRangeAt(0), parts = [];
     for (const page of this.editors()) {
@@ -1170,11 +1162,21 @@ export class VisualEditor {
     // A browser command acts on one editing host. Apply one consistent target
     // state to each selected page, then collect/reflow once as one undo step.
     this.rendering = true;
+    // Native formatting can split inherited decoration at selection edges,
+    // while CSS text-decoration:none cannot cancel an ancestor's underline.
+    // Let the command edit the shad's text, then rehydrate its atomic wrapper.
+    for (const shad of shads) shad.removeAttribute('contenteditable');
     try {
       for (const { page, part } of parts) {
         page.focus({ preventScroll: true });
         getSelection().setBaseAndExtent(part.startContainer, part.startOffset, part.endContainer, part.endOffset);
-        if (document.queryCommandState(command) !== target) document.execCommand(command);
+        if (this.commandActive(command) !== target) {
+          document.execCommand(command);
+          // Chromium can report the first run as the state of a mixed range.
+          // Recheck actual text styles; a second toggle applies the target
+          // after the first command has normalized that mixed selection.
+          if (this.commandActive(command) !== target) document.execCommand(command);
+        }
       }
       this.doc.html = this.collect();
     } finally {

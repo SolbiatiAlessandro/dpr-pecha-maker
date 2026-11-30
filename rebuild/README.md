@@ -207,3 +207,9 @@ native legacy keyboard/font recognition and native file interchange remain open.
 Automatic Rinchen Pung conversion is still unavailable, so its exclusion behavior
 cannot yet be verified. Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node
 rebuild/test/hard-shad.browser.mjs` for the browser regression checks.
+
+Hard Shad formatting also handles inherited decoration: removing underline from
+only a shad preserves the underlined text on either side. Mixed selections use
+one formatting state across text and markers, with a single application undo
+step. `rebuild/test/shad-format.browser.mjs` covers nested and cross-page ranges,
+undo/redo, saved documents and PDF output; `BASELINE=1` runs against Git HEAD.
