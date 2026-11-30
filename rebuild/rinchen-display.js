@@ -68,3 +68,8 @@ export function applyRinchenPositions(source, positions) {
   }
   return count;
 }
+
+// Font choices and source decorations must not inherit the disposable face.
+export function logicalFontFamily(element) {
+  return getComputedStyle(element.closest('[data-rinchen-display]')?.parentElement || element).fontFamily;
+}

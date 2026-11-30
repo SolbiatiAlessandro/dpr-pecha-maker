@@ -1,3 +1,4 @@
+import {logicalFontFamily} from './rinchen-display.js';
 import {FormatNavigation} from './format-codes.js';
 import {importRTF} from './rtf-import.js';
 import {exportRTF} from './rtf-export.js';
@@ -139,13 +140,13 @@ function updateStatus() {
   if (p) {
     const style = getComputedStyle(node);
     if (!["font-size", "font-family"].includes(document.activeElement?.id)) {
-      const family = primaryFont(style.fontFamily);
+      const family = primaryFont(logicalFontFamily(node));
       if ([...$("#font-family").options].some((o) => o.value === family))
         $("#font-family").value = family;
       $("#font-size").value = Math.round(parseFloat(style.fontSize) * 0.75);
     }
     $("#font-status").textContent =
-      style.fontFamily.replaceAll('"', "") +
+      logicalFontFamily(node).replaceAll('"', "") +
       ", " +
       Math.round(parseFloat(style.fontSize) * 0.75) +
       " pt";
@@ -486,7 +487,7 @@ async function execute(command) {
       // Native legacy keyboard/font maps remain a separate compatibility task.
       const s = getSelection(), node = s.anchorNode;
       const element = node?.nodeType === Node.TEXT_NODE ? node.parentElement : node;
-      if (!element?.closest('.page-editor') || primaryFont(getComputedStyle(element).fontFamily).toLowerCase() !== 'jomolhari') {
+      if (!element?.closest('.page-editor') || primaryFont(logicalFontFamily(element)).toLowerCase() !== 'jomolhari') {
         status('Choose Jomolhari at the insertion point to insert a Hard Shad.');
         return;
       }

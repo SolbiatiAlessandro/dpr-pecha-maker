@@ -1,3 +1,4 @@
+import {logicalFontFamily} from './rinchen-display.js';
 import { normalizeFontCatalog, primaryFont } from "./document.js";
 
 // Retain fonts used earlier in this document, including runs removed later.
@@ -7,7 +8,7 @@ export function collectFontCatalog(doc, root) {
   const families = [...previous.families, primaryFont(doc.font)], sizes = [...previous.sizes, doc.size];
   for (const node of root.querySelectorAll(".page-editor, .page-editor [style]")) {
     const style = getComputedStyle(node);
-    families.push(primaryFont(style.fontFamily));
+    families.push(primaryFont(logicalFontFamily(node)));
     sizes.push(Math.round(parseFloat(style.fontSize) * 75) / 100);
   }
   return normalizeFontCatalog({ families, sizes });

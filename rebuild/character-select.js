@@ -1,3 +1,4 @@
+import {logicalFontFamily} from './rinchen-display.js';
 import {primaryFont} from './document.js';
 
 const allowed = code => Number.isInteger(code) && code >= 0x20 && code <= 0x10ffff &&
@@ -95,7 +96,7 @@ export class CharacterSelect {
     this.editor.restore(this.selection);
     const node = getSelection().anchorNode;
     const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
-    const family = primaryFont(element && this.editor.root.contains(element) ? getComputedStyle(element).fontFamily : this.getDoc().font);
+    const family = primaryFont(element && this.editor.root.contains(element) ? logicalFontFamily(element) : this.getDoc().font);
     this.font.replaceChildren(...this.getDoc().fontCatalog.families.map(f => new Option(f, f)));
     if (![...this.font.options].some(o => o.value === family)) this.font.add(new Option(family, family));
     this.font.value = family;
@@ -108,7 +109,7 @@ export class CharacterSelect {
     this.el.close(); this.editor.restore(this.selection); this.checkpoint();
     const start = getSelection().getRangeAt(0).startContainer;
     const element = start.nodeType === Node.ELEMENT_NODE ? start : start.parentElement;
-    const sameFont = primaryFont(getComputedStyle(element).fontFamily) === this.font.value;
+    const sameFont = primaryFont(logicalFontFamily(element)) === this.font.value;
     this.editor.replaceAcrossPages({text:String.fromCodePoint(code),
       textStyle:sameFont ? {} : {fontFamily:this.font.value}, force:true});
     this.selection = this.editor.selection() || this.editor.savedSelection;

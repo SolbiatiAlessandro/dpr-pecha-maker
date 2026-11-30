@@ -1,3 +1,4 @@
+import {logicalFontFamily} from './rinchen-display.js';
 import { inlineGeometry } from './inline-images.js';
 import { annotationHTML } from './annotations.js';
 import { pageType } from './document.js';
@@ -56,7 +57,7 @@ export function prepareYiGo(page, doc, index, paragraph) {
   prefix.setAttribute('aria-hidden', 'true');
   prefix.innerHTML = doc.yiGo.mode === 'image' ? '' : doc.yiGo.html;
   Object.assign(prefix.style, { position: 'absolute', whiteSpace: 'pre', pointerEvents: 'none',
-    fontFamily: style.fontFamily, fontSize: style.fontSize, lineHeight: getComputedStyle(paragraph).lineHeight,
+    fontFamily: logicalFontFamily(node.parentElement), fontSize: style.fontSize, lineHeight: getComputedStyle(paragraph).lineHeight,
     color: style.color, top: '0px', left: '0px' });
   if (doc.yiGo.mode === 'image') {
     const placement = doc.yiGo.image, asset = doc.imageAssets.find(a => a.id === placement.asset);

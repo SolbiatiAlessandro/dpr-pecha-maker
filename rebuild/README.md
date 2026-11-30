@@ -426,3 +426,6 @@ which still needs comparison with Windows and the older guide. Unstable layouts
 fall back to ordinary shads with a visible status, after at most32 passes.
 Legacy fonts, original defaults, exact native glyph/font metrics and runtime
 parity remain open. Run `node rebuild/test/rinchen-controls.browser.mjs`.
+Caret font controls, Character Select, Hard Shad recognition and yi-go prefixes
+use the logical source font when a caret or first character is projected.
+The temporary display face is excluded from document font history.
