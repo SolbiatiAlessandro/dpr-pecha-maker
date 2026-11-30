@@ -284,6 +284,13 @@ export class VisualEditor {
         this.replaceAcrossPages({ text: "", force: true });
       }
     });
+    // Focus can leave a contenteditable before its queued selectionchange
+    // fires. Capture now, while the native document range is still available.
+    root.addEventListener("focusout", () => {
+      if (this.rendering || this.composition) return;
+      const selection = this.selection();
+      if (selection) this.savedSelection = selection;
+    });
     document.addEventListener("selectionchange", () => {
       const s = this.selection();
       this.paintSelection();
@@ -743,6 +750,10 @@ export class VisualEditor {
     this.onChange();
   }
   selection() {
+    // Number/text fields can collapse the browser's document range on focus.
+    // Their selection is not a new editing position; use savedSelection until
+    // the editor is focused again. This also protects delayed selectionchange.
+    if (document.activeElement?.matches("input, select, textarea")) return null;
     const s = getSelection();
     if (
       !s.rangeCount ||

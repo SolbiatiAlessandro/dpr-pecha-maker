@@ -276,3 +276,11 @@ The 21-pass fixture constructs 111 pages instead of 183 with identical measured
 glyph geometry and source. This reduces page construction, not the number of
 candidate passes; whole-source preparation/measurement and the default pass
 budget remain limitations. Application conversion controls remain disabled.
+
+Toolbar focus captures the document selection synchronously before a number or
+text field can collapse the browser range. While an input, select or textarea
+has focus, formatting and history use the captured logical selection. This
+prevents delayed selection events from turning range formatting into a phantom
+caret placeholder. Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/toolbar-selection.browser.mjs`
+for Tibetan text, delayed font events, backward cross-page ranges, caret typing,
+Escape and undo/redo checks. These are web regressions, not native parity proof.
