@@ -967,7 +967,37 @@ export class VisualEditor {
     renderAnnotations(paper, d, type, index);
     return { paper, editor };
   }
-  render(doc, selection = null, { rinchenPositions = [] } = {}) {
+  // A changed glyph can pull text back across the preceding page boundary.
+  // Rebuild that page as well; retain only the earlier, unchanged prefix.
+  rinchenUnchangedPages(previous, next) {
+    if (this.wrapToWindow) return 0;
+    const key = p => `${p.block}:${p.offset}:${p.breaks}`;
+    const before = new Set(previous.map(key)), after = new Set(next.map(key));
+    const changed = [...previous.filter(p => !after.has(key(p))), ...next.filter(p => !before.has(key(p)))];
+    const editors = this.editors();
+    let first = editors.length;
+    for (const mark of changed) {
+      const found = bookmarkedPoint(editors, mark);
+      if (!found) return 0;
+      first = Math.min(first, editors.indexOf(found.editor));
+    }
+    return changed.length ? Math.max(0, first-1) : 0;
+  }
+  render(doc, selection = null, projection = null) {
+    const {rinchenPositions = [], reusePages = 0} = projection || {};
+    const renderKey = projection ? JSON.stringify(doc) : null;
+    const oldEditors = this.editors();
+    let prefix = [], resume = null, continued = false;
+    if (reusePages > 0 && Number.isInteger(reusePages) && reusePages < oldEditors.length &&
+        renderKey === this.rinchenRenderKey && !this.wrapToWindow) {
+      const first = oldEditors[reusePages].firstElementChild;
+      resume = first && bookmark(oldEditors, first, 0);
+      if (resume) {
+        prefix = [...this.root.children].slice(0, reusePages);
+        continued = first.dataset.continuation === 'true';
+      }
+    }
+    this.rinchenRenderKey = renderKey;
     if (this.composition && doc !== this.doc) {
       clearTimeout(this.compositionTimer);
       this.composition = null;
@@ -977,10 +1007,21 @@ export class VisualEditor {
     this.doc = doc;
     if (doc.pecha) this.wrapToWindow = false;
     this.root.classList.toggle('wrap-to-window', this.wrapToWindow);
-    this.root.replaceChildren();
+    this.root.replaceChildren(...prefix);
     const source = document.createElement("div");
     source.innerHTML = sanitizeHTML(doc.html);
     applyRinchenPositions(source, rinchenPositions);
+    if (resume) {
+      const remaining = [...source.children].slice(resume.block);
+      if (remaining.length) {
+        remaining[0] = fragmentBetween(remaining[0], resume, null);
+        if (continued) remaining[0].dataset.continuation = 'true';
+        source.replaceChildren(...remaining);
+      } else {
+        // Defensive fallback if a stale bookmark cannot address source.
+        prefix = [];this.root.replaceChildren();
+      }
+    }
     hydrateInlineImages(source, doc);
     for (const shad of source.querySelectorAll('[data-hard-shad]')) {
       shad.contentEditable = 'false';
@@ -998,7 +1039,7 @@ export class VisualEditor {
       return;
     }
     const queue = [...source.children];
-    let index = 0,
+    let index = prefix.length,
       current = this.page(index);
     this.root.append(current.paper);
     let empty = true;

@@ -267,3 +267,12 @@ for physical/continuous wrapping, page changes, source/selection preservation,
 convergence and fallback checks. This API is not invoked by the application;
 conversion settings, live editing/clipboard integration and native runtime
 verification remain incomplete.
+
+The layout solver now reuses physical pages before the earliest changed glyph,
+rebuilding the preceding page too so shrinking a glyph can pull text backward.
+A full document-settings snapshot guards reuse; continuous window layout stays
+on the full path. Pass `{incremental:false}` to compare against full pagination.
+The 21-pass fixture constructs 111 pages instead of 183 with identical measured
+glyph geometry and source. This reduces page construction, not the number of
+candidate passes; whole-source preparation/measurement and the default pass
+budget remain limitations. Application conversion controls remain disabled.
