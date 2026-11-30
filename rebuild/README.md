@@ -213,3 +213,13 @@ only a shad preserves the underlined text on either side. Mixed selections use
 one formatting state across text and markers, with a single application undo
 step. `rebuild/test/shad-format.browser.mjs` covers nested and cross-page ranges,
 undo/redo, saved documents and PDF output; `BASELINE=1` runs against Git HEAD.
+
+`rinchen-pung.js` is an isolated, source-preserving analyzer for a caller-supplied
+visual line. It covers vowel counting, tsheg boundaries, Hard Shad and explicit
+Rinchen Pung exclusions, adjacent-shad cancellation and the Yang option. It is
+not connected to document rendering or menus yet. Callers must establish line
+eligibility, font recognition and original character positions; leading-shad
+eligibility defaults to unresolved/off. Native legacy compound glyphs can differ
+from Unicode vowel counting, so this is not a complete native compatibility rule.
+Run `node rebuild/test/rinchen-pung.test.mjs` for its rule fixtures. Original
+page/title eligibility and display-only layout/clipboard integration remain open.
