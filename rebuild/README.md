@@ -218,11 +218,10 @@ undo/redo, saved documents and PDF output; `BASELINE=1` runs against Git HEAD.
 visual line. It covers vowel counting, tsheg boundaries, Hard Shad and explicit
 Rinchen Pung exclusions, adjacent-shad cancellation and the Yang option. It is
 not connected to document rendering or menus yet. Callers must establish line
-eligibility, font recognition and original character positions; leading-shad
-eligibility defaults to unresolved/off. Native legacy compound glyphs can differ
+eligibility, font recognition and original character positions; leading shads use the statically reconstructed 1-based native positions. Native legacy compound glyphs can differ
 from Unicode vowel counting, so this is not a complete native compatibility rule.
 Run `node rebuild/test/rinchen-pung.test.mjs` for its rule fixtures. Original
-page/title eligibility and display-only layout/clipboard integration remain open.
+page/title runtime verification and display-only layout/clipboard integration remain open.
 
 `rinchen-lines.js` measures the mounted document editors without changing DOM,
 selection, focus or scroll. It maps visible line events to logical block/text/BR
@@ -235,3 +234,20 @@ behavior differs from the older guide wording and still needs Windows checks.
 Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/rinchen-lines.browser.mjs`
 for measured wrapping, mixed fonts, blank lines, images, source mapping and PDF
 checks. These helpers remain disconnected from conversion UI and rendering.
+
+`rinchen-display.js` is a disconnected display projection for settled DOM. It
+uses an OFL-licensed, renamed glyph subset built from the bundled public font:
+U+0F0D displays the original U+0F11 outline while source text stays U+0F0D.
+Color, size and decoration inherit. The sanitizer removes disposable wrappers.
+The browser fixtures compare rasterized glyphs and full saved documents, plus
+screen/PDF output. They are not evidence of Windows runtime equivalence.
+
+Load the display face explicitly with `document.fonts.load` before projection.
+The replacement advance is wider (324 versus 234 font units). Production use
+requires reflow/re-pagination, candidate convergence and restoration of logical
+selection outside IME; clipboard and editing integration also remain open.
+Do not call the projection during editing yet. The application does not invoke
+it, and the four conversion controls remain unavailable. Run
+`BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/rinchen-display.browser.mjs`.
+Rebuild the derivative font with `python tools/build-rinchen-font.py` in an
+environment with `fonttools[woff]`; its OFL notice is in `fonts/PechaRinchenShad.README`.

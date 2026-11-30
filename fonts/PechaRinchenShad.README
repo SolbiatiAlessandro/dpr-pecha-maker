@@ -1,0 +1,10 @@
+Pecha Rinchen Shad is a display-only subset derived from the bundled Jomolhari
+font, copyright (c) 2006 Christopher Fynn. It remains under SIL Open Font
+License 1.1; see Jomolhari.LICENSE in this directory. This derivative is not
+endorsed by the original author.
+
+The sole character U+0F0D maps to the original U+0F11 Rinchen Pung glyph and
+its original metrics. This lets a renderer change appearance without replacing
+source text. The font is not a general Tibetan typeface. Its family/name records
+are renamed to Pecha Rinchen Shad. Rebuild with tools/build-rinchen-font.py
+using fonttools[woff]. No proprietary Windows font data is included.

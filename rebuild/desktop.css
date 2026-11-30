@@ -898,3 +898,13 @@ legend {
   #dialog-content .field:has([name="dzog.mode"]) { display:block; }
   #dialog-content [name="dzog.mode"] { width:100%; max-width:100%; margin-top:8px; }
 }
+
+/* Disposable Rinchen projection. Logical text remains U+0F0D. */
+@font-face {
+  font-family: "Pecha Rinchen Shad";
+  src: url("../fonts/pecha-rinchen-shad.woff2");
+  unicode-range: U+0F0D;
+}
+span[data-rinchen-display] {
+  font-family: "Pecha Rinchen Shad", Jomolhari;
+}

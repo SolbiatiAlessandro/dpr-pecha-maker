@@ -83,6 +83,10 @@ export function sanitizeHTML(html) {
   const template = document.createElement("template");
   template.innerHTML = html;
   const source = template.content;
+  // Discard disposable glyph projections, retaining source characters and any
+  // nested user formatting. Display font/class metadata must never be saved.
+  for (const span of source.querySelectorAll('span[data-rinchen-display]'))
+    span.replaceWith(...span.childNodes);
   const allowed = new Set([
     "P",
     "DIV",

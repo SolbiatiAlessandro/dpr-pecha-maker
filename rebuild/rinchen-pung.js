@@ -13,9 +13,9 @@ export function rinchenVowelCount(character) {
 // Events represent original characters, in visual-line order. `offset` is an
 // opaque source position returned unchanged. Font transitions must be supplied
 // by the caller; false recognition, hard shads and explicit Rinchen Pung shads
-// stop automatic conversion. Leading-shad eligibility is intentionally left
-// unresolved, so callers must pass leadingShad=true only with verified context.
-export function rinchenCandidates(events, {eligible = false, yang = true, leadingShad = false} = {}) {
+// stop automatic conversion. Static native character ordinals are 1-based, so a leading shad is eligible
+// too; adjacent double shads still cancel. Runtime verification remains open.
+export function rinchenCandidates(events, {eligible = false, yang = true, leadingShad = true} = {}) {
   if (!eligible || !events.length || events[0].recognized !== true) return [];
   let state = 2, vowels = 0, tsheg = false, seenLetter = false;
   const candidates = [];
