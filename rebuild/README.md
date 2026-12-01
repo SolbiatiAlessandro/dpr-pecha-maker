@@ -524,3 +524,15 @@ slots. Native Windows acceptance and print/font equivalence remain OPEN.
 Run `node rebuild/test/native-annotation-export.browser.mjs` with `BASE_URL`
 for framing, all slots, valid font IDs including spaces, exclusions, errors,
 history/selection preservation, charsets, native reimport and PDF checks.
+
+
+Menu descriptions explain the current web workflow, including file formats and
+unavailable-state reasons. Pointer hover and keyboard focus preview help in the
+status area; dismissal restores the latest action/error message. Long menus
+scroll above that area. Escape returns focus to the menu trigger; Tab continues
+through the menubar. Undo/Redo availability follows document history. These are
+web interaction checks; original runtime menu behavior remains unverified.
+
+Run `node rebuild/test/menu-help.browser.mjs` with `BASE_URL` for menu coverage,
+status restoration, async errors, keyboard/pointer dismissal, selection/history
+preservation, disabled states and desktop/mobile menu geometry.

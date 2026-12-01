@@ -1,3 +1,4 @@
+import {menuHelp} from './menu-help.js';
 import {writeNativeAnnotations} from './native-annotation-export.js';
 import {importDCT,inspectDCT} from './dct-import.js';
 import {DPRDialogs} from './dpr-dialogs.js';
@@ -42,7 +43,10 @@ let doc = new URLSearchParams(location.search).has("demo")
   savedCopy = null,
   undo = [],
   redo = [],
-  menu = null;
+  menu = null,
+  menuButton = null,
+  menuKeyboard = false,
+  statusMessage = "Ready";
 const commandsWithoutDocument = new Set(["new", "open", "importRTF", "importDCT", "importPDF", "compatibility", "example", "about", "autoSave", "recover", "toolbar"]);
 const commandAvailable = command => (documentOpen || commandsWithoutDocument.has(command)) &&
   !(editor.wrapToWindow && ['print', 'marginsVisible'].includes(command));
@@ -309,8 +313,13 @@ $("#layout-template-file").onchange = async e => {
     else applyTemplate(JSON.parse(text), file.name);
   } catch (error) { status(error.message); }
 };
-function status(text) {
+function showStatus(text) {
   $("#status").textContent = text;
+  $("#status").title = text;
+}
+function status(text) {
+  statusMessage = text;
+  showStatus(text);
 }
 function toggle(key) {
   checkpoint();
@@ -632,8 +641,8 @@ const menus = {
     unavailable("Exit"),
   ],
   Edit: [
-    item("Undo", "undo", "Ctrl+Z"),
-    item("Redo", "redo", "Ctrl+Shift+Z"),
+    {...item("Undo", "undo", "Ctrl+Z"), enabled: () => undo.length > 0},
+    {...item("Redo", "redo", "Ctrl+Shift+Z"), enabled: () => redo.length > 0},
     null,
     item("Copy", "copy", "Ctrl+C"),
     item("Cut", "cut", "Ctrl+X"),
@@ -710,9 +719,14 @@ const menus = {
     item("Open synthetic example (rebuild)", "example"),
   ],
 };
-function closeMenu() {
-  menu?.remove();
+function closeMenu(returnFocus = false) {
+  if (!menu) return;
+  const trigger = menuButton;
+  menu.remove();
   menu = null;
+  menuButton = null;
+  showStatus(statusMessage);
+  if (returnFocus) trigger?.focus();
   $("#menubar")
     .querySelectorAll("button")
     .forEach((b) => b.setAttribute("aria-expanded", "false"));
@@ -722,6 +736,8 @@ function openMenu(name, button) {
   closeMenu();
   if (was) return;
   button.setAttribute("aria-expanded", "true");
+  menuButton = button;
+  menuKeyboard = false;
   menu = document.createElement("div");
   menu.className = "menu";
   menu.setAttribute("role", "menu");
@@ -746,17 +762,28 @@ function openMenu(name, button) {
     b.append(check, label, shortcut);
     b.onpointerdown = (e) => e.preventDefault();
     b.onclick = () => execute(entry.command);
-    b.onmouseenter = () =>
-      status(
-        entry.command ? (commandAvailable(entry.command) ? entry.label : "Open or create a document first.") : "Not yet implemented in this rebuild.",
-      );
+    let help = menuHelp[entry.command];
+    if (!entry.command) help = "This command is not yet implemented in the web rebuild.";
+    else if (!documentOpen && !commandsWithoutDocument.has(entry.command)) help = "Open or create a document first.";
+    else if (editor.wrapToWindow && ['print','marginsVisible'].includes(entry.command)) help = "Turn off Wrap to Window to use this command.";
+    else if (b.disabled) help = ({undo:"There is no document edit to undo.",redo:"There is no undone edit to restore.",revert:"Open or download a full document before using Revert.",pageImage:"Enable Pecha Mode to place a page image.",managePageImages:doc.pecha?"There are no pecha-page images to manage.":"Enable Pecha Mode to manage page images."})[entry.command] || "This command is unavailable in the current document state.";
+    b.dataset.help = help;
+    b.onmouseenter = () => { if (!menuKeyboard) showStatus(help); };
+    b.onfocus = () => { menuKeyboard = true; showStatus(help); };
+    b.onmouseleave = () => { showStatus(menu?.contains(document.activeElement) ? document.activeElement.dataset.help || statusMessage : statusMessage); };
     menu.append(b);
   }
+  menu.onpointermove = e => {
+    menuKeyboard = false;
+    const item = e.target.closest('[role="menuitem"]');
+    showStatus(item?.dataset.help || statusMessage);
+  };
   document.body.append(menu);
   const r = button.getBoundingClientRect();
   menu.style.left =
     Math.max(6, Math.min(r.left, innerWidth - menu.offsetWidth - 6)) + "px";
-  menu.style.maxHeight = Math.max(100, innerHeight - r.bottom - 12) + "px";
+  const bottom = Math.min(innerHeight - 6, $("#statusbar").getBoundingClientRect().top - 6);
+  menu.style.maxHeight = Math.max(40, bottom - r.bottom) + "px";
   menu.style.top = r.bottom + "px";
 }
 for (const name of [
@@ -1068,9 +1095,10 @@ document.addEventListener("pointerdown", (e) => {
 document.addEventListener("keydown", (e) => {
   if (editor.composing || e.isComposing || e.keyCode === 229) return;
   if (e.key === "Escape") {
-    closeMenu();
+    if (menu) { e.preventDefault(); closeMenu(true); }
     return;
   }
+  if (menu && e.key === "Tab") { closeMenu(true); return; }
   if (menu && ["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
     e.preventDefault();
     const choices = [...menu.querySelectorAll("button:not(:disabled)")],
@@ -1080,8 +1108,8 @@ document.addEventListener("keydown", (e) => {
         ? 0
         : e.key === "End"
           ? choices.length - 1
-          : (i + (e.key === "ArrowDown" ? 1 : -1) + choices.length) %
-            choices.length
+          : i < 0 ? (e.key === "ArrowDown" ? 0 : choices.length - 1)
+          : (i + (e.key === "ArrowDown" ? 1 : -1) + choices.length) % choices.length
     ]?.focus();
     return;
   }
