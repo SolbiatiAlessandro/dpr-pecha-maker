@@ -830,3 +830,28 @@ reject before replacing the document. Save a full web copy; native re-export
 writes 1.1. No original image-bearing 1.0 fixture or Windows opening is verified.
 Run `test/native-image-v10.browser.mjs` for binary variants,1.1 comparison,
 image-only/yi-go-only content, malformed input, save/reopen and print/export.
+
+
+### Text boundaries that follow content
+
+In **Texts in volume**, choose current start pages and enable **Keep starts with
+text**. The first line of each chosen page becomes a stored text boundary. Names,
+folio resets and title/opening frame counts follow that content during editing,
+font changes and repagination. Arabic page numbers remain continuous. A start
+inside an automatically split paragraph creates two logical paragraphs while
+retaining their text, direct formatting and named styles. Existing fixed-page
+volumes remain supported until this option is enabled.
+
+Each text begins on a new page; no blank back pages are added. Boundaries survive
+full/content web saves and recovery. Removing an entry keeps its content and an
+ordinary page break. Deleting a boundary in the editor removes its entry, reports
+that change, and can be undone. Pasting text never duplicates volume identities.
+Native and RTF exports retain ordinary page breaks but not the web section
+metadata. Keep a web copy for editing the volume. Change boundaries in paginated
+view; Wrap to Window retains the last physical start numbers until repagination.
+Fixed-page image assignments continue to refer to physical page numbers.
+
+`test/text-boundaries.browser.mjs` exercises reflow, Tibetan text, formatting,
+undo/redo, empty sections, clipboard, save/content/recovery, native/RTF export,
+Rinchen, ordinary mode and print. Whole-text reordering, automatic front/back
+padding, label collisions and original runtime equivalence remain open.

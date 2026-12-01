@@ -47,6 +47,7 @@ export function formatCodes(doc) {
   try {
     [...host.children].forEach((p,block,all)=>{
       mark={block,offset:0,breaks:0};
+      if(p.dataset.sectionStart){add('HP','Text boundary');return;}
       if(p.dataset.hardBreak){add('HP','Page break');return;}
       const next=alignment[getComputedStyle(p).textAlign]||'AL';
       if(next!==align){add(next,'Alignment',getComputedStyle(p).textAlign);align=next;}

@@ -84,6 +84,7 @@ const setDoc = (d) => {
   dirty = true;
   updateStatus();
 };
+$('#pages').addEventListener('textboundariesremoved',e=>status(`${e.detail} text boundary removed with the selection. Undo restores it.`));
 const printOptions = new PrintOptions(() => doc, editor);
 const dctDialog = new DCTDialog();
 const goToPage = new GoToPage(editor);

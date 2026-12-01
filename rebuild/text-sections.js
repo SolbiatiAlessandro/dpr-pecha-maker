@@ -1,0 +1,92 @@
+// Web volume boundaries are structural content, separate from native format
+// codes. Cached page starts are recomputed by each physical pagination pass.
+export const anchorPattern = /^[A-Za-z0-9_-]{1,80}$/;
+const layouts = new WeakMap();
+export const anchoredVolume = d => !!d.volume?.sections.some(s => s.anchor);
+export const activeSections = d => layouts.get(d) || d.volume?.sections || [];
+export function beginSectionLayout(d) { if (anchoredVolume(d)) layouts.set(d, []); }
+export function activateSection(d, id, page) {
+  const section = d.volume.sections.find(s => s.anchor === id);
+  if (!section) return;
+  section.start = page;
+  layouts.get(d)?.push(section);
+}
+export function endSectionLayout(d) { layouts.delete(d); }
+
+export function validateSectionAnchors(d) {
+  const host = document.createElement('div'); host.innerHTML = d.html;
+  const markers = [...host.querySelectorAll('[data-section-start]')];
+  if (markers.some(p => p.parentElement!==host || p.tagName!=='P' || !p.dataset.hardBreak || p.childNodes.length)) throw Error('A text boundary must be separate from its text.');
+  const ids = markers.map(p => p.dataset.sectionStart);
+  const expected = (d.volume?.sections || []).filter(s => s.anchor).map(s => s.anchor);
+  if (ids.length !== expected.length || ids.some((id, i) => id !== expected[i]))
+    throw Error('Text boundaries do not match the volume entries. Open a complete web copy.');
+}
+
+// Editing can remove a boundary along with a selected range. Drop its entry,
+// rather than applying an obsolete page number to unrelated text. Pasted
+// unknown/duplicate IDs never create or move another volume entry.
+export function reconcileSectionAnchors(d, source) {
+  const byId = new Map((d.volume?.sections || []).filter(s => s.anchor).map(s => [s.anchor, s]));
+  if (!byId.size) return 0;
+  const sections = [];
+  for (const p of source.querySelectorAll('[data-section-start]')) {
+    const section = byId.get(p.dataset.sectionStart);
+    if (!section) { delete p.dataset.sectionStart; continue; }
+    sections.push(section); byId.delete(section.anchor);
+  }
+  d.volume.sections = sections;
+  d.html = source.innerHTML;
+  return byId.size;
+}
+
+// RTF/native files and pasted content retain ordinary page breaks, not web
+// section identities. A leading boundary or one after an explicit page break
+// must not introduce an extra blank page. Consecutive boundaries retain an
+// intentionally empty text between them.
+export function materializeSectionBreaks(host) {
+  let previous = null;
+  for (const p of [...host.children]) {
+    const boundary = !!p.dataset.sectionStart;
+    if (boundary) {
+      // Foreign clipboard HTML can put text inside a marker. Preserve it as
+      // ordinary content instead of treating it as our empty structural node.
+      if (p.childNodes.length) {
+        delete p.dataset.sectionStart;delete p.dataset.hardBreak;
+        previous={hard:false,boundary:false};continue;
+      }
+      if (!previous || (previous.hard && !previous.boundary)) p.remove();
+      else delete p.dataset.sectionStart;
+    }
+    previous = {hard:!!p.dataset.hardBreak, boundary};
+  }
+  for(const nested of host.querySelectorAll('[data-section-start]'))delete nested.dataset.sectionStart;
+  return host;
+}
+
+// Capture exactly what starts on each chosen page, including a continuation
+// of a long paragraph. Only a new text boundary splits that logical paragraph;
+// other automatic fragments rejoin as before.
+export function captureSectionStarts(editors, oldSections, sections) {
+  const host = document.createElement('div');
+  for (const [index, editor] of editors.entries()) {
+    const section = sections.find(s => s.start === index + 1);
+    const oldBoundary = oldSections.some(s => s.anchor && s.start === index + 1);
+    if (section || (oldBoundary && index)) {
+      if (host.lastElementChild?.dataset.hardBreak && !host.lastElementChild.dataset.sectionStart) host.lastElementChild.remove();
+      const marker = document.createElement('p'); marker.dataset.hardBreak = 'true';
+      if (section) marker.dataset.sectionStart = section.anchor;
+      host.append(marker);
+    }
+    let first = true;
+    for (const child of editor.children) {
+      if (child.dataset.sectionStart) continue;
+      const p = child.cloneNode(true);
+      if (p.dataset.continuation && host.lastElementChild && !host.lastElementChild.dataset.hardBreak && !(first && section))
+        host.lastElementChild.append(...p.childNodes);
+      else { delete p.dataset.continuation; host.append(p); }
+      first = false;
+    }
+  }
+  return host.innerHTML;
+}

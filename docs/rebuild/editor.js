@@ -1,5 +1,6 @@
 import {layoutRinchen} from './rinchen-layout.js';
 import {sectionAt,textPage,stylePaper} from './dpr-settings.js';
+import {anchoredVolume,beginSectionLayout,activateSection,endSectionLayout,reconcileSectionAnchors,materializeSectionBreaks} from './text-sections.js';
 import {rinchenContext} from './rinchen-settings.js';
 import { applyRinchenPositions } from "./rinchen-display.js";
 import { renderDzogThik, copyDzogThik } from "./dzog-thik.js";
@@ -630,6 +631,7 @@ export class VisualEditor {
   }
   textOnlyPaste(html) {
     const host=document.createElement("div");host.innerHTML=sanitizeHTML(html);
+    materializeSectionBreaks(host);
     for(const image of host.querySelectorAll("[data-inline-image]"))image.remove();
     return host.innerHTML;
   }
@@ -741,7 +743,7 @@ export class VisualEditor {
       }
     }
     const incoming = document.createElement("div");
-    if (html !== undefined) incoming.innerHTML = sanitizeHTML(html);
+    if (html !== undefined) {incoming.innerHTML = sanitizeHTML(html);materializeSectionBreaks(incoming);}
     else {
       const [node] = point(first, s.anchor.offset, s.anchor.breaks), formats = [];
       for (let e = node.nodeType === Node.TEXT_NODE ? node.parentElement : node; e && e !== first; e = e.parentElement)
@@ -1164,7 +1166,7 @@ export class VisualEditor {
     const renderKey = projection ? JSON.stringify(doc) : null;
     const oldEditors = this.editors();
     let prefix = [], resume = null, continued = false;
-    if (reusePages > 0 && Number.isInteger(reusePages) && reusePages < oldEditors.length &&
+    if (!anchoredVolume(doc) && reusePages > 0 && Number.isInteger(reusePages) && reusePages < oldEditors.length &&
         renderKey === this.rinchenRenderKey && !this.wrapToWindow) {
       const first = oldEditors[reusePages].firstElementChild;
       resume = first && bookmark(oldEditors, first, 0);
@@ -1186,6 +1188,8 @@ export class VisualEditor {
     this.root.replaceChildren(...prefix);
     const source = document.createElement("div");
     source.innerHTML = sanitizeHTML(doc.html);
+    const removedBoundaries=reconcileSectionAnchors(doc, source);
+    if(removedBoundaries)this.root.dispatchEvent(new CustomEvent('textboundariesremoved',{detail:removedBoundaries}));
     applyRinchenPositions(source, rinchenPositions);
     if (resume) {
       const remaining = [...source.children].slice(resume.block);
@@ -1199,6 +1203,7 @@ export class VisualEditor {
       }
     }
     hydrateInlineImages(source, doc);
+    for (const marker of source.querySelectorAll('[data-section-start]')) marker.contentEditable='false';
     for (const shad of source.querySelectorAll('[data-hard-shad]')) {
       shad.contentEditable = 'false';
       shad.title = 'Hard Shad';
@@ -1214,6 +1219,7 @@ export class VisualEditor {
       if (selection) this.restore(selection);
       return;
     }
+    beginSectionLayout(doc);
     const queue = [...source.children];
     let index = prefix.length,
       current = this.page(index);
@@ -1226,6 +1232,18 @@ export class VisualEditor {
     };
     while (queue.length) {
       const p = queue.shift();
+      if (p.dataset.sectionStart) {
+        if (!empty || current.editor.querySelector('[data-section-start]')) {
+          activateSection(doc,p.dataset.sectionStart,index+2);
+          advance();
+          current.editor.append(p);
+        } else {
+          activateSection(doc,p.dataset.sectionStart,index+1);
+          const old=current.paper;current=this.page(index);old.replaceWith(current.paper);
+          current.editor.append(p);
+        }
+        continue;
+      }
       if (p.dataset.hardBreak) {
         current.editor.append(p);
         advance();
@@ -1299,7 +1317,8 @@ export class VisualEditor {
       }
     }
     for (const e of this.editors())
-      if (!e.childNodes.length && !e.dataset.imageBlocked) e.innerHTML = "<p><br></p>";
+      if (!e.dataset.imageBlocked && (!e.childNodes.length || [...e.children].every(p=>p.dataset.sectionStart))) e.insertAdjacentHTML('beforeend',"<p><br></p>");
+    endSectionLayout(doc);
     for (const e of this.editors()) alignFirstBaseline(e);
     for (const paper of this.root.children) positionYiGo(paper);
     // The final folio is known only after pagination. Refresh retained prefix

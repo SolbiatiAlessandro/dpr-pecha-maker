@@ -1,5 +1,6 @@
 import {newRinchen, normalizeRinchen} from './rinchen-settings.js';
 import {newTextStyles,normalizeTextStyles,newVolume,normalizeVolume,sectionAt,textPage} from './dpr-settings.js';
+import {anchorPattern,validateSectionAnchors} from './text-sections.js';
 import { newDzogThik, normalizeDzogThik } from "./dzog-thik.js";
 import { newYiGo, normalizeYiGo } from "./yi-go.js";
 import { paperMargins, normalizePaperMargins } from "./paper.js";
@@ -145,10 +146,12 @@ export function sanitizeHTML(html) {
       if (style[key] && !/url|var\(/i.test(style[key])) keep[key] = style[key];
     const hardShad = node.tagName === "SPAN" && node.getAttribute("data-hard-shad") === "true" && node.textContent === "།";
     const hard = node.getAttribute("data-hard-break");
+    const sectionStart = ['P','DIV'].includes(node.tagName) && hard === 'true' && node.getAttribute('data-section-start');
     const textStyle = ['P','DIV'].includes(node.tagName) && node.getAttribute('data-text-style');
     for (const a of [...node.attributes]) node.removeAttribute(a.name);
     Object.assign(node.style, keep);
     if (hard === "true") node.dataset.hardBreak = "true";
+    if (sectionStart && anchorPattern.test(sectionStart)) node.dataset.sectionStart=sectionStart;
     if (hardShad) node.dataset.hardShad = "true";
     if (['main','commentary','heading'].includes(textStyle)) node.dataset.textStyle=textStyle;
   }
@@ -163,6 +166,7 @@ export function sanitizeHTML(html) {
       const p = document.createElement("p");
       p.style.cssText = node.style.cssText;
       if (node.dataset.hardBreak) p.dataset.hardBreak = "true";
+      if (node.dataset.sectionStart) p.dataset.sectionStart=node.dataset.sectionStart;
       if (node.dataset.textStyle) p.dataset.textStyle=node.dataset.textStyle;
       p.append(...node.childNodes);
       blocks.push(p);
@@ -206,6 +210,7 @@ export function loadDocument(input) {
 export function validate(d) {
   normalizeTextStyles(d.textStyles);
   normalizeVolume(d.volume);
+  validateSectionAnchors(d);
   normalizeRinchen(d.rinchen);
   normalizeFolioPhrase(d.folio);
   normalizeDzogThik(d.dzog);

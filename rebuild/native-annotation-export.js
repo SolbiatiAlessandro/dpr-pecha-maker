@@ -1,5 +1,6 @@
 import {primaryFont,loadDocument} from './document.js';
 import {styleDetachedText} from './dpr-settings.js';
+import {materializeSectionBreaks} from './text-sections.js';
 import {savedYiGo} from './yi-go.js';
 import {annotationFile,applyAnnotationFile} from './annotation-file.js';
 import {annotationSets,annotationPositions} from './annotations.js';
@@ -33,7 +34,7 @@ function writeNativePart(doc,content,imageScope={}) {
       color:'#'+rgb.slice(1,4).map(v=>Math.round(+v*alpha+255*(1-alpha)).toString(16).padStart(2,'0')).join('')};
   }
   function runs(html,body=false) {
-    host.innerHTML=html;if(body)styleDetachedText(host,doc);
+    host.innerHTML=html;if(body){materializeSectionBreaks(host);styleDetachedText(host,doc);}
     const result=[];
     function text(value,element) {
       if(!value)return;

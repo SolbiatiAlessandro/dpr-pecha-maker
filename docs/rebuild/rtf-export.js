@@ -1,5 +1,6 @@
 import {sanitizeHTML, primaryFont} from './document.js';
 import {styleDetachedText} from './dpr-settings.js';
+import {materializeSectionBreaks} from './text-sections.js';
 import {inlineGeometry} from './inline-images.js';
 
 // Unicode RTF uses signed UTF-16 code units with one fallback character.
@@ -22,6 +23,7 @@ export function exportRTF(doc) {
   host.style.cssText='position:fixed;left:-100000px;top:0;visibility:hidden;pointer-events:none;white-space:pre-wrap;color:black;text-align:left';
   host.style.fontFamily=doc.font;host.style.fontSize=doc.size+'pt';
   host.innerHTML=sanitizeHTML(doc.html);
+  materializeSectionBreaks(host);
   styleDetachedText(host,doc);
   document.body.append(host);
   const fonts=[],colors=[],warnings=new Set(),body=[];

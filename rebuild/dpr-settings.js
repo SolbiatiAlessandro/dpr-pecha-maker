@@ -1,3 +1,4 @@
+import {anchorPattern,activeSections} from './text-sections.js';
 export const roleNames={main:'Main text',commentary:'Commentary',heading:'Heading'};
 export function newTextStyles(){return {baseSize:20,roles:{main:{font:'Jomolhari',scale:100,bold:false},commentary:{font:'Jomolhari',scale:85,bold:false},heading:{font:'Jomolhari',scale:130,bold:true}}};}
 export function normalizeTextStyles(value){
@@ -14,14 +15,18 @@ export function newVolume(){return {sections:[],labels:true,labelSize:11,orienta
 export function normalizeVolume(value){
   if(value===undefined)return newVolume();
   if(!value||!Array.isArray(value.sections)||value.sections.length>100||typeof value.labels!=='boolean'||!Number.isFinite(value.labelSize)||value.labelSize<4||value.labelSize>32||!['legacy','inward','outward'].includes(value.orientation))throw Error('Invalid volume settings.');
-  let last=0;
+  let last=0;const anchors=new Set();
   const sections=value.sections.map(s=>{
     if(!s||typeof s.name!=='string'||!s.name.trim()||s.name.length>100||!Number.isInteger(s.start)||s.start<=last||s.start>10000||!Number.isInteger(s.folioStart)||s.folioStart<1||s.folioStart>999||!Number.isInteger(s.title)||s.title<0||s.title>99||!Number.isInteger(s.fancy)||s.fancy<0||s.fancy>100)throw Error('Text starts must be increasing whole page numbers; add a name and valid title/opening page counts.');
-    last=s.start;return {name:s.name.trim(),start:s.start,folioStart:s.folioStart,title:s.title,fancy:s.fancy};
+    const anchor=s.anchor;
+    if(anchor!==undefined && (typeof anchor!=='string'||!anchorPattern.test(anchor)||anchors.has(anchor)))throw Error('Invalid or duplicate text boundary.');
+    if(anchor)anchors.add(anchor);
+    last=s.start;return {name:s.name.trim(),start:s.start,folioStart:s.folioStart,title:s.title,fancy:s.fancy,...(anchor?{anchor}:{})};
   });
+  if(anchors.size && anchors.size!==sections.length)throw Error('All text starts must use the same boundary mode.');
   return {sections,labels:value.labels,labelSize:value.labelSize,orientation:value.orientation};
 }
-export function sectionAt(d,index){return d.volume?.sections?.findLast(s=>s.start<=index+1)||null;}
+export function sectionAt(d,index){return activeSections(d).findLast(s=>s.start<=index+1)||null;}
 export function textPage(d,index){const s=sectionAt(d,index);return s?index-s.start+1:index;}
 export function stylePaper(paper,d){
   const styles=d.textStyles||newTextStyles();
