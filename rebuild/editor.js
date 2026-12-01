@@ -194,6 +194,8 @@ export class VisualEditor {
     this.typeover = false;
     this.scrollToPage = true;
     this.wrapToWindow = false;
+    this.lockedKeyboard = false;
+    this.lockedFont = {fontFamily:'Jomolhari',fontSize:'20pt',fontWeight:'normal',fontStyle:'normal',textDecoration:'none',color:'#000000'};
     root.addEventListener("keydown", (e) => {
       this.queuePageScroll(e);
       this.navigatePages(e);
@@ -207,7 +209,7 @@ export class VisualEditor {
       const selection = getSelection(), range = selection.rangeCount ? selection.getRangeAt(0) : null;
       const selectedAtom = range && !selection.isCollapsed &&
         [...root.querySelectorAll(inlineAtom)].some(image => range.intersectsNode(image));
-      if ((this.spansPages() || selectedAtom) && this.replaceAcrossPages({ text: "\u200b", notify: false, force: true })) {
+      if ((this.lockedKeyboard || this.spansPages() || selectedAtom) && this.replaceAcrossPages({ text: "\u200b", notify: false, force: true, ...this.typingFormat() })) {
         const end = this.selection().focus;
         this.restore({ anchor: { ...end, offset: end.offset - 1 }, focus: end });
         this.doc.html = original.html;
@@ -242,12 +244,17 @@ export class VisualEditor {
         const change = e.inputType.startsWith("delete") ? { text: "" } : changes[e.inputType];
         if (change) {
           e.preventDefault();
-          this.replaceAcrossPages(change);
+          this.replaceAcrossPages({...change, ...(['insertText','insertReplacementText'].includes(e.inputType) ? this.typingFormat() : {})});
           return;
         }
       }
       if (this.deleteInlineAtCaret(e)) return;
       if (this.typeoverInput(e)) return;
+      if (this.lockedKeyboard && ['insertText','insertReplacementText'].includes(e.inputType) && e.data) {
+        e.preventDefault();
+        this.replaceAcrossPages({text:e.data,force:true,...this.typingFormat()});
+        return;
+      }
       this.deleteAtPageBoundary(e);
     });
     root.addEventListener("input", (e) => {
@@ -350,6 +357,12 @@ export class VisualEditor {
   editors() {
     return [...this.root.querySelectorAll(".page-editor")];
   }
+  typingFormat() {
+    if (!this.lockedKeyboard) return {};
+    const textStyle={...this.lockedFont};
+    if (textStyle.fontFamily.includes(',')) textStyle.fontFamily=JSON.stringify(textStyle.fontFamily);
+    return {textStyle,inheritStyle:false};
+  }
   goToPage(number) {
     const e = this.editors()[number - 1];
     if (!Number.isInteger(number) || !e) return false;
@@ -449,7 +462,7 @@ export class VisualEditor {
     s.setBaseAndExtent(startNode, start, node, end);
     this.overwriting = true;
     try {
-      if (!this.replaceAcrossPages({ text: event.data })) document.execCommand("insertText", false, event.data);
+      if (!this.replaceAcrossPages({ text: event.data, force:this.lockedKeyboard, ...this.typingFormat() })) document.execCommand("insertText", false, event.data);
     } finally { this.overwriting = false; }
     return true;
   }
@@ -684,13 +697,21 @@ export class VisualEditor {
     this.render(this.doc, restored); this.paintSelection(); this.onChange();
     return true;
   }
-  replaceAcrossPages({ text = "", html, soft = false, notify = true, force = false, hardShad = false, textStyle = null }) {
+  replaceAcrossPages({ text = "", html, soft = false, notify = true, force = false, hardShad = false, textStyle = null, inheritStyle = true }) {
     if (!force && !this.spansPages()) return false;
     const { host, selection: s } = this.logicalSelection();
     if (!s?.anchor || !s.focus) return false;
     const originals = [...host.children], first = originals[s.anchor.block], last = originals[s.focus.block];
     const prefix = fragmentBetween(first, null, s.anchor);
     const suffix = fragmentBetween(last, s.focus, null);
+    // A decoration on P propagates through descendants even when a child says
+    // "none". Keep it on the surrounding text when fixed-font typing opts out.
+    if (!inheritStyle) for (const fragment of [prefix,suffix]) {
+      if (fragment.style.textDecoration && fragment.style.textDecoration !== 'none' && fragment.childNodes.length) {
+        const span=document.createElement('span');span.style.textDecoration=fragment.style.textDecoration;
+        span.append(...fragment.childNodes);fragment.append(span);
+      }
+    }
     const incoming = document.createElement("div");
     if (html !== undefined) incoming.innerHTML = sanitizeHTML(html);
     else {
@@ -699,6 +720,7 @@ export class VisualEditor {
         formats.push(e);
       for (const line of soft ? [text] : text.replace(/\r\n?/g, "\n").split("\n")) {
         const p = first.cloneNode(false);
+        if (!inheritStyle) p.style.textDecoration='none';
         delete p.dataset.hardBreak;
         let content = document.createTextNode(line);
         if (hardShad) {
@@ -711,7 +733,7 @@ export class VisualEditor {
           Object.assign(styled.style, textStyle); styled.append(content); content = styled;
         }
         // Plain text replacement inherits the insertion run's formatting.
-        for (const format of formats) {
+        for (const format of inheritStyle ? formats : []) {
           const wrap = format.cloneNode(false); wrap.append(content); content = wrap;
         }
         p.append(content); incoming.append(p);

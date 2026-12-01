@@ -40,6 +40,8 @@ export const menuHelp = {
   inlineImage:'Insert a PNG image into the text at the caret.',
   characters:'Browse and insert characters from a selected font.',
   font:'Choose the typeface, size and emphasis for selected text or new typing.',
+  lockedFont:'Choose the fixed font used for typing in Locked Keyboard mode.',
+  lockedKeyboard:'Toggle a fixed typing font without changing existing text. Ctrl+K.',
   line:'Adjust line spacing, the first baseline and tab width.',
   left:'Align the selected paragraphs to the left.',
   right:'Align the selected paragraphs to the right.',

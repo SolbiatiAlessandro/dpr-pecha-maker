@@ -52,6 +52,7 @@ let doc = new URLSearchParams(location.search).has("demo")
   statusMessage = "Ready";
 const commandsWithoutDocument = new Set(["new", "open", "importRTF", "importDCT", "importPDF", "compatibility", "example", "about", "autoSave", "recover", "toolbar"]);
 const commandAvailable = command => (documentOpen || commandsWithoutDocument.has(command)) &&
+  !(editor.lockedKeyboard && command === 'font') &&
   !(editor.wrapToWindow && ['print', 'marginsVisible'].includes(command));
 const checkpoint = (selection = editor.selection() || editor.savedSelection) => {
   if (!documentOpen) return;
@@ -121,6 +122,9 @@ function updateStatus() {
   $("#app").classList.toggle("document-closed", !documentOpen);
   for (const button of document.querySelectorAll("[data-command]")) button.disabled = !commandAvailable(button.dataset.command);
   for (const id of ["window-title", "font-family", "font-size", "text-role"]) $("#" + id).disabled = !documentOpen;
+  const keyboardButton = document.querySelector('[data-command="lockedKeyboard"]');
+  keyboardButton.textContent = editor.lockedKeyboard ? 'LOCKED Kbd' : 'Normal Kbd';
+  keyboardButton.setAttribute('aria-pressed',String(editor.lockedKeyboard));
   if (!documentOpen) {
     $("#rinchen-status").hidden = true;
     $("#window-title").value = "No document open";
@@ -177,6 +181,12 @@ function updateStatus() {
     }
   }
   if (editor.wrapToWindow) $("#page-status").textContent = "Wrap to Window";
+  if (editor.lockedKeyboard) {
+    const family=editor.lockedFont.fontFamily;
+    if (![...$('#font-family').options].some(o=>o.value===family)) $('#font-family').add(new Option(family,family));
+    $('#font-family').value=family;$('#font-size').value=parseFloat(editor.lockedFont.fontSize);
+    $('#font-family').disabled=true;$('#font-size').disabled=true;
+  }
   for (const command of ["bold", "italic", "underline"]) {
     document
       .querySelector(`[data-command="${command}"]`)
@@ -491,6 +501,12 @@ async function execute(command) {
       printOptions.open();
     },
     font: () => dialogs.open("font"),
+    lockedFont: () => dialogs.open('lockedFont'),
+    lockedKeyboard: () => {
+      editor.lockedKeyboard=!editor.lockedKeyboard;
+      editor.restore();updateStatus();
+      status(editor.lockedKeyboard ? 'Locked Keyboard: typing uses your fixed font. Change it in Format → Font for Locked Kbd.' : 'Normal Keyboard: typing follows the caret font.');
+    },
     layout: () => dialogs.open("layout"),
     annotations: () => annotations.open(),
     yiGo: () => yiGo.open(),
@@ -545,7 +561,7 @@ async function execute(command) {
     tab: () => {
       checkpoint();
       editor.restore();
-      if (!editor.replaceAcrossPages({ text: "\t" })) document.execCommand("insertText", false, "\t");
+      if (!editor.replaceAcrossPages({ text: "\t", force:editor.lockedKeyboard, ...editor.typingFormat() })) document.execCommand("insertText", false, "\t");
     },
     hardShad: () => {
       editor.restore(editor.selection() || editor.savedSelection);
@@ -553,12 +569,13 @@ async function execute(command) {
       // Native legacy keyboard/font maps remain a separate compatibility task.
       const s = getSelection(), node = s.anchorNode;
       const element = node?.nodeType === Node.TEXT_NODE ? node.parentElement : node;
-      if (!element?.closest('.page-editor') || primaryFont(logicalFontFamily(element)).toLowerCase() !== 'jomolhari') {
+      const family=editor.lockedKeyboard ? editor.lockedFont.fontFamily : element && logicalFontFamily(element);
+      if (!element?.closest('.page-editor') || primaryFont(family).toLowerCase() !== 'jomolhari') {
         status('Choose Jomolhari at the insertion point to insert a Hard Shad.');
         return;
       }
       checkpoint();
-      editor.replaceAcrossPages({ text: '།', hardShad: true, force: true });
+      editor.replaceAcrossPages({ text: '།', hardShad: true, force: true, ...editor.typingFormat() });
     },
     hardBreak: () => {
       checkpoint();
@@ -691,7 +708,7 @@ const menus = {
   ],
   Format: [
     item("Font...", "font", "Ctrl+T"),
-    unavailable("Font for Locked Kbd..."),
+    item("Font for Locked Kbd...", "lockedFont"),
     unavailable("TCC Typeface..."),
     unavailable("Sambhota Keymaps..."),
     null,
@@ -790,6 +807,7 @@ function openMenu(name, button) {
     let help = menuHelp[entry.command];
     if (!entry.command) help = "This command is not yet implemented in the web rebuild.";
     else if (!documentOpen && !commandsWithoutDocument.has(entry.command)) help = "Open or create a document first.";
+    else if (editor.lockedKeyboard && entry.command === 'font') help = 'Use Font for Locked Kbd to change the fixed typing font, or turn off Locked Keyboard.';
     else if (editor.wrapToWindow && ['print','marginsVisible'].includes(entry.command)) help = "Turn off Wrap to Window to use this command.";
     else if (b.disabled) help = ({undo:"There is no document edit to undo.",redo:"There is no undone edit to restore.",revert:"Open or download a full document before using Revert.",pageImage:"Enable Pecha Mode to place a page image.",managePageImages:doc.pecha?"There are no pecha-page images to manage.":"Enable Pecha Mode to manage page images."})[entry.command] || "This command is unavailable in the current document state.";
     b.dataset.help = help;
@@ -825,8 +843,9 @@ for (const name of [
   b.textContent = name;
   b.type = "button";
   if (name === "Normal Kbd") {
-    b.title = "Locked keyboard mode is not yet implemented";
-    b.disabled = true;
+    b.dataset.command='lockedKeyboard';b.title='Toggle Locked Keyboard (Ctrl+K)';
+    b.setAttribute('aria-pressed','false');
+    b.onpointerdown=e=>e.preventDefault();b.onclick=()=>execute('lockedKeyboard');
   } else {
     b.setAttribute("aria-haspopup", "menu");
     b.setAttribute("aria-expanded", "false");
@@ -1176,6 +1195,7 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   const keys = {
+    k: "lockedKeyboard",
     i: "characters",
     n: "new",
     o: "open",

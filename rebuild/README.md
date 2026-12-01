@@ -11,7 +11,7 @@ python3 -m http.server 8766 --bind 127.0.0.1
 # Open http://127.0.0.1:8766/rebuild/
 ```
 
-For the synthetic demonstration, choose **Help → Open synthetic example (rebuild)**. Type and select directly inside the pecha. Use the toolbar or **Format → Font**, and **Pecha → Layout Controls**. **File → Save** downloads `.pecha-web` files. **File → Print** uses the browser print dialog, including Save as PDF. Native `.pxp` files are not yet connected to this editor.
+For the synthetic demonstration, choose **Help → Open synthetic example (rebuild)**. Type and select directly inside the pecha. Use the toolbar or **Format → Font**, and **Pecha → Layout Controls**. **File → Save** downloads `.pecha-web` files. **File → Print** uses the browser print dialog, including Save as PDF. Image-free native `.pxp` 0.5/0.6 import and 0.6 export are available within the compatibility limits below.
 
 ```sh
 npm ci --prefix rebuild
@@ -689,3 +689,24 @@ Run `node rebuild/test/pagination-runs.browser.mjs` with `BASE_URL` for nested
 formatting, Tibetan combining sequences, repeated saves, width changes and
 continuation editing with undo/redo. The optional original PXP corpus now checks
 exact saved-document equality after reopening, without ignoring empty spans.
+
+### Locked Keyboard
+
+Click **Normal Kbd** or press **Ctrl+K** to switch to **LOCKED Kbd**. Typed text
+uses the fixed font chosen in **Format → Font for Locked Kbd** regardless of the
+caret's surrounding font. The family/size toolbar fields show that choice and
+are disabled; the status bar continues showing the caret font. The normal Font
+dialog is disabled until Normal mode resumes. Changing the preset does not
+reformat a selection or create a document undo step.
+
+The preset supports family, size, bold, italic, underline/strikeout and color.
+It applies to Unicode typing, IME composition, cross-page replacement, typeover,
+tabs and hard shad. Clipboard formatting and explicit Character Select choices
+remain separate. Mode and preset last for the current browser session across
+document changes; they are not document settings and reset on reload. This web
+version starts with Jomolhari 20 pt. Original defaults/preference persistence,
+TCC/Sambhota keyboard mapping and Windows runtime equivalence remain unverified.
+Use the system Tibetan keyboard for Unicode input.
+
+Run `node rebuild/test/locked-keyboard.browser.mjs` with `BASE_URL` for selection,
+fixed-font insertion, IME cancellation/commit, history, atoms, save/reopen and PDF.

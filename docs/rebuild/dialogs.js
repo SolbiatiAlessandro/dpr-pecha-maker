@@ -11,6 +11,7 @@ const esc = (s) =>
       ],
   );
 const get = (o, path) => path.split(".").reduce((v, k) => v[k], o);
+const fontPreview = values => ({...values,fontFamily:values.fontFamily.includes(',') ? JSON.stringify(values.fontFamily) : values.fontFamily});
 const set = (o, path, value) => {
   const p = path.split("."),
     key = p.pop();
@@ -64,12 +65,14 @@ export class Dialogs {
       textDecoration: "none",
       color: "#000000",
     };
+    if (kind === 'lockedFont') this.fontValues = {...this.editor.lockedFont};
     this.content.onchange = (e) => {
       const n = e.target;
       if (n.name) {
-        if (kind === "font") {
+        if (kind === "font" || kind === 'lockedFont') {
           this.dirty.add(n.name);
           this.fontValues[n.name] = n.value;
+          if (kind === 'lockedFont') Object.assign(this.content.querySelector('.sample').style,fontPreview(this.fontValues));
         } else
           set(
             this.draft,
@@ -141,10 +144,10 @@ export class Dialogs {
     } else if (this.kind === "dzog") {
       title = "Dzog Thik (end mark) Controls";
       html = `${C("Enable Dzog Thik", "dzog.enabled")}<p>The end mark crosses below the last line of text, then rises under the previous line where space permits.</p><fieldset><legend>Vertical adjustment · inches up</legend>${N("Left segment", "dzog.leftUp", 0, 1.25)}${N("Right segment", "dzog.rightUp", 0, 1.25)}</fieldset><fieldset><legend>Horizontal adjustment</legend>${S("Position of rising segment", "dzog.mode", [["inches","Inches past the last character"],["percent","Percentage of remaining whitespace"]])}${N("Inches past the last character", "dzog.rise", 0, 1.5)}${N("Percentage of remaining whitespace", "dzog.percent", 0, 100, 1)}</fieldset><p class="note">The mark stays flat past 98% of the text width. A blank first line on the final page receives no mark.</p>`;
-    } else if (this.kind === "font") {
-      const families = [...new Set(["Times New Roman", "Arial", "Courier New", "Georgia", "Jomolhari", ...d.fontCatalog.families])];
-      const sizes = [...new Set([8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72, ...d.fontCatalog.sizes])].sort((a, b) => a - b);
-      title = "Font";
+    } else if (this.kind === "font" || this.kind === 'lockedFont') {
+      const families = [...new Set(["Times New Roman", "Arial", "Courier New", "Georgia", "Jomolhari", ...d.fontCatalog.families, this.fontValues.fontFamily])];
+      const sizes = [...new Set([8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72, ...d.fontCatalog.sizes, parseFloat(this.fontValues.fontSize)])].sort((a, b) => a - b);
+      title = this.kind === 'lockedFont' ? 'Font for Locked Keyboard' : "Font";
       html = `<div class="font-columns"><label>Font:<select name="fontFamily" size="7">${families.map((f) => `<option ${f === this.fontValues.fontFamily ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></label><label>Font style:<select name="fontWeight" size="7"><option value="normal">Regular</option><option value="bold">Bold</option></select></label><label>Size:<select name="fontSize" size="7">${sizes.map((n) => `<option value="${n}pt" ${n + "pt" === this.fontValues.fontSize ? "selected" : ""}>${n}</option>`).join("")}</select></label></div><div class="columns"><fieldset><legend>Effects</legend><label class="row">Italic <select name="fontStyle"><option value="normal">No</option><option value="italic">Yes</option></select></label><label class="row">Decoration <select name="textDecoration"><option value="none">None</option><option value="underline">Underline</option><option value="line-through">Strikeout</option></select></label><label class="field">Color <input type="color" name="color" value="#000000"></label></fieldset><fieldset><legend>Sample</legend><div class="sample">AaBbYyZz</div></fieldset></div>`;
     } else if (this.kind === "line") {
       title = "Line Formatting";
@@ -158,6 +161,11 @@ export class Dialogs {
     }
     document.querySelector("#dialog-title").textContent = title;
     this.content.innerHTML = html;
+    if (this.kind === 'lockedFont') {
+      for (const [key,value] of Object.entries(this.fontValues)) this.content.querySelector(`[name="${key}"]`).value=value;
+      this.content.querySelector('.sample').textContent='AaBb བོད་';
+      Object.assign(this.content.querySelector('.sample').style,fontPreview(this.fontValues));
+    }
     if (this.kind === 'layout' && this.tab === 'folio') this.setupFolioPhrase();
     if (this.kind === "dzog") this.syncDzogControls();
     if (this.kind === "rinchen") this.syncRinchenControls();
@@ -227,7 +235,11 @@ export class Dialogs {
     try {
       if (!this.form.reportValidity()) return false;
       this.editor.savedSelection = this.selection;
-      if (this.kind === "font") {
+      if (this.kind === 'lockedFont') {
+        this.editor.lockedFont = {...this.fontValues};
+        this.editor.onSelection?.();
+        this.dirty.clear();
+      } else if (this.kind === "font") {
         const properties = Object.fromEntries(
           [...this.dirty].map((k) => [k, this.fontValues[k]]),
         );
