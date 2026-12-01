@@ -5,6 +5,7 @@ import {newYiGo} from './yi-go.js';
 import {newDzogThik} from './dzog-thik.js';
 import {newRinchen} from './rinchen-settings.js';
 import {newTextStyles} from './dpr-settings.js';
+import {readNativeImages} from './native-images.js';
 
 // Validate framing independently before the shared decoder can interpret text.
 function envelope(bytes){
@@ -38,16 +39,15 @@ function envelope(bytes){
   if(!ended)throw Error('Missing native PXC NON-BODY terminator.');
   for(const [key,n]of lengths)if(n>0&&!seen.has(key==='FolioRhinoLen'?'FolioRhinoStream':key.slice(0,-3)))throw Error('Missing native PXC text stream.');
   const parsed=Pxp.parse(bytes,LEGACY_TABLE);
-  if(parsed.imageBlock)throw Error('Native PXC image import is not connected yet. The current document is unchanged.');
-  if(Object.keys(parsed.template).length||at+(+header[1])!==bytes.length||parsed.body.length!==+header[1])throw Error('Native PXC body length or content-only framing is invalid.');
+  if(Object.keys(parsed.template).length||at+(+header[1])+(parsed.imageBlock?.length||0)!==bytes.length||parsed.body.length!==+header[1])throw Error('Native PXC body length or content-only framing is invalid.');
   let checksum=0,weight=100;for(const byte of parsed.body){checksum=Math.fround(checksum+weight);checksum=Math.fround(checksum+byte);checksum=Math.fround(checksum+Math.imul(byte,++weight));weight++;}
   if(!Number.isFinite(+header[2])||checksum!==+header[2])throw Error('Native PXC checksum does not match its body.');
   return parsed;
 }
-function bodyHTML(parsed,current,warnings){
+function bodyHTML(parsed,current,warnings,images){
   for(let i=0;i<parsed.body.length;i++){
-    const b=parsed.body[i];if(b===19)throw Error('Native PXC inline images are not supported yet.');
-    if([17,20].includes(b)){if(i+5>=parsed.body.length||parsed.body[i+5]!==b)throw Error('Truncated native PXC format record.');i+=5;}
+    const b=parsed.body[i];
+    if([17,19,20].includes(b)){if(i+5>=parsed.body.length||parsed.body[i+5]!==b)throw Error('Truncated native PXC format record.');if(b===19&&(parsed.body[i+1]!==127||parsed.body[i+2]!==127))throw Error('Unsupported native inline-image marker.');i+=5;}
   }
   const decoded=Pxp.decodeStream(parsed.body,parsed.fonts,LEGACY_TABLE,0,parsed.fontCharsets);
   decoded.warnings.forEach(w=>warnings.add(w));
@@ -73,6 +73,10 @@ function bodyHTML(parsed,current,warnings){
   for(const e of decoded.ev){
     if(e.t==='text')emit(e.s,e.font);
     else if(e.t==='hardShad')emit('།',e.font,true);
+    else if(e.t==='image'){
+      if(!images.lines[e.index])throw Error('Unresolved native inline-image reference.');
+      const span=document.createElement('span');span.dataset.inlineImage='native-inline-'+e.index;span.textContent='\ufffc';block().append(span);last=null;
+    }
     else if(e.t==='hr'){block();finish();blank=true;}
     else if(e.t==='page'){if(blank){block();finish();}else finish();const mark=document.createElement('p');mark.dataset.hardBreak='true';mark.append(document.createElement('br'));root.append(mark);blank=false;}
     else if(e.t==='code'){
@@ -92,10 +96,11 @@ function bodyHTML(parsed,current,warnings){
 export function readNativeContent(bytes,current,name='Imported.pxc'){
   const parsed=envelope(bytes),v={...parsed.nonBody.values},raw={...parsed.nonBody.raw};
   const warnings=new Set(['Experimental native content import: compare fonts, automatic marks and pagination with Windows.']);
+  const images=readNativeImages(parsed.imageBlock,warnings);
   if(Object.values(parsed.fonts).some(n=>!Object.hasOwn(LEGACY_TABLE,n)))warnings.add('Native font names are retained; unavailable fonts use browser fallbacks.');
   if(Object.values(parsed.fonts).some(n=>/^Tibetan(?:Classic|Chogyal)/.test(n)))warnings.add('TibetanClassic/Chogyal conversion is provisional.');
   const doc=clone(current);doc.volume.sections=[];doc.textStyles=newTextStyles();doc.fontCatalog={families:[],sizes:[]};
-  doc.imageAssets=[];doc.inlineImages=[];doc.pageImages=[];
+  doc.imageAssets=images.assets;doc.inlineImages=images.lines.map((p,i)=>({id:'native-inline-'+i,...p}));doc.pageImages=images.pages;
   doc.yiGo=newYiGo();doc.dzog=newDzogThik();doc.rinchen=newRinchen();
   function number(key,fallback){const value=v[key];delete v[key];if(value===undefined)return fallback;if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)||!Number.isFinite(+value))throw Error('Invalid native PXC '+key);return +value;}
   function flag(key,fallback){const n=number(key,+fallback);if(![0,1].includes(n))throw Error('Invalid native PXC '+key);return !!n;}
@@ -104,15 +109,18 @@ export function readNativeContent(bytes,current,name='Imported.pxc'){
   doc.dzog.enabled=flag('DzogThikEn',false);doc.dzog.mode=flag('DzogThik_HpercentEn',false)?'percent':'inches';
   for(const [key,to]of [['DzogThik_HexactF','rise'],['DzogThik_Hpercent','percent'],['DzogThik_VLAdjF','leftUp'],['DzogThik_VRAdjF','rightUp']])doc.dzog[to]=number(key,doc.dzog[to]);
   doc.yiGo.enabled=flag('Yigo.en',true);doc.yiGo.fancy=flag('YigoStartFancy',true);doc.yiGo.title=flag('YigoStart2ndTitle',false);
-  if(flag('YigoImageEn',false))throw Error('Native PXC yi-go images are not supported yet.');
-  number('YigoLineImageIndex',-1);number('Yigo.slen',0);
+  const imageYiGo=flag('YigoImageEn',false),yiGoIndex=number('YigoLineImageIndex',-1);number('Yigo.slen',0);
+  if(imageYiGo){if(!Number.isInteger(yiGoIndex)||!images.lines[yiGoIndex])throw Error('Unresolved native yi-go image reference.');doc.yiGo.mode='image';doc.yiGo.image={...images.lines[yiGoIndex]};}
   doc.yiGo.html=readNativeRichText(raw['Yigo.s'],parsed,current,warnings,true);delete raw['Yigo.s'];
   if(doc.yiGo.enabled)warnings.add('Yi-go uses the web color preference; verify automatic mark colors against Windows.');
   Object.assign(doc.number,{start:1,title:false,firstTitle:true});Object.assign(doc.folio,{start:1,title:false,jyon:false,rhinoEnabled:false,rhinoHtml:''});
   const annotation=readNativeAnnotationData({...parsed,nonBody:{values:v,raw}},doc,warnings);
   annotation.annotations.annotations.outsideLeft=doc.annotations.outsideLeft;
   annotation.annotations.annotations.outsideRight=doc.annotations.outsideRight;
-  const next=applyAnnotationFile(doc,annotation.annotations);next.html=bodyHTML(parsed,current,warnings);next.name=name.replace(/\.pxc$/i,'');
+  const next=applyAnnotationFile(doc,annotation.annotations);next.html=bodyHTML(parsed,current,warnings,images);next.name=name.replace(/\.pxc$/i,'');
   if(current.volume.sections.length)warnings.add('Previous text-section boundaries were cleared because the body content was replaced.');
-  return {doc:loadDocument(next),warnings:[...new Set([...annotation.warnings,...warnings])]};
+  const loaded=loadDocument(next),usedLines=new Set(loaded.inlineImages.map(p=>Number(p.id.slice('native-inline-'.length))));
+  if(imageYiGo)usedLines.add(yiGoIndex);
+  if(usedLines.size<images.lines.length||loaded.imageAssets.length<images.assets.length)warnings.add('Unreferenced native image records are omitted from the working document.');
+  return {doc:loaded,warnings:[...new Set([...annotation.warnings,...warnings])]};
 }

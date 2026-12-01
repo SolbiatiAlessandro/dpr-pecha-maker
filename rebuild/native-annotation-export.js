@@ -96,7 +96,7 @@ function writeNativePart(doc,content,imageScope={}) {
         dzog:{enabled:doc.dzog.enabled,rise:doc.dzog.rise,percentEnabled:doc.dzog.mode==='percent',percent:doc.dzog.percent,leftUp:doc.dzog.leftUp,rightUp:doc.dzog.rightUp},
         yigo:{enabled:doc.yiGo.enabled,text:runs(doc.yiGo.html),rich:true,image:yigoImage,fancyStart:doc.yiGo.fancy,title2:doc.yiGo.title}});
       if(!legacy.text.some(r=>r.k==='image'||r.k==='text'&&r.s.trim())&&!doc.pageImages.some(p=>imageScope.documentImages||p.page<=imageScope.pageCount))throw Error('Add body text or an image on an exported page before exporting native content.');
-      if(doc.pageImages.length||yigoImage||legacy.text.some(r=>r.k==='image'))warnings.add('The modern editor cannot reopen native files containing images yet. Keep a full web save; the classic studio has an experimental native image reader.');
+      if(doc.pageImages.length||yigoImage||legacy.text.some(r=>r.k==='image'))warnings.add('Native image round trips remain experimental. Keep a full web save and compare imported images with Windows.');
       if(doc.yiGo.enabled)warnings.add('The web yi-go color preference is not stored; compare automatic mark colors in Windows.');
       warnings.add('Paragraph breaks are exported as hard returns. Per-text labels, starts and reusable style definitions are omitted; named styles are materialized as text formatting.');
     }

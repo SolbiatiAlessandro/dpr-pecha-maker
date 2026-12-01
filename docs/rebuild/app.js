@@ -1,4 +1,5 @@
 import {readNativeContent} from './native-content.js';
+import {verifyNativeImagePixels} from './native-images.js';
 import {readNativeDocument} from './native-document-import.js';
 import {writeNativeDocument} from './native-document-export.js';
 import {menuHelp} from './menu-help.js';
@@ -1073,6 +1074,8 @@ $("#open-file").onchange = $("#rtf-file").onchange = $("#dct-file").onchange = a
         contentOnly = true;
       } else next = loadDocument(input);
     }
+    if(isPXP||isPXC)await verifyNativeImagePixels(next);
+    if ((contentOnly || isPXP) && (doc !== original || documentOpen !== wasOpen)) throw Error("The document changed; choose the import file again.");
     if (!(await confirmReplacement(contentOnly ? "content" : "document"))) {
       e.target.value = "";
       return;

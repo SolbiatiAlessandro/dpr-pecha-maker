@@ -9,7 +9,6 @@ export function readNativeDocument(bytes,name='Imported.pxp') {
   const header=/^\.pxp (0\.[56]) 0 u1 u2 u3 u4 \d+ -?\d+ \d+ /.exec(latin);
   if(!header)throw Error('Not a supported native .pxp 0.5 or 0.6 file.');
   const parsed=Pxp.parse(bytes,LEGACY_TABLE),split=parsed.nonBody.end;
-  if(parsed.imageBlock)throw Error('Native PXP image import is not connected yet. The current document is unchanged.');
   // Locate the embedded template only after length-prefixed NON-BODY streams.
   // Its original text must be validated before a parser can collapse duplicate keys.
   const start=/^(?:\r?\n)*\[START TEMPLATE\]\r?\n/.exec(latin.slice(split));

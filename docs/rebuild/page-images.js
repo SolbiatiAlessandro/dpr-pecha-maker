@@ -29,7 +29,12 @@ export function normalizePageImages(input) {
   for (const a of input.imageAssets || []) {
     if (!a || typeof a.id !== 'string' || !/^[\w-]+$/.test(a.id) || assets.some(x=>x.id===a.id) || typeof a.data !== 'string' || a.data.length > 12000000 || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(a.data)) throw Error('Invalid embedded PNG image.');
     const info = pngInfo(Uint8Array.from(atob(a.data.split(',')[1]), c=>c.charCodeAt(0)));
-    assets.push({ id: a.id, data: a.data, ...info });
+    const nativeDpi=a.nativeDpi;
+    if(nativeDpi!==undefined){
+      if(!nativeDpi||![nativeDpi.x,nativeDpi.y].every(n=>Number.isInteger(n)&&n>=10&&n<=2400))throw Error('Invalid native image density.');
+      info.dpiX=nativeDpi.x;info.dpiY=nativeDpi.y;
+    }
+    assets.push({ id: a.id, data: a.data, ...info, ...(nativeDpi?{nativeDpi:{x:nativeDpi.x,y:nativeDpi.y}}:{}) });
   }
   for (const p of input.pageImages || []) {
     if (!p || typeof p.id !== 'string' || !/^[\w-]+$/.test(p.id) || images.some(x=>x.id===p.id) || !assets.some(a=>a.id===p.asset) || !Number.isInteger(p.page) || p.page < 1 || p.page > 9999 || ![...boxSlots, ...textSlots].includes(p.slot) || !Number.isFinite(p.scale) || p.scale < 20 || p.scale > 200 || !Number.isFinite(p.down) || Math.abs(p.down) > 30 || !Number.isFinite(p.inward) || Math.abs(p.inward) > 30) throw Error('Invalid page-image placement.');
