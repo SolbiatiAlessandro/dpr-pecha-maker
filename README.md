@@ -1,6 +1,6 @@
 # MakePecha
 
-The landing page offers **Start a blank pecha**, **Upload a PDF**, and **Open the demo**. Built by Nalandabodhi under the guidance of Dzogchen Ponlop Rinpoche, by Alessandro Solbiati and Yudi Xia.
+The landing page offers **Start a blank pecha**, **Choose a PDF**, and **See an example**. Built by Nalandabodhi under the guidance of Dzogchen Ponlop Rinpoche, by Alessandro Solbiati and Yudi Xia.
 
 Create and edit traditional pecha documents in the modern web studio at **[makepecha.com](https://makepecha.com)**. Adjust typography, title/opening/body frames, numbering, annotations and print/PDF layout. The [DPR request checklist](rebuild/DPR-REQUESTS.md) records implemented requests and remaining limits. Full Windows compatibility is still in progress.
 

@@ -10,11 +10,12 @@ try {
  await page.goto(base);await page.evaluate(()=>document.fonts.ready);
  assert.equal(new URL(page.url()).pathname,new URL(base).pathname);
  assert.equal(await page.locator('h1').textContent(),'MakePecha');
+ assert.equal(await page.locator('.welcome-intro p').textContent(),'Drop a PDF of a Tibetan text here. It comes back as a pecha, ready to print.');
  assert(await page.locator('.welcome-credit').textContent().then(t=>t.includes('Dzogchen Ponlop Rinpoche')&&t.includes('Alessandro Solbiati and Yudi Xia')));
  await page.screenshot({path:new URL('landing-desktop.png',out).pathname,fullPage:true});
  // Direct PDF selection remains a user action; no hidden upload or server hand-off.
- const picker=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Upload a PDF',exact:true}).click();await picker;
- await page.getByRole('button',{name:'Open the demo',exact:true}).click();
+ const picker=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Choose a PDF',exact:true}).click();await picker;
+ await page.getByRole('button',{name:'See an example',exact:true}).click();
  await page.waitForFunction(()=>!document.getElementById('work').hidden&&document.querySelector('#table svg'));
  assert(await page.locator('#text').inputValue().then(t=>/[\u0f00-\u0fff]/.test(t)));
  assert.match(await page.locator('#sampleNote').textContent(),/Lotsawa House/);
