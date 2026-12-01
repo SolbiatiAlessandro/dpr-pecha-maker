@@ -40,7 +40,7 @@ export function writeNativeAnnotations(doc) {
         const slot=source[pos];target[pos]={text:runs(slot.html),rich:true,on:slot.enabled,size:slot.size,inset:slot.inset};
         if(slot.lowerHtml&&(pos!=='inL'||i%2))warnings.add('Only front inside-left lower notes have a native slot; other stored lower notes are omitted.');
       }
-      const slot=source.inL;target.inB={...target.inL,text:i%2?[]:runs(slot.lowerHtml)};
+      const slot=source.inL;target.inB={...target.inL,text:i%2?'':runs(slot.lowerHtml)};
     }
     const legacy={font:doc.font,notes,
       folio:{...a.folio,onTitle:a.folio.title,angle:-90,rhino:runs(a.folio.rhinoHtml),rhinoRich:true},
