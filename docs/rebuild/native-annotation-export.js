@@ -11,7 +11,7 @@ export const writeNativeContent = doc => writeNativePart(doc,true);
 function writeNativePart(doc,content) {
   if(content){
     doc=loadDocument({...doc,yiGo:savedYiGo(doc.yiGo)});
-    if(doc.pageImages.length||doc.inlineImages.length||doc.yiGo.mode==='image')throw Error('Native content export with images is not connected yet. Keep a full web save or export inline images to RTF.');
+    if(doc.pageImages.length)throw Error('Native export with page images is not connected yet. Keep a full web save.');
   }
   const a=annotationFile(doc);applyAnnotationFile(doc,a);
   const warnings=new Set();
@@ -44,7 +44,7 @@ function writeNativePart(doc,content) {
     function walk(node) {
       if(node.nodeType===Node.TEXT_NODE){text(node.data,node.parentElement);return;}
       if(node.nodeType!==Node.ELEMENT_NODE)return;
-      if(node.hasAttribute('data-inline-image'))throw Error('Native content export with images is not connected yet.');
+      if(node.hasAttribute('data-inline-image')){if(body)result.push({k:'image',id:node.dataset.inlineImage});return;}
       if(body&&node.hasAttribute('data-hard-shad')){text('\uE00D',node);return;}
       if(node.tagName==='BR'){text(body?'\n':' ',node.parentElement);return;}
       for(const child of node.childNodes)walk(child);
@@ -77,11 +77,24 @@ function writeNativePart(doc,content) {
     const spacing=[a.annotations.outsideLeft,a.annotations.outsideRight,a.folio.inset,a.number.inset,...Object.values(a.annotations.sets).flatMap(set=>Object.values(set).map(slot=>slot.inset))];
     if(spacing.some(n=>+n.toFixed(6)!==n))warnings.add('Annotation spacing is rounded to six decimal places in native files.');
     if(content){
-      Object.assign(legacy,{text:runs(doc.html,true),sections:[],flow:false,images:[],assets:[],types:{body:{fontSize:doc.size}},
+      const images=doc.inlineImages.map(p=>({...p,kind:'inline'}));
+      let yigoImage='';
+      if(doc.yiGo.mode==='image'){
+        yigoImage='export-yigo';while(images.some(p=>p.id===yigoImage))yigoImage+='-';
+        images.push({...doc.yiGo.image,id:yigoImage,kind:'yigo'});
+      }
+      for(const p of images){
+        const asset=doc.imageAssets.find(a=>a.id===p.asset);
+        if(!asset)throw Error('An image asset is missing.');
+        p.dpi=asset.dpiX;p.dpiY=asset.dpiY;
+      }
+      if(images.some(p=>[p.above,p.space].some(n=>+n.toFixed(6)!==n)))warnings.add('Image spacing and baseline adjustments are rounded to six decimal places in native files.');
+      Object.assign(legacy,{text:runs(doc.html,true),sections:[],flow:false,images,assets:doc.imageAssets,types:{body:{fontSize:doc.size}},
         shad:{enabled:doc.rinchen.enabled,yang:doc.rinchen.yang,ignoreYigo:doc.rinchen.afterYigo,titlePages:doc.rinchen.titlePages},
         dzog:{enabled:doc.dzog.enabled,rise:doc.dzog.rise,percentEnabled:doc.dzog.mode==='percent',percent:doc.dzog.percent,leftUp:doc.dzog.leftUp,rightUp:doc.dzog.rightUp},
-        yigo:{enabled:doc.yiGo.enabled,text:runs(doc.yiGo.html),rich:true,image:'',fancyStart:doc.yiGo.fancy,title2:doc.yiGo.title}});
-      if(!legacy.text.some(r=>r.k==='text'&&r.s.trim()))throw Error('Add body text before exporting native content.');
+        yigo:{enabled:doc.yiGo.enabled,text:runs(doc.yiGo.html),rich:true,image:yigoImage,fancyStart:doc.yiGo.fancy,title2:doc.yiGo.title}});
+      if(!legacy.text.some(r=>r.k==='image'||r.k==='text'&&r.s.trim()))throw Error('Add body text or an inline image before exporting native content.');
+      if(yigoImage||legacy.text.some(r=>r.k==='image'))warnings.add('The modern editor cannot reopen native files containing images yet. Keep a full web save; the classic studio has an experimental native image reader.');
       if(doc.yiGo.enabled)warnings.add('The web yi-go color preference is not stored; compare automatic mark colors in Windows.');
       warnings.add('Paragraph breaks are exported as hard returns. Per-text labels, starts and reusable style definitions are omitted; named styles are materialized as text formatting.');
     }

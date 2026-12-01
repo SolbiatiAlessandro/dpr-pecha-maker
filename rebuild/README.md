@@ -340,7 +340,7 @@ files can reuse one loaded template. Content loading resets Typeover and old
 undo history, retains Wrap to Window, and starts from default layout after Close.
 The assembled content-plus-layout document stays unsaved until a full Save; its
 initial assembled state is the Revert baseline. Content export does not move
-that baseline. Native `.pxc` export is now available for image-free content; image-free0.6 import is also available; original runtime behavior remains open.
+that baseline. Native `.pxc` export is now available for text plus inline and yi-go images; image-free0.6 import is also available; original runtime behavior remains open.
 Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/content-file.browser.mjs`.
 
 Pecha → Layout Controls → Folio Numbers now includes “Add jyon (བྱོན།) to the
@@ -538,7 +538,7 @@ status restoration, async errors, keyboard/pointer dismissal, selection/history
 preservation, disabled states and desktop/mobile menu geometry.
 
 
-File → Export Content to PXC writes native `.pxc` 0.6 for image-free documents.
+File → Export Content to PXC writes native `.pxc` 0.6 with text, inline images and active yi-go images.
 Rendered rich text becomes native font/size/color/emphasis/alignment records;
 paragraphs and explicit line breaks become hard returns, page breaks retain
 native form feeds and fixed Hard Shad atoms retain their special control. Literal
@@ -549,7 +549,7 @@ Annotations, fixed folio phrase, numbering starts/title flags, text yi-go,
 Rinchen and dzog-thik controls are included. The receiving native layout supplies
 paper, line settings, numbering sizes/fonts and placement. Keep a full web save.
 Unsupported glyphs, fonts beyond31bytes, oversized note streams, blank content
-and documents with inline/page/active yi-go images reject before download.
+and documents with page images reject before download.
 Sizes round to native whole points (Tibetan uses the existing0.75 ratio); raised
 text positioning and yi-go color preferences warn. Export preserves document,
 selection, history, dirty state and full-save Revert. Native PXC images
@@ -589,12 +589,12 @@ and checksum rejection, mixed scripts, unknown glyphs, save/re-export and PDF.
 
 ### Experimental native document export
 
-File → Export Document to PXP writes image-free `.pxp` 0.6 with body text,
+File → Export Document to PXP writes `.pxp` 0.6 with body text, inline and yi-go images,
 formatting, all native note slots, numbering starts, automatic text marks and
 global layout. It combines the tested PXC payload and PXT settings using the
 original full-document framing and body checksum. The Arabic number font is
 Times New Roman in the full font table. Tibetan folio font selection remains a
-Windows preference. Native image export is still unavailable; image-free PXP 0.5/0.6 import is available.
+Windows preference. Page-image export remains unavailable; image-free PXP 0.5/0.6 import is available.
 
 Native precision changes and unsupported formatting are reported; images,
 unrepresentable text, excessive native stream lengths and invalid geometry
@@ -734,3 +734,19 @@ and saved body text, and its measured placement is reused for print.
 `test/yi-go-baseline.browser.mjs` checks different fonts, mixed sizes, page types,
 squeeze, ordinary continuations, image offsets, editing/history and print.
 Original font recognition and exact native Tibetan glyph positioning remain open.
+
+### Native inline and yi-go image export
+
+PXC/PXP export adapts embedded PNG assets and each inline occurrence to native
+1.1 image records. Active image yi-go has its own record; disabled drafts and
+unused inline placements are omitted from the export. Pixel data stays unchanged;
+PNG resolution metadata is normalized for native DPI rounding. Scale/DPI use
+whole values and offsets use six decimals, with precision warnings. Image-only
+body content is supported. Page images still reject before download.
+
+Keep the full web save: the modern native reader still rejects image-bearing
+files. The preserved classic studio can reopen these experimental exports.
+Original Windows image loading, rounding and physical printing remain unverified.
+`test/native-image-export.browser.mjs` checks body checksums, ordered image
+records, deduplication, resolution/offsets, PNG data, invalid files, no mutation,
+classic reopening and PDF output.
