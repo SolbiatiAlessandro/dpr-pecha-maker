@@ -82,7 +82,14 @@ export function positionYiGo(paper) {
   const r = document.createRange();r.setStart(node, 0);r.setEnd(node, 1);
   const body = r.getBoundingClientRect(), sheet = paper.getBoundingClientRect();
   prefix.style.left = (body.left - sheet.left - prefix.getBoundingClientRect().width) + 'px';
-  prefix.style.top = (editor.offsetTop + editor.firstElementChild.offsetTop) + 'px';
+  // The prefix can use a different font from the body, and larger runs later
+  // on the first line can change its ascent. Align baselines, not box tops.
+  const probe = document.createElement('span');
+  probe.style.cssText = 'display:inline-block;width:0;height:0;padding:0;margin:0;border:0;font-size:0;line-height:0;vertical-align:baseline';
+  prefix.prepend(probe);
+  const baseline = probe.getBoundingClientRect().top - prefix.getBoundingClientRect().top;
+  probe.remove();
+  prefix.style.top = (Number(editor.dataset.firstBaseline) - baseline) + 'px';
 }
 export function copyYiGo(source, paper, editor) {
   const prefix = source.parentElement.querySelector(':scope > .yi-go');

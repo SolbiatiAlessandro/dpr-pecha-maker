@@ -726,3 +726,11 @@ glyph-metric checks, history, page types, print placement and save/reopen.
 This fixes the first baseline, not all subsequent mixed-font line heights or
 native glyph metrics. The original font-specific Tibetan raising control still
 needs a verified mapping to substituted Unicode fonts and remains unavailable.
+
+Automatic yi-go text and images share this measured first baseline, including
+when the prefix uses a different font or later text on the line is larger.
+Image raising is relative to that baseline. The prefix stays outside editable
+and saved body text, and its measured placement is reused for print.
+`test/yi-go-baseline.browser.mjs` checks different fonts, mixed sizes, page types,
+squeeze, ordinary continuations, image offsets, editing/history and print.
+Original font recognition and exact native Tibetan glyph positioning remain open.
