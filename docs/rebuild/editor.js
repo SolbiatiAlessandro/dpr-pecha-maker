@@ -1,3 +1,4 @@
+import {fitEndLabels,copyEndLabels} from './end-labels.js';
 import {layoutRinchen} from './rinchen-layout.js';
 import {sectionAt,textPage,stylePaper} from './dpr-settings.js';
 import {anchoredVolume,beginSectionLayout,activateSection,endSectionLayout,reconcileSectionAnchors,materializeSectionBreaks} from './text-sections.js';
@@ -1326,6 +1327,7 @@ export class VisualEditor {
     [...this.root.children].forEach((paper, index) => {
       const label = paper.querySelector('.folio-number');
       if (label) this.paintFolioLabel(label, index, this.root.children.length);
+      fitEndLabels(paper,doc);
     });
     renderDzogThik(this.root, doc);
     this.rendering = false;
@@ -1509,6 +1511,7 @@ export class VisualEditor {
       }
       copyYiGo(editors[i], paper, editor);
       copyDzogThik(editors[i], paper);
+      copyEndLabels(editors[i].closest('.paper'),paper);
       const position = reverse ? count - slot - 1 : slot;
       paper.dataset.printSlot = position + 1;
       const usable = d.paper.height - margins.top - margins.bottom;

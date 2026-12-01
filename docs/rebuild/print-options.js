@@ -1,3 +1,4 @@
+import {endLabelWarning} from './end-labels.js';
 // Print-pass choices are session state, separate from document layout/history.
 export class PrintOptions {
   constructor(getDoc, editor) {
@@ -57,6 +58,8 @@ export class PrintOptions {
     this.el.querySelector('#print-options-summary').textContent = pages
       ? `${pages} pecha page${pages === 1 ? '' : 's'} on ${Math.ceil(pages / count)} sheet${Math.ceil(pages / count) === 1 ? '' : 's'}.`
       : 'There are no even pages to print.';
+    const warning=endLabelWarning(this.editor.root);
+    if(warning)this.el.querySelector('#print-options-summary').textContent += ' '+warning;
     this.form.querySelector('[value="print"]').disabled = !pages;
   }
   open() {

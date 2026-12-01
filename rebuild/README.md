@@ -880,3 +880,23 @@ cancellation, selection/history, labels/frames/folios, metadata edits, reflow,
 save/content/recovery, prefaces and empty sections, native/RTF output, fixed-image
 and invalid-order guards, all/odd/even printing, keyboard controls and mobile.
 This is a DPR workflow extension, not original Windows runtime verification.
+
+
+### Fitting text names beside numbers
+
+Volume names wrap and shrink to fit the free space in each end box beside the
+Tibetan folio or Arabic number. **Label size** remains the saved maximum; fitting
+changes the rendered name only, independently for each side and page. The text
+is centered in that free space and retains its inward reading direction. The
+minimum is 4 pt. No text is truncated and number sizes/insets are unchanged.
+
+When a name still cannot fit, or a number overflows its named end box, **Texts in
+volume** and **Print options** list affected pages. Widen the end boxes, shorten
+the name or reduce the number size. These warnings do not prevent printing.
+Print uses the same measured name positions and sizes as the editor, including
+odd/even passes. Native exports still omit volume names; keep a web copy.
+
+`test/end-labels.browser.mjs` checks long Latin/Tibetan names, page types, squeeze,
+asymmetric margins, number collisions, save/content/history, impossible geometry,
+legacy/custom folios, mobile settings and print/PDF. Physical printer results,
+optical alignment and original Windows runtime equivalence remain unverified.
