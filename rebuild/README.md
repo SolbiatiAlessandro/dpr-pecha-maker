@@ -900,3 +900,25 @@ odd/even passes. Native exports still omit volume names; keep a web copy.
 asymmetric margins, number collisions, save/content/history, impossible geometry,
 legacy/custom folios, mobile settings and print/PDF. Physical printer results,
 optical alignment and original Windows runtime equivalence remain unverified.
+
+
+### Image size checks before insertion
+
+Choosing or pasting an inline PNG checks whether its initial size exceeds the
+current text-line width, then whether it exceeds twice the line height. Choosing
+a fixed-page PNG checks half the current text-line width, then the pecha height.
+Width takes precedence when both limits are exceeded; equality does not warn.
+Continue opens image adjustments, where scaling remains available. Cancel keeps
+the document, image assets, history and selection intact. Editing while a PNG
+is decoding cancels the stale insertion.
+
+Checks use the image's DPI-aware dimensions at100% scale and the destination
+page's current web geometry, including reserved space for text-attached images.
+Structural caret bookmarks distinguish the start of a page from the preceding
+page's end. Native warning order and limits have guide/static-binary evidence;
+exact Windows device-unit/DPI rounding and runtime behavior remain unverified.
+These checks do not constrain subsequent image adjustments or existing imports.
+
+Run `test/image-size-checks.browser.mjs` for warning priority/thresholds, clean
+cancellation, DPI, hard-page boundaries, ordinary mode, PNG clipboard paste,
+delayed decoding, undo/redo, reopening and scaled-image PDF output.

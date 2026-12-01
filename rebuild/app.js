@@ -1,3 +1,4 @@
+import {imageSizeWarning} from './image-size-checks.js';
 import {readNativeContent} from './native-content.js';
 import {verifyNativeImagePixels} from './native-images.js';
 import {readNativeDocument} from './native-document-import.js';
@@ -1108,13 +1109,16 @@ window.addEventListener("beforeprint", () => {
   else $("#print-pages").replaceChildren();
 });
 $("#page-image-file").onchange = async e => {
-  const file = e.target.files[0], original = doc;
+  const file = e.target.files[0], original = doc, originalHtml = doc.html;
   e.target.value = "";
   if (!file) return;
   try {
     const asset = await importPNG(file);
-    if (doc !== original) { status("The document changed; choose the image again."); return; }
-    pageImages.open(null, asset, Math.min(imageTargetPage, editor.editors().length));
+    if (doc !== original || doc.html !== originalHtml || !documentOpen) { status("The document changed; choose the image again."); return; }
+    const page=Math.min(imageTargetPage,editor.editors().length), target=editor.editors()[page-1];
+    const warning=imageSizeWarning(asset,'page',parseFloat(getComputedStyle(target).width),0,doc.height*96);
+    if(warning && !confirm(warning)){editor.restore();return;}
+    pageImages.open(null, asset, page);
   } catch (error) { status(error.message || "Could not decode the PNG image."); }
 };
 async function chooseInlineImage(file, selection) {
@@ -1123,10 +1127,9 @@ async function chooseInlineImage(file, selection) {
   try {
     const asset=await importPNG(file);
     if (doc!==original || doc.html!==originalHtml || !documentOpen) { status("The document changed; choose the image again."); return; }
-    let offset=selection?.start || 0;
-    const target=editor.editors().find(e=>{if(offset<=e.textContent.length)return true;offset-=e.textContent.length;return false;}) || editor.editors()[0];
-    const line=parseFloat(getComputedStyle(target).lineHeight);
-    if (asset.height/asset.dpiY*96 > 2*line && !confirm("This image is more than twice the current line height. Insert it anyway?")) return;
+    const target=editor.selectionEditor(selection), style=getComputedStyle(target);
+    const warning=imageSizeWarning(asset,'inline',parseFloat(style.width),parseFloat(style.lineHeight),0);
+    if(warning && !confirm(warning)){editor.restore(selection);return;}
     inlineImages.open(null,asset,selection);
   } catch(error) { status(error.message || "Could not decode the inline image."); }
 }

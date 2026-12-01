@@ -888,6 +888,12 @@ export class VisualEditor {
       backward: s.anchorNode !== r.startContainer || s.anchorOffset !== r.startOffset,
     } : null;
   }
+  selectionEditor(s = this.savedSelection) {
+    const editors=this.editors(), found=bookmarkedPoint(editors,s?.anchor);
+    if(found)return found.editor;
+    let offset=s?.start||0;
+    return editors.find(e=>{if(offset<=e.textContent.length)return true;offset-=e.textContent.length;return false;})||editors[0];
+  }
   restore(s = this.savedSelection) {
     if (!s) return;
     let editors = this.editors();
