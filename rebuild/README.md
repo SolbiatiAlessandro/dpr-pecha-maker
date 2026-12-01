@@ -500,7 +500,7 @@ Jomolhari substitution and the existing 0.75 size ratio. Notes remain single-lin
 breaks/tabs flatten, and embedded size/alignment codes use slot size and placement.
 Unsupported codes warn; images, unresolved font references, malformed envelopes,
 truncated records and invalid geometry reject before application. Original
-Windows acceptance, font metrics and placement remain unverified. Native PXP and PXC image integration are still open.
+Windows acceptance, font metrics and placement remain unverified. Native PXP import and PXP/PXC image integration are still open.
 
 Run `node rebuild/test/native-annotations.browser.mjs` with `BASE_URL` for native
 annotation scopes, Unicode/styles, retention, undo, malformed inputs and PDF.
@@ -585,3 +585,26 @@ pagination with Windows. Native images, older versions and full PXP remain OPEN.
 Run `node rebuild/test/native-content-import.browser.mjs` with `BASE_URL` for
 body/annotation/mark scopes, layout retention, unsaved-content handling, framing
 and checksum rejection, mixed scripts, unknown glyphs, save/re-export and PDF.
+
+
+### Experimental native document export
+
+File → Export Document to PXP writes image-free `.pxp` 0.6 with body text,
+formatting, all native note slots, numbering starts, automatic text marks and
+global layout. It combines the tested PXC payload and PXT settings using the
+original full-document framing and body checksum. The Arabic number font is
+Times New Roman in the full font table. Tibetan folio font selection remains a
+Windows preference. Native image export and PXP import are still unavailable.
+
+Native precision changes and unsupported formatting are reported; images,
+unrepresentable text, excessive native stream lengths and invalid geometry
+reject before download. Export preserves the current selection, undo history,
+dirty state and full-save Revert baseline. Per-text sections, reusable style
+definitions, kerning and print preferences are omitted. Keep a full `.pecha-web`
+save. Original Windows opening, font metrics, line breaks and printed geometry
+remain unverified.
+
+Run `node rebuild/test/native-document-export.browser.mjs` with `BASE_URL` for
+full-file framing, independent classic loading/printing, complete template
+fields, note slots, Tibetan text, atomic rejection and source-state checks.
+These browser checks do not establish Windows parity.
