@@ -24,7 +24,8 @@ const out=path.resolve(process.argv[3]||'rebuild/test-output/cross-page-formatti
     await open(`<p><span style="font-family:Georgia;color:#b00020;font-size:16pt"><${tag}>ABCD</${tag}></span></p><p data-hard-break="true"></p><p><span style="font-family:Arial;color:#0055aa;font-size:18pt">EFGH</span></p>`);
     const before=await runs();await select(backward);
     await page.waitForFunction(c=>document.querySelector(`[data-command="${c}"]`).getAttribute('aria-pressed')==='false',command);
-    if(backward)await page.keyboard.press('Control+'+key);else await button(command);
+    // Ctrl+I opens the original Character Select workflow, not Italic.
+    if(backward&&command!=='italic')await page.keyboard.press('Control+'+key);else await button(command);
     let after=await runs();assert.equal(after.map(r=>r.char).join(''),'ABCDEFGH');assert.deepEqual(after.map(r=>r[command]),[true,true,true,true,true,true,false,false]);unchangedOtherStyles(after,before,command);
     assert.equal(await page.locator(`[data-command="${command}"]`).getAttribute('aria-pressed'),'true');
     await page.keyboard.press('Control+z');assert.deepEqual(await runs(),before);

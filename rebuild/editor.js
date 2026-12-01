@@ -137,6 +137,21 @@ function bookmarkedPoint(editors, mark) {
   const p = group.at(-1);
   return { editor: p.closest('.page-editor'), point: point(p, p.textContent.length) };
 }
+function trimFragmentRange(range, root, edge) {
+  // Range.deleteContents leaves an empty enclosing run at the retained edge.
+  // Remove only those newly emptied ancestors, not authored empty runs elsewhere
+  // in the fragment, BRs, or semantic image/shad atoms.
+  let node = range[edge + "Container"];
+  if (node.nodeType === Node.TEXT_NODE) node = node.parentNode;
+  range.deleteContents();
+  while (node && node !== root &&
+    /^(SPAN|B|STRONG|I|EM|U|S|SUB|SUP)$/.test(node.tagName) &&
+    !node.matches(inlineAtom) &&
+    [...node.childNodes].every(n => n.nodeType === Node.TEXT_NODE && !n.length)) {
+    const parent = node.parentNode;
+    node.remove(); node = parent;
+  }
+}
 function fragmentAt(p, start, end) {
   if (start === end) return p.cloneNode(false);
   // Trimming a clone preserves enclosing inline styles. cloneContents on a
@@ -145,12 +160,12 @@ function fragmentAt(p, start, end) {
   if (end < p.textContent.length) {
     r.setStart(...point(copy, end));
     r.setEnd(copy, copy.childNodes.length);
-    r.deleteContents();
+    trimFragmentRange(r, copy, "start");
   }
   if (start > 0) {
     r.setStart(copy, 0);
     r.setEnd(...point(copy, start));
-    r.deleteContents();
+    trimFragmentRange(r, copy, "end");
   }
   return copy;
 }
@@ -160,11 +175,11 @@ function fragmentBetween(p, start, end) {
   const copy = p.cloneNode(true), r = document.createRange();
   if (end) {
     r.setStart(...point(copy, end.offset, end.breaks));
-    r.setEnd(copy, copy.childNodes.length); r.deleteContents();
+    r.setEnd(copy, copy.childNodes.length); trimFragmentRange(r, copy, "start");
   }
   if (start) {
     r.setStart(copy, 0);
-    r.setEnd(...point(copy, start.offset, start.breaks)); r.deleteContents();
+    r.setEnd(...point(copy, start.offset, start.breaks)); trimFragmentRange(r, copy, "end");
   }
   return copy;
 }

@@ -676,3 +676,16 @@ save/reopen, native re-exported body content and print/PDF. Mahaguru's enabled
 narrow-namcad option is checked for explicit rejection. Original files are not
 bundled in the repository. These tests establish conversion, not Windows
 runtime or exact font, pagination and print equivalence.
+
+### Stable formatting at automatic page boundaries
+
+Pagination and partial reflow remove formatting wrappers emptied by cutting a
+paragraph. Repeated save/reopen no longer accumulates empty spans at those
+boundaries. Authored empty formatting, soft breaks, hard page breaks and
+image/shad atoms are preserved. Existing empty runs in older saved documents
+are not globally removed, and pagination can still split nonempty style runs.
+
+Run `node rebuild/test/pagination-runs.browser.mjs` with `BASE_URL` for nested
+formatting, Tibetan combining sequences, repeated saves, width changes and
+continuation editing with undo/redo. The optional original PXP corpus now checks
+exact saved-document equality after reopening, without ignoring empty spans.
