@@ -257,7 +257,12 @@ function exportNativeAnnotations() {
 }
 function exportNativeContent() {
   try {
-    const result=writeNativeContent({...doc,html:editor.collect()}),a=document.createElement('a');
+    if(doc.pageImages.length){
+      if(editor.wrapToWindow)throw Error('Turn off Wrap to Window before exporting content with page images.');
+      if(document.fonts.status!=='loaded')throw Error('Wait for fonts to finish loading before exporting content with page images.');
+      refreshFontLayout(true);
+    }
+    const result=writeNativeContent({...doc,html:editor.collect()},{pageCount:editor.editors().length}),a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([result.bytes],{type:'application/octet-stream'}));
     a.download=doc.name.replace(/\.(pecha-web|pecha-content|pxc|txt)$/i,'')+'.pxc';
     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);

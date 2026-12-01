@@ -7,11 +7,11 @@ import {readNativeAnnotations} from './native-annotations.js';
 
 // Both partial formats use rendered runs, never a legacy markup interpretation.
 export const writeNativeAnnotations = doc => writeNativePart(doc,false);
-export const writeNativeContent = doc => writeNativePart(doc,true);
-function writeNativePart(doc,content) {
+export const writeNativeContent = (doc,imageScope={}) => writeNativePart(doc,true,imageScope);
+function writeNativePart(doc,content,imageScope={}) {
   if(content){
     doc=loadDocument({...doc,yiGo:savedYiGo(doc.yiGo)});
-    if(doc.pageImages.length)throw Error('Native export with page images is not connected yet. Keep a full web save.');
+    if(doc.pageImages.length&&!imageScope.documentImages&&(!Number.isInteger(imageScope.pageCount)||imageScope.pageCount<1))throw Error('A paginated page count is required to export content with page images. Turn off Wrap to Window and wait for fonts to finish loading.');
   }
   const a=annotationFile(doc);applyAnnotationFile(doc,a);
   const warnings=new Set();
@@ -78,6 +78,8 @@ function writeNativePart(doc,content) {
     if(spacing.some(n=>+n.toFixed(6)!==n))warnings.add('Annotation spacing is rounded to six decimal places in native files.');
     if(content){
       const images=doc.inlineImages.map(p=>({...p,kind:'inline'}));
+      const anchors={0:'outer-left',1:'inner-left',2:'text-left',4:'text-right',5:'inner-right',6:'outer-right'};
+      images.push(...doc.pageImages.map(p=>({...p,kind:'page',anchor:anchors[p.slot]})));
       let yigoImage='';
       if(doc.yiGo.mode==='image'){
         yigoImage='export-yigo';while(images.some(p=>p.id===yigoImage))yigoImage+='-';
@@ -88,17 +90,17 @@ function writeNativePart(doc,content) {
         if(!asset)throw Error('An image asset is missing.');
         p.dpi=asset.dpiX;p.dpiY=asset.dpiY;
       }
-      if(images.some(p=>[p.above,p.space].some(n=>+n.toFixed(6)!==n)))warnings.add('Image spacing and baseline adjustments are rounded to six decimal places in native files.');
+      if(images.some(p=>(p.kind==='page'?[p.down,p.inward,p.margin]:[p.above,p.space]).some(n=>+n.toFixed(6)!==n)))warnings.add('Image offsets and spacing are rounded to six decimal places in native files.');
       Object.assign(legacy,{text:runs(doc.html,true),sections:[],flow:false,images,assets:doc.imageAssets,types:{body:{fontSize:doc.size}},
         shad:{enabled:doc.rinchen.enabled,yang:doc.rinchen.yang,ignoreYigo:doc.rinchen.afterYigo,titlePages:doc.rinchen.titlePages},
         dzog:{enabled:doc.dzog.enabled,rise:doc.dzog.rise,percentEnabled:doc.dzog.mode==='percent',percent:doc.dzog.percent,leftUp:doc.dzog.leftUp,rightUp:doc.dzog.rightUp},
         yigo:{enabled:doc.yiGo.enabled,text:runs(doc.yiGo.html),rich:true,image:yigoImage,fancyStart:doc.yiGo.fancy,title2:doc.yiGo.title}});
-      if(!legacy.text.some(r=>r.k==='image'||r.k==='text'&&r.s.trim()))throw Error('Add body text or an inline image before exporting native content.');
-      if(yigoImage||legacy.text.some(r=>r.k==='image'))warnings.add('The modern editor cannot reopen native files containing images yet. Keep a full web save; the classic studio has an experimental native image reader.');
+      if(!legacy.text.some(r=>r.k==='image'||r.k==='text'&&r.s.trim())&&!doc.pageImages.some(p=>imageScope.documentImages||p.page<=imageScope.pageCount))throw Error('Add body text or an image on an exported page before exporting native content.');
+      if(doc.pageImages.length||yigoImage||legacy.text.some(r=>r.k==='image'))warnings.add('The modern editor cannot reopen native files containing images yet. Keep a full web save; the classic studio has an experimental native image reader.');
       if(doc.yiGo.enabled)warnings.add('The web yi-go color preference is not stored; compare automatic mark colors in Windows.');
       warnings.add('Paragraph breaks are exported as hard returns. Per-text labels, starts and reusable style definitions are omitted; named styles are materialized as text formatting.');
     }
-    const result=content?Pxp.writeContent(legacy,adapter,LEGACY_TABLE):Pxp.writeAnnotations(legacy,adapter,LEGACY_TABLE);
+    const result=content?Pxp.writeContent(legacy,adapter,LEGACY_TABLE,null,imageScope):Pxp.writeAnnotations(legacy,adapter,LEGACY_TABLE);
     // PXA precision changes must still fit the receiving layout.
     if(!content)readNativeAnnotations(result.bytes,doc);
     if(doc.volume?.sections.length)warnings.add('Texts in volume are omitted; global annotation and numbering settings are exported.');

@@ -549,7 +549,7 @@ Annotations, fixed folio phrase, numbering starts/title flags, text yi-go,
 Rinchen and dzog-thik controls are included. The receiving native layout supplies
 paper, line settings, numbering sizes/fonts and placement. Keep a full web save.
 Unsupported glyphs, fonts beyond31bytes, oversized note streams, blank content
-and documents with page images reject before download.
+and out-of-range native image placements reject before download.
 Sizes round to native whole points (Tibetan uses the existing0.75 ratio); raised
 text positioning and yi-go color preferences warn. Export preserves document,
 selection, history, dirty state and full-save Revert. Native PXC images
@@ -594,7 +594,7 @@ formatting, all native note slots, numbering starts, automatic text marks and
 global layout. It combines the tested PXC payload and PXT settings using the
 original full-document framing and body checksum. The Arabic number font is
 Times New Roman in the full font table. Tibetan folio font selection remains a
-Windows preference. Page-image export remains unavailable; image-free PXP 0.5/0.6 import is available.
+Windows preference. Page-image export is supported; image-free PXP 0.5/0.6 import is available.
 
 Native precision changes and unsupported formatting are reported; images,
 unrepresentable text, excessive native stream lengths and invalid geometry
@@ -742,7 +742,7 @@ PXC/PXP export adapts embedded PNG assets and each inline occurrence to native
 unused inline placements are omitted from the export. Pixel data stays unchanged;
 PNG resolution metadata is normalized for native DPI rounding. Scale/DPI use
 whole values and offsets use six decimals, with precision warnings. Image-only
-body content is supported. Page images still reject before download.
+body content is supported. Fixed-page images are also supported with the scope rules below.
 
 Keep the full web save: the modern native reader still rejects image-bearing
 files. The preserved classic studio can reopen these experimental exports.
@@ -750,3 +750,20 @@ Original Windows image loading, rounding and physical printing remain unverified
 `test/native-image-export.browser.mjs` checks body checksums, ordered image
 records, deduplication, resolution/offsets, PNG data, invalid files, no mutation,
 classic reopening and PDF output.
+
+### Native fixed-page image export
+
+PXP export retains fixed-page images at all six anchors, including future-page
+assignments. PXC exports only placements within the current paginated web page
+count and reports omissions. It requires Wrap to Window to be off and fonts to
+finish loading; full PXP export does not depend on that page count. The web copy
+retains every placement. Page-image-only documents can export when an image falls
+within the exported scope. Shared assets and inline/yi-go records remain intact.
+
+Native page offsets below0.01in are raised to0.01in with a notice, matching the
+observed native reload rule. Native scale/DPI/offset precision and placement
+limits are validated before download. Native pagination, inner-box visibility
+and the receiving layout can differ from the web preview; compare in Windows.
+Native image import is still unavailable in the modern editor.
+Run `test/native-page-image-export.browser.mjs` for scope, six anchors, future
+assignments, font/wrap guards, image-only content, source preservation and print.

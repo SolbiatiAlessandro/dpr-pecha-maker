@@ -4,7 +4,7 @@ import {writeNativeTemplate} from './native-template.js';
 // PXP 0.6 shares PXC's font table, NON-BODY and checksummed body. The native
 // full-document writer inserts an INI template between NON-BODY and body.
 export function writeNativeDocument(doc) {
-  const content=writeNativeContent(doc),layout=writeNativeTemplate(doc);
+  const content=writeNativeContent(doc,{documentImages:true}),layout=writeNativeTemplate(doc);
   const parsed=Pxp.parse(content.bytes,LEGACY_TABLE);
   const numberFont=Object.keys(parsed.fonts).find(id=>parsed.fonts[id]==='Times New Roman'&&parsed.fontCharsets[id]===0);
   if(numberFont===undefined)throw Error('Native page-number font is missing.');

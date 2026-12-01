@@ -699,7 +699,7 @@ const Pxp = (() => {
   }
 
   // Independent writers share native text/font encoding while keeping each file's scope.
-  function writeNative(doc, Engine, table, mode = 'pxa', measure = null) {
+  function writeNative(doc, Engine, table, mode = 'pxa', measure = null, imageScope = {}) {
     const content=mode!=='pxa', full=mode==='pxp';
     const warnings = new Set(full ? [
       'Experimental Windows document: opening and appearance in PechaMaker still need verification. Keep a full web Save.',
@@ -715,13 +715,19 @@ const Pxp = (() => {
       'Only static annotations, fixed folio text and numbering settings are exported. Body text, page layout, images, yi-go and volume section labels are not included.',
       'Numbering font choices are not portable and are omitted; Windows keeps its own choices. Check them after opening.'
     ]);
+    // The modern PXP wrapper supplies its own template after encoding content.
+    // Its image scope must still retain future assignments like native PXP.
+    const fullImages=full||imageScope.documentImages===true;
     let pageLimit=Infinity;
-    if(content&&!full&&doc.images.some(p=>p.kind==='page')){
-      if(typeof measure!=='function')throw new Error('Font measurements are needed to export content page images.');
-      pageLimit=Engine.run(doc,measure).pages.length;
+    if(content&&!fullImages&&doc.images.some(p=>p.kind==='page')){
+      if(imageScope.pageCount!==undefined)pageLimit=imageScope.pageCount;
+      else {
+        if(typeof measure!=='function')throw new Error('Font measurements are needed to export content page images.');
+        pageLimit=Engine.run(doc,measure).pages.length;
+      }
       if(!Number.isInteger(pageLimit)||pageLimit<0)throw new Error('The current page count could not be determined.');
     }
-    const images=content?nativeImages(doc,warnings,full,pageLimit):null;
+    const images=content?nativeImages(doc,warnings,fullImages,pageLimit):null;
     const fonts = [{name:'Times New Roman',charset:0}], tib = new Map(); let usesTcc = false;
     const encodings = nativeEncodings();
     const cp=encodings[0].map;
@@ -861,7 +867,7 @@ const Pxp = (() => {
   }
 
   const writeAnnotations=(doc,Engine,table)=>writeNative(doc,Engine,table);
-  const writeContent=(doc,Engine,table,measure)=>writeNative(doc,Engine,table,'pxc',measure);
+  const writeContent=(doc,Engine,table,measure,imageScope)=>writeNative(doc,Engine,table,'pxc',measure,imageScope);
   const writeDocument=(doc,Engine,table,measure)=>writeNative(doc,Engine,table,'pxp',measure);
   return { parse, readImages, decodeStream, eventsToText, toDoc, load, writeTemplate, writeAnnotations, writeContent, writeDocument };
 })();
