@@ -500,7 +500,7 @@ Jomolhari substitution and the existing 0.75 size ratio. Notes remain single-lin
 breaks/tabs flatten, and embedded size/alignment codes use slot size and placement.
 Unsupported codes warn; images, unresolved font references, malformed envelopes,
 truncated records and invalid geometry reject before application. Original
-Windows acceptance, font metrics and placement remain unverified. Native older-version PXP and PXP/PXC image integration are still open.
+Windows acceptance, font metrics and placement remain unverified. PXP versions outside 0.5/0.6 and PXP/PXC image integration are still open.
 
 Run `node rebuild/test/native-annotations.browser.mjs` with `BASE_URL` for native
 annotation scopes, Unicode/styles, retention, undo, malformed inputs and PDF.
@@ -580,7 +580,7 @@ merged for shaping. Unmapped glyphs stay visible as replacement characters.
 Hard Shad controls stay fixed atoms; native alignment changes inside a paragraph
 apply to the entire paragraph with a warning. Unsupported body codes warn.
 Yi-go takes native font/color codes and web color preference; compare marks and
-pagination with Windows. Native images, older versions and full PXP remain OPEN.
+pagination with Windows. Native images, older PXC versions and original runtime comparison remain OPEN.
 
 Run `node rebuild/test/native-content-import.browser.mjs` with `BASE_URL` for
 body/annotation/mark scopes, layout retention, unsaved-content handling, framing
@@ -594,7 +594,7 @@ formatting, all native note slots, numbering starts, automatic text marks and
 global layout. It combines the tested PXC payload and PXT settings using the
 original full-document framing and body checksum. The Arabic number font is
 Times New Roman in the full font table. Tibetan folio font selection remains a
-Windows preference. Native image export is still unavailable; image-free PXP 0.6 import is available.
+Windows preference. Native image export is still unavailable; image-free PXP 0.5/0.6 import is available.
 
 Native precision changes and unsupported formatting are reported; images,
 unrepresentable text, excessive native stream lengths and invalid geometry
@@ -612,7 +612,7 @@ These browser checks do not establish Windows parity.
 
 ### Experimental native document import
 
-File → Open accepts image-free `.pxp` 0.6 up to12MB. The complete binary envelope,
+File → Open accepts image-free `.pxp` 0.5 and 0.6 up to 12 MB. The complete binary envelope,
 font table, length-prefixed notes and body checksum are validated using the
 strict PXC reader. The embedded template is checked independently for duplicate,
 unknown or invalid settings before applying its paper, frames, line geometry,
@@ -653,3 +653,26 @@ exact original baseline, nested-box and printer measurements remain unverified.
 Run `node rebuild/test/outer-box.browser.mjs` with `BASE_URL` for geometry,
 selection/history, older files, native roundtrips, reflow, attachment positions,
 DPR labels and print/PDF checks.
+
+
+### Original PXP 0.5 files and wider text margins
+
+The original 0.5 header, font table, length-prefixed notes, embedded layout and
+body checksum now pass the same strict checks as 0.6. Native exports still use
+0.6. The disabled `SkinnyNamcadEn=0` flag is accepted; enabled narrow-namcad
+spacing rejects before replacing the current document because its legacy-font
+behavior is not implemented. A disabled note with zero size retains its text
+and uses 20 pt if enabled, with an explicit conversion warning. Enabled zero-size
+notes and other out-of-range sizes still reject.
+
+Side Margins (Box to Text) now supports widths beyond 0.5 in, bounded by the
+remaining physical text column after frames, annotations and squeeze insets.
+This allows the original multicolumn example's 1.46 in margin.
+
+Run `node rebuild/test/native-v05.browser.mjs` with `BASE_URL`. Optionally set
+`ORIGINAL_SAMPLE_DIR` to an external original sample directory: Chenrezig,
+Jangchub, MultiColumnExample and textExample1 are checked for import, web
+save/reopen, native re-exported body content and print/PDF. Mahaguru's enabled
+narrow-namcad option is checked for explicit rejection. Original files are not
+bundled in the repository. These tests establish conversion, not Windows
+runtime or exact font, pagination and print equivalence.

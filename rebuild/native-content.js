@@ -99,6 +99,7 @@ export function readNativeContent(bytes,current,name='Imported.pxc'){
   doc.yiGo=newYiGo();doc.dzog=newDzogThik();doc.rinchen=newRinchen();
   function number(key,fallback){const value=v[key];delete v[key];if(value===undefined)return fallback;if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)||!Number.isFinite(+value))throw Error('Invalid native PXC '+key);return +value;}
   function flag(key,fallback){const n=number(key,+fallback);if(![0,1].includes(n))throw Error('Invalid native PXC '+key);return !!n;}
+  if(flag('SkinnyNamcadEn',false))throw Error('Native narrow-namcad spacing is not supported yet. The current document is unchanged.');
   for(const [key,to,def]of [['AutoShadEn','enabled',true],['YangShadEn','yang',true],['IgnoreYigoShadEn','afterYigo',false],['TitleShadEn','titlePages',false]])doc.rinchen[to]=flag(key,def);
   doc.dzog.enabled=flag('DzogThikEn',false);doc.dzog.mode=flag('DzogThik_HpercentEn',false)?'percent':'inches';
   for(const [key,to]of [['DzogThik_HexactF','rise'],['DzogThik_Hpercent','percent'],['DzogThik_VLAdjF','leftUp'],['DzogThik_VRAdjF','rightUp']])doc.dzog[to]=number(key,doc.dzog[to]);

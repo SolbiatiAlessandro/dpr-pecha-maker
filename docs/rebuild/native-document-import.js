@@ -6,7 +6,8 @@ import {applyLayoutTemplate} from './layout-template.js';
 export function readNativeDocument(bytes,name='Imported.pxp') {
   if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>12000000)throw Error('Choose a native .pxp file smaller than 12 MB.');
   const latin=new TextDecoder('iso-8859-1').decode(bytes);
-  if(!/^\.pxp 0\.6 0 u1 u2 u3 u4 \d+ -?\d+ \d+ /.test(latin))throw Error('Not a supported native .pxp 0.6 file.');
+  const header=/^\.pxp (0\.[56]) 0 u1 u2 u3 u4 \d+ -?\d+ \d+ /.exec(latin);
+  if(!header)throw Error('Not a supported native .pxp 0.5 or 0.6 file.');
   const parsed=Pxp.parse(bytes,LEGACY_TABLE),split=parsed.nonBody.end;
   if(parsed.imageBlock)throw Error('Native PXP image import is not connected yet. The current document is unchanged.');
   // Locate the embedded template only after length-prefixed NON-BODY streams.
@@ -21,6 +22,9 @@ export function readNativeDocument(bytes,name='Imported.pxp') {
   // re-encoding binary text. Only the full-file wrapper and layout are removed.
   const content=new Uint8Array(split+bytes.length-bodyStart);
   content.set(bytes.subarray(0,split));content[3]=99; // .pxp → .pxc
+  // The original 0.5 samples use the same font/NON-BODY framing and body
+  // checksum. Adapt only this internal envelope to the strict PXC 0.6 reader.
+  content[7]=54;
   content.set(bytes.subarray(bodyStart),split);
   const layout=readNativeTemplate('[File Version 0.1]\n'+latin.slice(at,at+end.index),newDocument());
   const current=applyLayoutTemplate(newDocument(),layout.template);

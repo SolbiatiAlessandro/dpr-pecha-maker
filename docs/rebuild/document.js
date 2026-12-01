@@ -241,7 +241,7 @@ export function validate(d) {
       usableWidth / 3,
       "Outer side box",
     );
-    bounded(t.side, 0, 0.5, "Side margin");
+    bounded(t.side, 0, usableWidth / 2, "Side margin");
     bounded(t.inner, 0, 1, "Inner side box");
     bounded(t.inside, 0, 1, "Inside box inset");
     bounded(t.squeeze, 0, 10, "Outside box inset");

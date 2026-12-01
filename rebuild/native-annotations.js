@@ -46,6 +46,10 @@ export function readNativeAnnotationData(parsed,current,warnings=new Set()){
     const key='Anno'+pos[0].toUpperCase()+pos.slice(1)+'['+i+']',slot=artifact.annotations.sets[set][pos];
     slot.html=rich(raw[key+'.s']);slot.enabled=!!slot.html;
     flag(v,key+'.en',slot,'enabled');put(v,key+'.ptSz',slot,'size',.75);put(v,key+'.insetF',slot,'inset');
+    if(!slot.enabled && slot.size===0){
+      slot.size=20;
+      warnings.add('A disabled native note with zero size will use 20 pt if enabled. Its text is retained.');
+    }
     if(pos==='inL'&&i%2===0)slot.lowerHtml=rich(raw[`AnnoInLL[${i/2}].s`]);
   }
   artifact.folio.rhinoEnabled=false;
