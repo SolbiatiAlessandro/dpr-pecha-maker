@@ -853,5 +853,30 @@ Fixed-page image assignments continue to refer to physical page numbers.
 
 `test/text-boundaries.browser.mjs` exercises reflow, Tibetan text, formatting,
 undo/redo, empty sections, clipboard, save/content/recovery, native/RTF export,
-Rinchen, ordinary mode and print. Whole-text reordering, automatic front/back
-padding, label collisions and original runtime equivalence remain open.
+Rinchen, ordinary mode and print. Automatic front/back padding, label collisions
+and original runtime equivalence remain open.
+
+
+### Whole-text reading order
+
+After saving at least two texts with **Keep starts with text**, reopen **Texts in
+volume** and use **Move up / Move down**. The rows stage a new reading order;
+**Save volume** moves the complete text chunks and recalculates start pages.
+Cancel or Escape discards the staged changes. One undo/redo restores/reapplies
+the order and its settings. Names, folio resets, title/opening counts, paragraph
+styles and inline images travel with each text. An unsectioned preface stays
+first. Page numbers shown while staging refer to the pages before the move.
+
+Save or cancel the order before adding/removing texts or changing boundary mode.
+Use paginated view. Documents with fixed-page images cannot be reordered yet:
+those images use physical page assignments and need a defined relocation policy.
+Inline images are supported. No blank front/back pages are inserted. Reading
+order remains separate from odd/even printing and sheet-slot order. Full/content
+web saves and recovery retain the new volume; native/RTF exports retain the body
+order and ordinary page breaks but omit section metadata.
+
+`test/text-order.browser.mjs` covers exact chunk/style/image preservation, staged
+cancellation, selection/history, labels/frames/folios, metadata edits, reflow,
+save/content/recovery, prefaces and empty sections, native/RTF output, fixed-image
+and invalid-order guards, all/odd/even printing, keyboard controls and mobile.
+This is a DPR workflow extension, not original Windows runtime verification.

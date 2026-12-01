@@ -90,3 +90,24 @@ export function captureSectionStarts(editors, oldSections, sections) {
   }
   return host.innerHTML;
 }
+
+// Reorder complete logical chunks, not their rendered page fragments. Keep any
+// unsectioned preface in place and preserve every paragraph/atom within a text.
+export function reorderSections(d, order) {
+  if (!anchoredVolume(d) || !Array.isArray(order) || order.length!==d.volume.sections.length ||
+      new Set(order).size!==order.length || order.some(id=>!d.volume.sections.some(s=>s.anchor===id)))
+    throw Error('Save content boundaries for every text before changing reading order.');
+  validateSectionAnchors(d);
+  if(d.pageImages?.length)throw Error('Reading-order changes with fixed-page images are not supported yet.');
+  const host=document.createElement('div');host.innerHTML=d.html;
+  const preface=[],chunks=new Map();let chunk=preface;
+  for(const p of [...host.children]){
+    if(p.dataset.sectionStart){chunk=[];chunks.set(p.dataset.sectionStart,chunk);}
+    chunk.push(p);
+  }
+  host.replaceChildren(...preface,...order.flatMap(id=>chunks.get(id)));
+  // These increasing values are only a valid provisional cache. The physical
+  // layout pass replaces them before labels, saves or printing are presented.
+  const starts=d.volume.sections.map(s=>s.start);
+  return {html:host.innerHTML,sections:order.map((id,i)=>({...d.volume.sections.find(s=>s.anchor===id),start:starts[i]}))};
+}
