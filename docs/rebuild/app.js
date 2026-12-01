@@ -1,3 +1,4 @@
+import {writeNativeAnnotations} from './native-annotation-export.js';
 import {importDCT,inspectDCT} from './dct-import.js';
 import {DPRDialogs} from './dpr-dialogs.js';
 import {DCTDialog} from './dct-dialog.js';
@@ -227,6 +228,15 @@ function saveAnnotations() {
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     status("Saved web annotations and numbering (.pecha-annotations). Document text is not included.");
   } catch (error) { status(error.message); }
+}
+function exportNativeAnnotations() {
+  try {
+    const result=writeNativeAnnotations(doc),a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([result.bytes],{type:'application/octet-stream'}));
+    a.download=doc.name.replace(/\.(pecha-web|pecha-annotations|pxa|txt)$/i,'')+'.pxa';
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    status('Saved native annotations (.pxa). '+result.warnings.join(' '));
+  } catch(error) {status('Could not export native annotations: '+error.message);}
 }
 function applyAnnotations(input, name, warnings = []) {
   editor.finishComposition(true);
@@ -561,6 +571,7 @@ async function execute(command) {
     goto: () => goToPage.open(),
     saveTemplate: saveLayoutTemplate,
     exportNativeTemplate,
+    exportNativeAnnotations,
     saveAnnotations,
     saveContent,
     exportRTF: saveRTF,
@@ -611,6 +622,7 @@ const menus = {
     null,
     item("Export to RTF...", "exportRTF"),
     item("Export Layout to PXT...", "exportNativeTemplate"),
+    item("Export Annotations to PXA...", "exportNativeAnnotations"),
     item("Import RTF file...", "importRTF"),
     item("Import .DCT (TibetDoc) File...", "importDCT"),
     item("Import PDF (classic studio)...", "importPDF"),

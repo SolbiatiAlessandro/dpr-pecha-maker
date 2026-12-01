@@ -324,7 +324,7 @@ available in the receiving browser. Annotation spacing may move the text frame.
 Application validates the combined document, sanitizes note HTML and supports
 selection restoration, undo/redo and blank-document startup after Close. Export
 does not save dirty body edits or reset the full-save Revert baseline. Native
-`.pxa` import is available experimentally; native export remains unavailable. Run
+`.pxa` import and export are available experimentally. Run
 `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/annotation-file.browser.mjs`.
 
 File → Save Content Only exports `.pecha-content` files. Open loads their body
@@ -500,8 +500,27 @@ Jomolhari substitution and the existing 0.75 size ratio. Notes remain single-lin
 breaks/tabs flatten, and embedded size/alignment codes use slot size and placement.
 Unsupported codes warn; images, unresolved font references, malformed envelopes,
 truncated records and invalid geometry reject before application. Original
-Windows acceptance, font metrics and placement remain unverified. Native PXA
-export and PXP/PXC document integration are still open.
+Windows acceptance, font metrics and placement remain unverified. Native PXP/PXC document integration is still open.
 
 Run `node rebuild/test/native-annotations.browser.mjs` with `BASE_URL` for native
 annotation scopes, Unicode/styles, retention, undo, malformed inputs and PDF.
+
+
+File → Export Annotations to PXA writes native `.pxa` 0.1 through the shared
+native encoder, using rendered rich-note styles rather than legacy markup.
+All 24 note slots, three front lower-left notes, fixed folio phrase and global
+numbering/placement are included. Disabled text is retained. Body, page layout,
+automatic marks, images and DPR sections are excluded. Export leaves selection,
+dirty state, undo and the full-save Revert baseline intact.
+
+Tibetan Unicode is converted to legacy TCC slots; supported Windows charsets
+carry other scripts. Unrepresentable characters, font names beyond the native
+31-byte limit and streams above 256 encoded bytes (including formatting) reject
+before download. Sizes round to native whole points and spacing to six decimals;
+rounded results are revalidated. Warnings explain font substitution, numbering
+font omissions, sub/sup positioning, color transparency and unsupported lower
+slots. Native Windows acceptance and print/font equivalence remain OPEN.
+
+Run `node rebuild/test/native-annotation-export.browser.mjs` with `BASE_URL`
+for framing, all slots, valid font IDs including spaces, exclusions, errors,
+history/selection preservation, charsets, native reimport and PDF checks.

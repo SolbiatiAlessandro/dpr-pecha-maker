@@ -26,3 +26,14 @@ const s=P.writeAnnotations(special,E,T),loaded=P.load(s.bytes,'pxa',T,target,E).
 // Representative mapped glyphs from each of the five implicit TCC slots retain their Unicode text.
 for(let i=0;i<5;i++){const name=i?'TibetanMachineSkt'+i:'TibetanMachine',text=Object.entries(T[name]).find(([b,s])=>+b>=32&&s.length>1&&/[\u0f00-\u0fff]/.test(s))[1],doc=E.defaultDoc();doc.folio.rhino=text;assert.equal(visible(P.load(P.writeAnnotations(doc,E,T).bytes,'pxa',T,target,E).doc.folio.rhino),text);}
 console.log('PASS: experimental PXA framing/byte contract, all27 native note positions, styles/TCC/Windows1252, counters/spacing, scope/isolation, limits/rejection and explicit native-setting warnings');
+
+// A space inherits the preceding font ID, never the font-change opcode (0x20).
+// Check all formats because they share the encoder, including mixed TCC runs.
+for(const writer of [P.writeAnnotations,P.writeContent,P.writeDocument]){
+ const d=E.defaultDoc();d.font='Arial';d.text='Latin word ཀི་ བོད། end';
+ d.notes.sets['body.front'].inL.text=d.text;for(const type of Object.values(d.types))type.baseline=.25;
+ const p=P.parse(writer(d,E,T).bytes),streams=[...Object.values(p.nonBody.raw),p.body];
+ for(const stream of streams){const decoded=P.decodeStream(stream,p.fonts,T,0,p.fontCharsets);
+  for(const e of decoded.ev)if(e.t==='text')assert(p.fonts[e.font],`Unresolved font ${e.font} for ${JSON.stringify(e.s)}`);
+ }
+}

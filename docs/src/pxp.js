@@ -782,7 +782,7 @@ const Pxp = (() => {
             at+=c.length;
             if(encoding.charset)warnings.add('Text outside Windows-1252 uses additional Windows font charsets. Verify font availability, shaping and mixed-script appearance in Windows.');
             if(multibyteLabels[encoding.charset])warnings.add('East Asian text uses multibyte Windows font charsets. Native opening, font substitution and line breaking still need verification.');
-            if(c===' ' && state.has(0x20))id=+state.get(0x20).split(',')[0];
+            if(c===' ' && state.has(0x20))id=+state.get(0x20).split(',')[1];
           }
           if(id<5){usesTcc=true;warnings.add('Tibetan text is converted to legacy TCC glyphs. Windows must have compatible TCC fonts; verify stacks and appearance against the original.');}
           command(0x20,id);
