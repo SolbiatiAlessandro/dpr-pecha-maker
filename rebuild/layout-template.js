@@ -4,7 +4,7 @@ import {normalizePaperMargins} from './paper.js';
 export const layoutFormat = 'pechamaker-web-layout';
 // Layout scope follows the guide's template/content distinction and the
 // independently researched native template fields. This is a web format;
-// native font metrics and unsupported native boxes remain open.
+// exact native font metrics and nested-box measurements remain open.
 const fields = ['paper','pecha','height','doubleGap','counts','types','placement',
   'line.height','line.baseline','line.tab','line.raise',
   'annotations.outsideLeft','annotations.outsideRight',
@@ -21,6 +21,8 @@ export function layoutTemplate(doc) {
   return {format:layoutFormat, version:1, layout};
 }
 function readShape(shape, value, path = 'layout') {
+  if (/^layout\.types\.(title|fancy|body)$/.test(path) && value && typeof value==='object' && !Array.isArray(value))
+    value={squeezeOn:false,squeeze:0,...value}; // Existing version-1 templates predate this control.
   if (shape === null && path === 'layout.paper.margins') {
     if (value !== null && (typeof value !== 'object' || Array.isArray(value) ||
         Object.keys(value).sort().join(',') !== 'bottom,left,right,top'))

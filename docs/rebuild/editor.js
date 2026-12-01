@@ -907,10 +907,11 @@ export class VisualEditor {
     );
     const margins = paperMargins(d.paper),
       margin = margins.top * PX,
-      box = annotationBox(d),
+      box = annotationBox(d,t),
+      boxTop = margin + box.inset,
       boxW = box.width,
       boxH = d.pecha
-        ? d.height * PX
+        ? d.height * PX - 2 * box.inset
         : (d.paper.height - margins.top - margins.bottom) * PX;
     paper.style.width = d.paper.width * PX + "px";
     paper.style.height =
@@ -931,7 +932,7 @@ export class VisualEditor {
     if (d.pecha && t.style !== "none") {
       const frame = document.createElement("div");
       frame.className = "pecha-frame";
-      frame.style.cssText = `left:${box.left}px;top:${margin}px;width:${boxW}px;height:${boxH}px;--frame-color:${d.hints && !forPrint ? { title: "red", fancy: "green", body: "blue" }[type] : t.color};--double-gap:${d.doubleGap * PX}px;--side-width:${t.outer * PX}px`;
+      frame.style.cssText = `left:${box.left}px;top:${boxTop}px;width:${boxW}px;height:${boxH}px;--frame-color:${d.hints && !forPrint ? { title: "red", fancy: "green", body: "blue" }[type] : t.color};--double-gap:${d.doubleGap * PX}px;--side-width:${t.outer * PX}px`;
       frame.innerHTML =
         '<div class="frame-outer"></div>' +
         (t.style === "double" ? '<div class="frame-inner"></div>' : "") +
@@ -965,7 +966,7 @@ export class VisualEditor {
       top = d.pecha ? t.top * PX : d.line.baseline * PX;
     Object.assign(editor.style, {
       left: box.left + side + "px",
-      top: margin + top - line * 0.78 + "px",
+      top: boxTop + top - line * 0.78 + "px",
       width: boxW - 2 * side + "px",
       height: (d.pecha ? t.lines * line : boxH - top) + "px",
       lineHeight: line + "px",
@@ -998,8 +999,8 @@ export class VisualEditor {
         right: d.paper.width * PX - box.right + d.number.inset * PX + "px",
         top:
           d.number.position === "center"
-            ? margin + boxH / 2 + "px"
-            : margin + boxH - d.number.inset * PX - 20 + "px",
+            ? boxTop + boxH / 2 + "px"
+            : boxTop + boxH - d.number.inset * PX - 20 + "px",
         fontSize: d.number.size + "pt",
       });
       paper.append(n);
@@ -1014,7 +1015,7 @@ export class VisualEditor {
       this.paintFolioLabel(f, index, pageCount);
       Object.assign(f.style, {
         left: box.left + d.folio.inset * PX + "px",
-        top: margin + boxH / 2 + "px",
+        top: boxTop + boxH / 2 + "px",
         fontSize: d.folio.size + "pt",
       });
       if(d.volume?.orientation!=='legacy' && d.volume?.orientation && !d.folio.rhinoEnabled){
@@ -1027,7 +1028,7 @@ export class VisualEditor {
     const section=sectionAt(d,index);
     if(d.pecha && section && d.volume.labels) for(const side of ['left','right']){
       const label=document.createElement('span');label.className='text-end-label '+side;label.textContent=section.name;
-      Object.assign(label.style,{left:(side==='left'?box.left+t.outer*PX*.72:box.right-t.outer*PX*.5)+'px',top:margin+boxH/2+'px',width:Math.max(0,boxH-24)+'px',fontFamily:d.font,fontSize:d.volume.labelSize+'pt',transform:`translate(-50%, -50%) rotate(${side==='left'?90:-90}deg)`});
+      Object.assign(label.style,{left:(side==='left'?box.left+t.outer*PX*.72:box.right-t.outer*PX*.5)+'px',top:boxTop+boxH/2+'px',width:Math.max(0,boxH-24)+'px',fontFamily:d.font,fontSize:d.volume.labelSize+'pt',transform:`translate(-50%, -50%) rotate(${side==='left'?90:-90}deg)`});
       paper.append(label);
     }
     if (d.pecha) for (const placement of d.pageImages || []) {

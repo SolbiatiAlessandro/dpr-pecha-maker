@@ -35,6 +35,8 @@ export function newDocument() {
     inner: 0,
     insideOn: false,
     inside: 0.4,
+    squeezeOn: false,
+    squeeze: 0,
     style: "double",
     color: "#000000",
   });
@@ -242,7 +244,11 @@ export function validate(d) {
     bounded(t.side, 0, 0.5, "Side margin");
     bounded(t.inner, 0, 1, "Inner side box");
     bounded(t.inside, 0, 1, "Inside box inset");
-    if (2 * (t.outer + t.inner + t.side) + outside >= usableWidth)
+    bounded(t.squeeze, 0, 10, "Outside box inset");
+    const squeeze = t.squeezeOn ? t.squeeze : 0;
+    if (2 * squeeze >= d.height || t.squeezeOn && t.insideOn && 2 * (squeeze + t.inside) >= d.height)
+      throw Error("Outside box inset leaves no vertical room for the boxes.");
+    if (2 * (t.outer + t.inner + t.side + squeeze) + outside >= usableWidth)
       throw Error("Side boxes and margins leave no room for text.");
     if (!["double", "single", "none"].includes(t.style))
       throw Error("Invalid line style");

@@ -461,9 +461,9 @@ It maps native thousandths-of-inch paper dimensions/margins, first-baseline
 positions, frame BGR colors, cumulative page-type ends and number placement.
 Tibetan number size uses the existing legacy-to-Unicode 0.75 ratio. Missing
 settings retain current values. Unknown/duplicate fields, unsupported versions,
-invalid geometry and active outer-box squeezing reject before application.
+invalid geometry and unsupported settings reject before application.
 A number-font index cannot identify a font without a font table and produces a
-warning; inactive squeeze values are not retained. DPR sections retain their
+warning; active and inactive outer-box inset values are retained. DPR sections retain their
 own title/opening counts. This is experimental format compatibility, with
 original font metrics, print geometry and Windows runtime verification open.
 
@@ -617,7 +617,7 @@ font table, length-prefixed notes and body checksum are validated using the
 strict PXC reader. The embedded template is checked independently for duplicate,
 unknown or invalid settings before applying its paper, frames, line geometry,
 placement and number sizing. Both content and global layout replace the current
-document. Unsupported versions, images, active outer-box squeezing, unresolved
+document. Unsupported versions, images, unresolved
 number-font references and malformed files leave the current document intact.
 
 Save/Discard/Cancel protects unsaved work. Import clears prior image placements,
@@ -631,3 +631,25 @@ original Windows comparison. No native runtime parity is implied.
 Run `node rebuild/test/native-document-import.browser.mjs` with `BASE_URL` for
 full replacement and lifecycle, binary/template rejection, all27 note slots,
 Tibetan/codepage text, native re-export, save/reopen and print/PDF evidence.
+
+
+### Outside-box inset
+
+Pecha → Layout Controls → Title, Fancy or Body now offers **Squeeze Outside Box**
+and **Outside Box Inset**. The inset moves all four frame edges inward without
+changing the physical pecha height, paper margins or sheet placement. Text,
+inside annotations, numbering, volume labels and page-image attachments follow
+the inset; outside annotations remain anchored to the paper margins. Existing
+line counts and spacing remain under the layout controls. Ordinary mode ignores
+the inset.
+
+Each page type retains its own enabled state and amount, including an amount
+stored while disabled. Invalid dimensions reject before application. Old web
+documents and version-1 layout templates default to disabled with zero inset.
+Save/open, undo/redo and native PXT/PXP layout import/export preserve the values.
+The geometry follows the guide's Figures21–22 and the researched native fields;
+exact original baseline, nested-box and printer measurements remain unverified.
+
+Run `node rebuild/test/outer-box.browser.mjs` with `BASE_URL` for geometry,
+selection/history, older files, native roundtrips, reflow, attachment positions,
+DPR labels and print/PDF checks.

@@ -35,15 +35,16 @@ export function normalizeAnnotations(value) {
   }
   return a;
 }
-export function annotationBox(doc) {
+export function annotationBox(doc,type) {
   const left=doc.pecha ? doc.annotations?.outsideLeft||0 : 0,right=doc.pecha ? doc.annotations?.outsideRight||0 : 0;
+  const squeeze=doc.pecha && type?.squeezeOn ? type.squeeze : 0;
   const m = paperMargins(doc.paper);
-  return {left:(m.left+left)*96,right:(doc.paper.width-m.right-right)*96,width:(doc.paper.width-m.left-m.right-left-right)*96};
+  return {left:(m.left+left+squeeze)*96,right:(doc.paper.width-m.right-right-squeeze)*96,width:(doc.paper.width-m.left-m.right-left-right-2*squeeze)*96,inset:squeeze*96};
 }
 export function renderAnnotations(paper,doc,type,index) {
   if(!doc.pecha)return;
   const set=doc.annotations?.sets[`${type}.${index%2?'back':'front'}`];if(!set)return;
-  const m=paperMargins(doc.paper),box=annotationBox(doc),top=m.top*96,height=doc.height*96;
+  const m=paperMargins(doc.paper),box=annotationBox(doc,doc.types[type]),top=m.top*96+box.inset,height=doc.height*96-2*box.inset;
   for(const [pos,slot]of Object.entries(set)) {
     if(!slot.enabled)continue;
     if(pos.startsWith('in') && doc.volume?.labels && sectionAt(doc,index))continue;

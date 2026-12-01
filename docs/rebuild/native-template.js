@@ -44,7 +44,7 @@ export function writeNativeTemplate(current){
       PageType:kind[0].toUpperCase()+kind.slice(1),EndPage:integer(i===0?d.counts.title:i===1?d.counts.title+d.counts.fancy:65535),
       LinesPerPage:integer(t.lines),LineHeight:decimal(t.lineHeight),BaseLineAdj:decimal(t.top),MarginSide:decimal(t.side),
       BoxLinestyle:String(['none','single','double'].indexOf(t.style)),BoxColor:'0x'+t.color.slice(1).match(/../g).reverse().join('').toUpperCase(),
-      SideBoxIn:decimal(t.inner),SideBoxOut:decimal(t.outer),InBoxEn:flag(t.insideOn),InBox:decimal(t.inside),OutBoxEn:'0',OutBox:'0.000000'
+      SideBoxIn:decimal(t.inner),SideBoxOut:decimal(t.outer),InBoxEn:flag(t.insideOn),InBox:decimal(t.inside),OutBoxEn:flag(t.squeezeOn),OutBox:decimal(t.squeeze)
     });
   }
   if(rounded)warnings.push('Some values were rounded to native precision: paper and margins use thousandths of an inch, number sizes use whole native points, and spacing uses six decimals.');
@@ -103,9 +103,7 @@ export function readNativeTemplate(text,current){
     flag(s,'InBoxEn',dest,'insideOn');
     const style=choice(s,'BoxLinestyle',[0,1,2]);if(style!==undefined)dest.style=['none','single','double'][style];
     if(t.BoxColor!==undefined){if(!/^0x[\da-f]{6}$/i.test(t.BoxColor))throw Error('Invalid native .pxt frame color.');dest.color='#'+t.BoxColor.slice(2).match(/../g).reverse().join('').toLowerCase();}
-    if(choice(s,'OutBoxEn',[0,1])===1)throw Error('Native outer-box squeezing is not supported yet; layout not applied.');
-    const squeeze=number(s,'OutBox');if(squeeze!==undefined&&squeeze<0)throw Error('Invalid native .pxt outer-box inset.');
-    if(squeeze>0)warnings.push('An inactive outer-box squeeze value is not retained.');
+    flag(s,'OutBoxEn',dest,'squeezeOn');put(s,'OutBox',dest,'squeeze');
   }
   d.counts={title:ends[0],fancy:ends[1]-ends[0]};
   if(current.volume?.sections.length)warnings.push('Texts in volume retain their own title and opening-page counts.');
