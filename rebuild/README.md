@@ -786,3 +786,16 @@ payloads remain unsupported. Unreferenced records are reported and omitted.
 Actual Windows import, glyph metrics, anchors and physical print remain unverified.
 Run `test/native-image-import.browser.mjs` for valid roundtrips, malformed-record
 and PNG rejection, density rules, editing/history, full-save reopening and PDF.
+
+### Page-image attachment fallback
+
+When an image adjustment opens, or its destination page changes, unavailable
+box anchors fall back on the same side: outer box to inner box to text, or
+inner box to outer box to text. The dialog reports the pending attachment
+change; Apply/OK commits it and Cancel retains the last applied placement.
+Existing assignments remain visible when box widths become zero until edited.
+This follows static native drawing/dialog evidence; original runtime clipping
+and exact width thresholds remain unverified. The classic renderer currently
+suppresses zero-width box attachments and is not a reference for that edge.
+Run `test/page-image-anchor-fallback.browser.mjs` for fallback combinations,
+page-type changes, draft/history/save behavior and retained-image print checks.

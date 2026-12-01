@@ -16,7 +16,7 @@ export class PageImageDialog {
       <label class="field">Margin to text (inches) <input name="margin" aria-label="Margin to text" type="number" min="0" max="30" step="0.01" required></label>
       <label class="field">Scaling factor (%) <input name="scale" aria-label="Scaling factor" type="number" min="20" max="200" step="1" required></label>
       <label class="row"><input name="ignoreDpi" type="checkbox">Ignore image DPI</label>
-      <p id="page-image-info"></p><p id="page-image-error" role="alert"></p>
+      <p id="page-image-info"></p><p id="page-image-anchor-note" role="status"></p><p id="page-image-error" role="alert"></p>
       <div class="confirm-actions"><button type="button" id="page-image-export">Export PNG</button><button type="button" id="page-image-delete">Delete image</button><button value="cancel" formnovalidate>Cancel</button><button type="button" id="page-image-apply">Apply</button><button value="ok" class="primary">OK</button></div></form>`;
     document.body.append(this.el);
     this.form = this.el.querySelector('form');
@@ -24,7 +24,7 @@ export class PageImageDialog {
     this.q('#page-image-apply').onclick = () => this.apply();
     this.q('#page-image-choice').onchange = e => this.open(e.target.value);
     this.field('page').onchange = () => this.slots();
-    this.field('slot').onchange = () => this.marginState();
+    this.field('slot').onchange = () => { this.anchorFallback=false;this.marginState(); };
     this.q('#page-image-export').onclick = () => { const a=document.createElement('a');a.href=this.asset.data;a.download='pecha-page-image.png';a.click(); };
     this.q('#page-image-delete').onclick = () => {
       const doc=clone(this.getDoc());
@@ -51,7 +51,7 @@ export class PageImageDialog {
     this.field('page').max=this.editor.editors().length;
     this.q('#page-image-preview').src=this.asset.data;
     this.q('#page-image-info').textContent=`${this.asset.width} × ${this.asset.height} pixels · ${Math.round(this.asset.dpiX)} × ${Math.round(this.asset.dpiY)} DPI. Positive shifts move inward and down. Margin to text applies to text attachments only.`;
-    this.q('#page-image-error').textContent='';this.slots();
+    this.q('#page-image-error').textContent='';this.anchorFallback=false;this.slots();
     if(!this.el.open)this.el.showModal();
   }
   slots() {
@@ -60,10 +60,21 @@ export class PageImageDialog {
       const slot=Number(option.value);
       option.disabled=!textSlots.includes(slot) && (t.style==='none' || ([0,6].includes(slot) ? !t.outer : !t.inner));
     }
-    if(this.field('slot').selectedOptions[0]?.disabled)this.field('slot').value=[...this.field('slot').options].find(o=>!o.disabled)?.value || '';
+    if(this.field('slot').selectedOptions[0]?.disabled) {
+      // Original adjustments keep fallback anchors on their existing side:
+      // outer -> inner -> text, or inner -> outer -> text.
+      const slot=Number(this.field('slot').value);
+      const candidates={0:[1,2],1:[0,2],5:[6,4],6:[5,4]}[slot] || [];
+      const options=[...this.field('slot').options];
+      this.field('slot').value=String(candidates.find(n=>options.some(o=>Number(o.value)===n&&!o.disabled)) ?? '');
+      this.anchorFallback=true;
+    }
     this.marginState();
   }
-  marginState() { this.field('margin').disabled = !textSlots.includes(Number(this.field('slot').value)); }
+  marginState() {
+    this.field('margin').disabled = !textSlots.includes(Number(this.field('slot').value));
+    this.q('#page-image-anchor-note').textContent=this.anchorFallback ? 'Attachment adjusted for this page layout. Apply or OK saves this choice; Cancel keeps the last applied attachment.' : '';
+  }
   apply() {
     if(!this.form.reportValidity())return false;
     try {
@@ -77,7 +88,7 @@ export class PageImageDialog {
       }
       doc.pageImages=doc.pageImages.filter(x=>x.id!==p.id);doc.pageImages.push(p);
       Object.assign(doc,normalizePageImages(doc));this.checkpoint();this.applyDoc(doc);
-      this.image=p;this.asset=doc.imageAssets.find(a=>a.id===p.asset);return true;
+      this.image=p;this.asset=doc.imageAssets.find(a=>a.id===p.asset);this.anchorFallback=false;this.marginState();return true;
     } catch(error){this.q('#page-image-error').textContent=error.message;return false;}
   }
 }
