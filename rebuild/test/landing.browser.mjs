@@ -39,6 +39,7 @@ try {
  for(const width of [390,320]){
   await page.setViewportSize({width,height:844});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert((await page.locator('.welcome-brand span').boundingBox()).height<50,'Tibetan wordmark stays on one line');
   for(const selector of ['#startBlank','#choosePdf','#tryExample'])assert(await page.locator(selector).isVisible());
   await page.screenshot({path:new URL(`landing-${width}.png`,out).pathname,fullPage:true});
  }
