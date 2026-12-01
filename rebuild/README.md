@@ -157,6 +157,14 @@ of zero-width format codes remain unverified. Native command resources and targe
 v2.9 static analysis support selected-code deletion rather than whitespace replacement;
 this is not original runtime verification.
 
+Paragraph-level underline and strikeout are scoped to their original text before
+joining, so they do not spread into adjacent plain or differently decorated runs.
+This also holds across automatic page fragments, save/reopen, recovery and PDF.
+`test/join-decoration.browser.mjs` checks decoration boundaries, undo/redo,
+empty paragraphs, Tibetan text, RTF and native PXC/PXP round trips. Native
+content import likewise keeps underline/strikeout on individual runs so an
+explicit off code works within a paragraph.
+
 Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/remove-returns.browser.mjs`
 for scoped joins, empty lines, BR/linefeed boundaries, page breaks, fonts, images,
 persistence and PDF checks. `BASELINE=1` loads the current Git HEAD's application

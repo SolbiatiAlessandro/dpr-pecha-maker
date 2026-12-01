@@ -62,8 +62,10 @@ function bodyHTML(parsed,current,warnings,images){
     if(size===null)warnings.add('Text without a stored size uses the receiving document body size.');
     return {...state,fontFamily:JSON.stringify(family),fontSize:pt+'pt'};
   }
-  function block(){if(!p){p=document.createElement('p');Object.assign(p.style,style(font),{textAlign:align});root.append(p);last=null;blank=false;}return p;}
-  function finish(){if(p&&!p.childNodes.length)p.append(document.createElement('br'));p=null;last=null;}
+  // Decorations belong to runs: putting the initial underline/strike on P
+  // would paint through subsequent runs even after a native off code.
+  function block(){if(!p){p=document.createElement('p');Object.assign(p.style,style(font),{textAlign:align,textDecoration:'none'});root.append(p);last=null;blank=false;}return p;}
+  function finish(){if(p&&!p.childNodes.length){p.style.textDecoration=state.textDecoration;p.append(document.createElement('br'));}p=null;last=null;}
   function emit(text,id,hard=false){
     if(!text)return;const css=style(id),key=JSON.stringify(css),parent=block();
     if(hard){const span=document.createElement('span');Object.assign(span.style,css);span.dataset.hardShad='true';span.textContent='།';parent.append(span);last=null;return;}

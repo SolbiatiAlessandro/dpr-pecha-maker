@@ -684,6 +684,21 @@ export class VisualEditor {
     this.beforeChange?.();
     newlines.forEach(n => { n.data = n.data.replace(/\n/g, ''); });
     breaks.forEach(br => br.remove());
+    // A paragraph's decoration paints through all descendants; a child with
+    // text-decoration:none cannot cancel it. Scope each joined paragraph's
+    // decoration to its original content before appending another paragraph.
+    // Do this once per participant, including across automatic page fragments.
+    const participants = new Set(joins.flatMap(p => [p.previousElementSibling, p]));
+    for (const p of participants) {
+      placeholder(p)?.remove();
+      const style = styles.get(p);
+      if (!style || !/underline|line-through|overline/.test(style.textDecoration)) continue;
+      const span = document.createElement('span');
+      span.style.textDecoration = style.textDecoration;
+      span.append(...p.childNodes); p.append(span);
+      p.style.textDecoration = 'none';
+      style.textDecoration = 'none';
+    }
     for (const right of joins) {
       const left = right.previousElementSibling;
       placeholder(left)?.remove(); placeholder(right)?.remove();
