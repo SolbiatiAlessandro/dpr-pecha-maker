@@ -799,3 +799,14 @@ and exact width thresholds remain unverified. The classic renderer currently
 suppresses zero-width box attachments and is not a reference for that edge.
 Run `test/page-image-anchor-fallback.browser.mjs` for fallback combinations,
 page-type changes, draft/history/save behavior and retained-image print checks.
+
+### Image density when sharing assets
+
+Inline/page insertion, yi-go selection, internal image paste and RTF import
+share an embedded PNG only when its bytes and both effective DPI values match.
+This preserves the size of native imports whose integer density or72DPI
+missing-density default differs from a direct PNG import. Equal-density copies
+still share one asset; differing density variants retain independent metadata
+through save/reopen and export. Source PNG pixels are unchanged.
+Run `test/image-density-sharing.browser.mjs` for insertion, clipboard/history,
+yi-go, retained-image RTF import, equal-density reuse and print/native export.

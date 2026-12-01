@@ -1,6 +1,6 @@
 import { clone } from './document.js';
 import { defaultInlineImage, inlineMarkup } from './inline-images.js';
-import { normalizePageImages } from './page-images.js';
+import { normalizePageImages, sameImageAsset } from './page-images.js';
 export class InlineImageDialog {
   constructor(getDoc,applyDoc,checkpoint,editor) {
     Object.assign(this,{getDoc,applyDoc,checkpoint,editor});
@@ -36,7 +36,7 @@ export class InlineImageDialog {
       for(const k of ['above','space','scale'])p[k]=Number(this.field(k).value);
       for(const k of ['addTibetan','ignoreDpi'])p[k]=this.field(k).checked;
       const isNew=!doc.inlineImages.some(x=>x.id===p.id);
-      if(!doc.imageAssets.some(a=>a.id===p.asset)) {const shared=doc.imageAssets.find(a=>a.data===this.asset.data);if(shared)p.asset=shared.id;else doc.imageAssets.push(this.asset);}
+      if(!doc.imageAssets.some(a=>a.id===p.asset)) {const shared=doc.imageAssets.find(a=>sameImageAsset(a,this.asset));if(shared)p.asset=shared.id;else doc.imageAssets.push(this.asset);}
       doc.inlineImages=doc.inlineImages.filter(x=>x.id!==p.id);doc.inlineImages.push(p);
       // Validate with a temporary atom before the insertion transaction.
       normalizePageImages({...doc,html:doc.html+(isNew?inlineMarkup(p.id):'')});

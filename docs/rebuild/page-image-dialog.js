@@ -1,5 +1,5 @@
 import { clone, pageType } from './document.js';
-import { normalizePageImages, textSlots } from './page-images.js';
+import { normalizePageImages, textSlots, sameImageAsset } from './page-images.js';
 export class PageImageDialog {
   constructor(getDoc, applyDoc, checkpoint, editor) {
     Object.assign(this, { getDoc, applyDoc, checkpoint, editor });
@@ -83,7 +83,7 @@ export class PageImageDialog {
       p.ignoreDpi=this.field('ignoreDpi').checked;
       if(!this.field('slot').value || this.field('slot').selectedOptions[0]?.disabled)throw Error('Choose an available attachment.');
       if(!doc.imageAssets.some(a=>a.id===this.asset.id)) {
-        const duplicate=doc.imageAssets.find(a=>a.data===this.asset.data);
+        const duplicate=doc.imageAssets.find(a=>sameImageAsset(a,this.asset));
         if(duplicate)p.asset=duplicate.id;else doc.imageAssets.push(this.asset);
       }
       doc.pageImages=doc.pageImages.filter(x=>x.id!==p.id);doc.pageImages.push(p);

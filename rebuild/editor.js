@@ -6,7 +6,7 @@ import { renderDzogThik, copyDzogThik } from "./dzog-thik.js";
 import { prepareYiGo, positionYiGo, copyYiGo } from "./yi-go.js";
 import { paperMargins } from "./paper.js";
 import { hydrateInlineImages, inlineClipboardType, defaultInlineImage, inlineMarkup } from "./inline-images.js";
-import { normalizePageImages } from "./page-images.js";
+import { normalizePageImages, sameImageAsset } from "./page-images.js";
 import { annotationBox, renderAnnotations } from "./annotations.js";
 import { pageType, sanitizeHTML } from "./document.js";
 import { normalizeFolioPhrase } from './folio-phrase.js';
@@ -290,7 +290,7 @@ export class VisualEditor {
           const assets=[...this.doc.imageAssets], placements=[...(this.doc.inlineImages||[])];
           for(const atom of source.querySelectorAll('[data-inline-image]')) {
             const old=parsed.inlineImages.find(p=>p.id===atom.dataset.inlineImage),asset=parsed.imageAssets.find(a=>a.id===old.asset);
-            let shared=assets.find(a=>a.data===asset.data);
+            let shared=assets.find(a=>sameImageAsset(a,asset));
             if(!shared){shared={...asset,id:crypto.randomUUID()};assets.push(shared);}
             const next=defaultInlineImage(shared);placements.push(next);atom.dataset.inlineImage=next.id;
           }

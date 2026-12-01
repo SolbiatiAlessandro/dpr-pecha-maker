@@ -21,6 +21,11 @@ export function pngInfo(bytes) {
   }
   throw Error('The PNG file is incomplete.');
 }
+// Identical PNG bytes can carry different effective density after native import.
+// Share only when both rendered dimensions will keep the same scale.
+export function sameImageAsset(a, b) {
+  return a.data === b.data && a.dpiX === b.dpiX && a.dpiY === b.dpiY;
+}
 export function normalizePageImages(input) {
   const assets = [], images = [];
   if (input.imageAssets !== undefined && !Array.isArray(input.imageAssets)) throw Error('Invalid image assets.');

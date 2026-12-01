@@ -1,7 +1,7 @@
 import { clone } from './document.js';
 import { normalizeYiGo, yiGoHTML } from './yi-go.js';
 import { defaultInlineImage } from './inline-images.js';
-import { importPNG, normalizePageImages } from './page-images.js';
+import { importPNG, normalizePageImages, sameImageAsset } from './page-images.js';
 export class YiGoDialog {
   constructor(getDoc, applyDoc, checkpoint, editor) {
     Object.assign(this, { getDoc, applyDoc, checkpoint, editor });
@@ -48,7 +48,7 @@ export class YiGoDialog {
       try {
         const imported = await importPNG(file);
         if (generation !== this.generation || !this.el.open) return;
-        const asset = this.assets.find(a => a.data === imported.data) || imported;
+        const asset = this.assets.find(a => sameImageAsset(a,imported)) || imported;
         if (!this.assets.some(a => a.id === asset.id)) this.assets.push(asset);
         // Choosing a replacement is a draft until the enclosing dialog applies.
         this.draft.image = defaultInlineImage(asset);

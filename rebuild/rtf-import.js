@@ -1,5 +1,5 @@
 import {clone, loadDocument} from './document.js';
-import {pngInfo} from './page-images.js';
+import {pngInfo,sameImageAsset} from './page-images.js';
 
 // Import body content into the receiving layout. Native font-choice dialogs and
 // exact original import defaults still require Windows runtime verification.
@@ -48,7 +48,7 @@ export function importRTF(bytes, current, name = 'Imported.rtf') {
     const info=pngInfo(rewritten);
     let binary='';for(const b of rewritten)binary+=String.fromCharCode(b);
     const data='data:image/png;base64,'+btoa(binary);
-    let target=doc.imageAssets.find(a=>a.data===data);
+    let target=doc.imageAssets.find(a=>sameImageAsset(a,{data,...info}));
     if(!target){let i=0;while(doc.imageAssets.some(a=>a.id==='rtf-asset-'+i))i++;target={id:'rtf-asset-'+i,data,...info};doc.imageAssets.push(target);}
     doc.inlineImages.push({id:p.id,asset:target.id,scale:p.scale,above:info.height/info.dpiY*p.scale/100+event.rise/72,space:0,addTibetan:false,ignoreDpi:false});
   }
