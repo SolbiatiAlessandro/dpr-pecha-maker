@@ -740,7 +740,7 @@ function showStart(message, bad) {
   startStatus(message || '', bad);
   startProgress();
   $('resume').hidden = !restore();
-  drawFlags();
+  $('pasteText').hidden = !bad;
 }
 
 function startStatus(message, bad) {
@@ -759,24 +759,6 @@ function startProgress(part) {
     bar.firstElementChild.style.width = `${pct}%`;
     bar.setAttribute('aria-valuenow', pct);
   } else bar.removeAttribute('aria-valuenow');
-}
-
-// A string of prayer flags across the top of the opening screen, in their order: sky, wind, fire, water, earth.
-function drawFlags() {
-  const svg = $('flags'), W = Math.max(320, Math.round($('start').clientWidth || innerWidth));
-  if (svg.dataset.w === String(W)) return;
-  const colours = ['#2c68b0', '#f3efe4', '#c43d2b', '#2d8650', '#e3b22d'];
-  const N = Math.max(9, Math.round(W / 38)), D = Math.min(24, W * 0.02), top = 3, fw = (W / N) * 0.8, fh = 25;
-  let out = `<path d="M0 ${top} Q${W / 2} ${top + 2 * D} ${W} ${top}" fill="none" stroke="#b7a98f" stroke-width="1"/>`;
-  for (let i = 0; i < N; i++) {
-    const t = (i + 0.5) / N, x = t * W, y = top + 4 * D * t * (1 - t);
-    const angle = Math.atan(4 * D * (1 - 2 * t) / W) * 180 / Math.PI;
-    const ink = `M${-fw / 2 + 4} 9h${fw - 8}M${-fw / 2 + 4} 13h${fw - 8}M${-fw / 2 + 4} 17h${fw - 14}`;
-    out += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(2)})"><rect x="${-fw / 2}" y="0" width="${fw}" height="${fh}" fill="${colours[i % 5]}"/><path d="${ink}" stroke="rgba(30,20,10,.22)" stroke-width="1"/></g>`;
-  }
-  svg.setAttribute('viewBox', `0 0 ${W} ${top + D + fh + 4}`);
-  svg.innerHTML = out;
-  svg.dataset.w = String(W);
 }
 
 function setDoc(d, sample, src = null, {keepTypingMode = false} = {}) {
@@ -817,7 +799,7 @@ function noteSample() {
     note.textContent = 'Your work stays in this browser. Use Save to keep a copy.';
   }
   $('otherWrap').hidden = !(source && source.result.hasOther);
-  $('credits').innerHTML = '<a href="https://nalandabodhi.org/" target="_blank" rel="noopener">Nalandabodhi Pecha Maker</a> is an independent web tool. It opens files made with PechaMaker by Frederick W. Johnson and is not affiliated with it. Typefaces: Jomolhari and Noto Serif Tibetan. Feedback or requests: alessandro dot solbiati at gmail dot com.';
+  $('credits').innerHTML = '<a href="https://nalandabodhi.org/" target="_blank" rel="noopener">MakePecha</a> is an independent web tool. It opens files made with PechaMaker by Frederick W. Johnson and is not affiliated with it. Typefaces: Jomolhari and Noto Serif Tibetan. Feedback or requests: alessandro dot solbiati at gmail dot com.';
 }
 
 function docFromPdf(result, keepOther) {
@@ -1294,6 +1276,7 @@ function init() {
     $('wylie').value = ''; $('wyliePreview').textContent = '';
   });
   $('newDoc').addEventListener('click', () => showStart());
+  $('choosePdf').addEventListener('click', () => $('openFile').click());
   $('openFile').addEventListener('change', e => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; });
   $('pasteText').addEventListener('click', () => { setDoc(Documents.newContent(doc, Engine), false); $('text').focus(); });
   $('tryExample').addEventListener('click', () => setDoc(sampleDoc(), true));
@@ -1381,8 +1364,6 @@ function init() {
     if (printPass === 'fronts') toast('Now turn the printed stack over its top edge, put it back in the tray, and print the backs.');
     printPass = null;
   });
-  let resizing = null;
-  window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => { if (!$('start').hidden) drawFlags(); }, 150); });
   for (const name of LegacyCharacters.fontNames(LEGACY_TABLE)) {
     const option=document.createElement('option');option.value=name;option.textContent=name;$('characterSource').append(option);
   }

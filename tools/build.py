@@ -21,13 +21,18 @@ def font_face(family, path, unicode_range):
     return f"@font-face{{font-family:'{family}';font-display:swap;src:url(data:font/woff2;base64,{data}) format('woff2');unicode-range:{unicode_range}}}"
 
 
-def main():
+def render_page(site_root):
     html = (ROOT / "src/index.html").read_text(encoding="utf-8")
     fonts = "\n".join(font_face(*f) for f in FONTS)
     # The browser build of jsewts registers itself through this call.
     scripts = "\n".join((ROOT / s).read_text(encoding="utf-8").replace("</script", "<\\/script") for s in SCRIPTS)
-    page = html.replace("/*FONTS*/", fonts).replace("/*SCRIPTS*/", scripts)
+    page = html.replace("/*FONTS*/", fonts).replace("/*SCRIPTS*/", scripts).replace("{{SITE_ROOT}}", site_root)
     page = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' + page.replace("<title>", "<title>", 1)
+    return page
+
+
+def main():
+    page = render_page("../")
     out = ROOT / "classic/index.html"
     out.parent.mkdir(exist_ok=True)
     out.write_text(page, encoding="utf-8")

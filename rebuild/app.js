@@ -129,7 +129,7 @@ function updateStatus() {
   if (!documentOpen) {
     $("#rinchen-status").hidden = true;
     $("#window-title").value = "No document open";
-    document.title = "PechaMaker — No document open";
+    document.title = "MakePecha — No document open";
     $("#document-state").textContent = "Create a document or open a saved copy";
     $("#font-status").textContent = "—";
     $("#font-family").replaceChildren(new Option("—", ""));
@@ -144,7 +144,7 @@ function updateStatus() {
   $("#insert-status").setAttribute("aria-pressed", String(editor.typeover));
   if (document.activeElement !== $("#window-title"))
     $("#window-title").value = doc.name;
-  document.title = `${doc.name}${dirty ? " •" : ""} — PechaMaker`;
+  document.title = `${doc.name}${dirty ? " •" : ""} — MakePecha`;
   $("#document-state").textContent = dirty
     ? "Unsaved changes · save a copy to keep your work"
     : "Save a copy to keep your work";
@@ -648,7 +648,7 @@ async function execute(command) {
     },
     about: () =>
       alert(
-        "Independent web rebuild of the PechaMaker desktop workflow.\n\nBased on the original v2.0 guide and v2.9 resource labels. Native runtime parity has not yet been verified. Disabled commands are not implemented. Files save as .pecha-web, not native .pxp.\n\nOriginal PechaMaker: Frederick Johnson / pechamaker.com.",
+        "MakePecha — an independent web rebuild of the PechaMaker desktop workflow.\n\nBased on the original v2.0 guide and v2.9 resource labels. Native runtime parity has not yet been verified. Disabled commands are not implemented. Files save as .pecha-web, not native .pxp.\n\nOriginal PechaMaker: Frederick Johnson / pechamaker.com.",
       ),
   };
   actions[command]?.();

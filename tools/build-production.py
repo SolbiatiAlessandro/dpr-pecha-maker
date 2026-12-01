@@ -1,8 +1,9 @@
-"""Publish the modern studio and preserve the public PDF example/import studio."""
+"""Publish the MakePecha welcome page, modern studio and preserved PDF workflow."""
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+from build import render_page
 
 root = Path(__file__).resolve().parents[1]
 dest = root / "docs"
@@ -14,5 +15,8 @@ for name in ("DPR-REQUESTS.md", "COMPATIBILITY.md"):
     if source.exists(): shutil.copy2(source, dest / "rebuild" / name)
 (dest / ".nojekyll").touch()
 (dest / "CNAME").write_text("makepecha.com\n")
-(dest / "index.html").write_text('''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PechaMaker</title><script>location.replace((new URLSearchParams(location.search).has('sample')?'classic/':'rebuild/')+location.search+location.hash)</script></head><body><p><a href="rebuild/">Open PechaMaker</a> · <a href="classic/?sample">PDF example</a> · <a href="classic/">Import a PDF</a></p></body></html>''')
+# The welcome page uses the existing PDF/example workflow in the same tab.
+# Its PDF reader and OCR assets must also resolve at the root on a fresh build.
+shutil.copytree(root / "classic/vendor", dest / "vendor", dirs_exist_ok=True)
+(dest / "index.html").write_text(render_page("./"), encoding="utf-8")
 print("Production ready in docs/")

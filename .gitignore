@@ -3,3 +3,5 @@ node_modules/
 
 rebuild/node_modules/
 rebuild/test-output/
+
+__pycache__/
