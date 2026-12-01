@@ -15,6 +15,7 @@ export const menuHelp = {
   exportRTF:'Export body text, formatting and inline images to RTF. Pecha layout and automatic labels are excluded.',
   exportNativeTemplate:'Export global layout to native .pxt. Content, fonts and per-text sections are excluded.',
   exportNativeAnnotations:'Export notes and numbering to native .pxa. Unsupported glyphs or native limits can prevent export.',
+  exportNativeContent:'Export text, formatting, notes and automatic text marks to native .pxc. Images and layout are not supported.',
   importRTF:'Import RTF body text with the current document layout.',
   importDCT:'Import TibetDoc text and choose the fonts used for its scripts.',
   importPDF:'Open the classic studio in another tab to import a PDF.',

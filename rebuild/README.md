@@ -340,7 +340,7 @@ files can reuse one loaded template. Content loading resets Typeover and old
 undo history, retains Wrap to Window, and starts from default layout after Close.
 The assembled content-plus-layout document stays unsaved until a full Save; its
 initial assembled state is the Revert baseline. Content export does not move
-that baseline. Native `.pxc` encoding and original runtime behavior remain open.
+that baseline. Native `.pxc` export is now available for image-free content; native import and original runtime behavior remain open.
 Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/content-file.browser.mjs`.
 
 Pecha → Layout Controls → Folio Numbers now includes “Add jyon (བྱོན།) to the
@@ -500,7 +500,7 @@ Jomolhari substitution and the existing 0.75 size ratio. Notes remain single-lin
 breaks/tabs flatten, and embedded size/alignment codes use slot size and placement.
 Unsupported codes warn; images, unresolved font references, malformed envelopes,
 truncated records and invalid geometry reject before application. Original
-Windows acceptance, font metrics and placement remain unverified. Native PXP/PXC document integration is still open.
+Windows acceptance, font metrics and placement remain unverified. Native PXP and PXC import/image integration are still open.
 
 Run `node rebuild/test/native-annotations.browser.mjs` with `BASE_URL` for native
 annotation scopes, Unicode/styles, retention, undo, malformed inputs and PDF.
@@ -536,3 +536,26 @@ web interaction checks; original runtime menu behavior remains unverified.
 Run `node rebuild/test/menu-help.browser.mjs` with `BASE_URL` for menu coverage,
 status restoration, async errors, keyboard/pointer dismissal, selection/history
 preservation, disabled states and desktop/mobile menu geometry.
+
+
+File → Export Content to PXC writes native `.pxc` 0.6 for image-free documents.
+Rendered rich text becomes native font/size/color/emphasis/alignment records;
+paragraphs and explicit line breaks become hard returns, page breaks retain
+native form feeds and fixed Hard Shad atoms retain their special control. Literal
+legacy-looking braces remain text. Named DPR styles become explicit formatting;
+section names/starts, style definitions and page layout are excluded.
+
+Annotations, fixed folio phrase, numbering starts/title flags, text yi-go,
+Rinchen and dzog-thik controls are included. The receiving native layout supplies
+paper, line settings, numbering sizes/fonts and placement. Keep a full web save.
+Unsupported glyphs, fonts beyond31bytes, oversized note streams, blank content
+and documents with inline/page/active yi-go images reject before download.
+Sizes round to native whole points (Tibetan uses the existing0.75 ratio); raised
+text positioning and yi-go color preferences warn. Export preserves document,
+selection, history, dirty state and full-save Revert. Native PXC import and image
+export remain OPEN, as do original Windows opening/printing and font fidelity.
+
+Run `node rebuild/test/native-content-export.browser.mjs` with `BASE_URL` for
+framing/checksum, body/mark/settings scope, mixed scripts, rejection, named styles,
+state preservation and independent classic import/print. These are web self-tests,
+not original Windows runtime evidence.

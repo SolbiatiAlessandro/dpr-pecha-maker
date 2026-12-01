@@ -1,35 +1,63 @@
-import {primaryFont} from './document.js';
+import {primaryFont,loadDocument} from './document.js';
+import {styleDetachedText} from './dpr-settings.js';
+import {savedYiGo} from './yi-go.js';
 import {annotationFile,applyAnnotationFile} from './annotation-file.js';
 import {annotationSets,annotationPositions} from './annotations.js';
 import {readNativeAnnotations} from './native-annotations.js';
 
-// Adapt rendered rich notes to the existing independently tested native encoder.
-// No body text or legacy markup parser is involved in this partial-file export.
-export function writeNativeAnnotations(doc) {
+// Both partial formats use rendered runs, never a legacy markup interpretation.
+export const writeNativeAnnotations = doc => writeNativePart(doc,false);
+export const writeNativeContent = doc => writeNativePart(doc,true);
+function writeNativePart(doc,content) {
+  if(content){
+    doc=loadDocument({...doc,yiGo:savedYiGo(doc.yiGo)});
+    if(doc.pageImages.length||doc.inlineImages.length||doc.yiGo.mode==='image')throw Error('Native content export with images is not connected yet. Keep a full web save or export inline images to RTF.');
+  }
   const a=annotationFile(doc);applyAnnotationFile(doc,a);
   const warnings=new Set();
   const host=document.createElement('div');
   host.style.cssText='position:fixed;left:-100000px;top:0;visibility:hidden;pointer-events:none;color:black';
-  host.style.fontFamily=doc.font;document.body.append(host);
-  function runs(html) {
-    host.innerHTML=html;
-    const walker=document.createTreeWalker(host,NodeFilter.SHOW_TEXT),result=[];
-    while(walker.nextNode()){
-      const node=walker.currentNode,s=getComputedStyle(node.parentElement);
-      let underline=false,strike=false;
-      for(let p=node.parentElement;p&&p!==host;p=p.parentElement){
-        const css=getComputedStyle(p);underline||=css.textDecorationLine.includes('underline');strike||=css.textDecorationLine.includes('line-through');
-        if(['SUP','SUB'].includes(p.tagName))warnings.add('Subscript and superscript positioning are not stored in native annotations.');
-      }
-      const rgb=s.color.match(/^rgba?\(\s*([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[, /]+([\d.]+))?\s*\)$/);
-      if(!rgb)throw Error('A note color cannot be represented in native RGB.');
-      const alpha=rgb[4]===undefined?1:+rgb[4];
-      if(alpha!==1)warnings.add('Transparent annotation colors are flattened against white.');
-      const style={family:s.fontFamily,weight:+s.fontWeight,italic:/italic|oblique/.test(s.fontStyle),underline,strike,color:'#'+rgb.slice(1,4).map(v=>Math.round(+v*alpha+255*(1-alpha)).toString(16).padStart(2,'0')).join('')};
-      const previous=result.at(-1);
-      if(previous&&JSON.stringify(previous.style)===JSON.stringify(style))previous.s+=node.data;
-      else result.push({k:'text',s:node.data,style});
+  host.style.fontFamily=doc.font;host.style.fontSize=doc.size+'pt';host.style.textAlign='left';document.body.append(host);
+  function styleFor(element) {
+    const s=getComputedStyle(element);let underline=false,strike=false;
+    for(let p=element;p&&p!==host;p=p.parentElement){
+      const css=getComputedStyle(p);underline||=css.textDecorationLine.includes('underline');strike||=css.textDecorationLine.includes('line-through');
+      if(['SUP','SUB'].includes(p.tagName))warnings.add('Subscript and superscript positioning are not stored in native '+(content?'content.':'annotations.'));
     }
+    const rgb=s.color.match(/^rgba?\(\s*([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[, /]+([\d.]+))?\s*\)$/);
+    if(!rgb)throw Error('A text color cannot be represented in native RGB.');
+    const alpha=rgb[4]===undefined?1:+rgb[4];
+    if(alpha!==1)warnings.add('Transparent annotation or text colors are flattened against white.');
+    return {family:s.fontFamily,size:parseFloat(s.fontSize)*.75,weight:+s.fontWeight,italic:/italic|oblique/.test(s.fontStyle),underline,strike,
+      align:({left:'l',start:'l',right:'r',end:'r',center:'c',justify:'j'})[s.textAlign]||'l',
+      color:'#'+rgb.slice(1,4).map(v=>Math.round(+v*alpha+255*(1-alpha)).toString(16).padStart(2,'0')).join('')};
+  }
+  function runs(html,body=false) {
+    host.innerHTML=html;if(body)styleDetachedText(host,doc);
+    const result=[];
+    function text(value,element) {
+      if(!value)return;
+      const style=styleFor(element),previous=result.at(-1);
+      if(previous?.k==='text'&&JSON.stringify(previous.style)===JSON.stringify(style))previous.s+=value;
+      else result.push({k:'text',s:value,style});
+    }
+    function walk(node) {
+      if(node.nodeType===Node.TEXT_NODE){text(node.data,node.parentElement);return;}
+      if(node.nodeType!==Node.ELEMENT_NODE)return;
+      if(node.hasAttribute('data-inline-image'))throw Error('Native content export with images is not connected yet.');
+      if(body&&node.hasAttribute('data-hard-shad')){text('\uE00D',node);return;}
+      if(node.tagName==='BR'){text(body?'\n':' ',node.parentElement);return;}
+      for(const child of node.childNodes)walk(child);
+    }
+    if(body){
+      const blocks=[...host.children];
+      blocks.forEach((p,i)=>{
+        if(p.dataset.hardBreak){result.push({k:'page'});return;}
+        const style=styleFor(p);result.push({k:'align',align:style.align});
+        if(!(p.childNodes.length===1&&p.firstChild.nodeName==='BR'))walk(p);
+        if(i<blocks.length-1&&!blocks[i+1].dataset.hardBreak)text('\n',p);
+      });
+    }else for(const node of host.childNodes)walk(node);
     return result;
   }
   try {
@@ -45,12 +73,21 @@ export function writeNativeAnnotations(doc) {
     const legacy={font:doc.font,notes,
       folio:{...a.folio,onTitle:a.folio.title,angle:-90,rhino:runs(a.folio.rhinoHtml),rhinoRich:true},
       pageNum:{...a.number,on:a.number.start!==0,onTitle:a.number.title,angle:a.number.angle===0?0:-90}};
-    const adapter={primaryFont,fontToken:name=>typeof name==='string'&&name.trim()&&!/[;\x00-\x1f\x7f-\x9f]/.test(name),parseStream:r=>r,fontFor:(d,r,size)=>({...r.style,size})};
+    const adapter={primaryFont,fontToken:name=>typeof name==='string'&&name.trim()&&!/[;\x00-\x1f\x7f-\x9f]/.test(name),parseStream:r=>r,fontFor:(d,r,size)=>({...r.style,size:content?r.style.size:size})};
     const spacing=[a.annotations.outsideLeft,a.annotations.outsideRight,a.folio.inset,a.number.inset,...Object.values(a.annotations.sets).flatMap(set=>Object.values(set).map(slot=>slot.inset))];
     if(spacing.some(n=>+n.toFixed(6)!==n))warnings.add('Annotation spacing is rounded to six decimal places in native files.');
-    const result=Pxp.writeAnnotations(legacy,adapter,LEGACY_TABLE);
-    // Validate precision changes against the receiving geometry before download.
-    readNativeAnnotations(result.bytes,doc);
+    if(content){
+      Object.assign(legacy,{text:runs(doc.html,true),sections:[],flow:false,images:[],assets:[],types:{body:{fontSize:doc.size}},
+        shad:{enabled:doc.rinchen.enabled,yang:doc.rinchen.yang,ignoreYigo:doc.rinchen.afterYigo,titlePages:doc.rinchen.titlePages},
+        dzog:{enabled:doc.dzog.enabled,rise:doc.dzog.rise,percentEnabled:doc.dzog.mode==='percent',percent:doc.dzog.percent,leftUp:doc.dzog.leftUp,rightUp:doc.dzog.rightUp},
+        yigo:{enabled:doc.yiGo.enabled,text:runs(doc.yiGo.html),rich:true,image:'',fancyStart:doc.yiGo.fancy,title2:doc.yiGo.title}});
+      if(!legacy.text.some(r=>r.k==='text'&&r.s.trim()))throw Error('Add body text before exporting native content.');
+      if(doc.yiGo.enabled)warnings.add('The web yi-go color preference is not stored; compare automatic mark colors in Windows.');
+      warnings.add('Paragraph breaks are exported as hard returns. Per-text labels, starts and reusable style definitions are omitted; named styles are materialized as text formatting.');
+    }
+    const result=content?Pxp.writeContent(legacy,adapter,LEGACY_TABLE):Pxp.writeAnnotations(legacy,adapter,LEGACY_TABLE);
+    // PXA precision changes must still fit the receiving layout.
+    if(!content)readNativeAnnotations(result.bytes,doc);
     if(doc.volume?.sections.length)warnings.add('Texts in volume are omitted; global annotation and numbering settings are exported.');
     return {bytes:result.bytes,warnings:[...new Set([...result.warnings,...warnings])]};
   } finally {host.remove();}
