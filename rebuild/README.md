@@ -500,7 +500,7 @@ Jomolhari substitution and the existing 0.75 size ratio. Notes remain single-lin
 breaks/tabs flatten, and embedded size/alignment codes use slot size and placement.
 Unsupported codes warn; images, unresolved font references, malformed envelopes,
 truncated records and invalid geometry reject before application. Original
-Windows acceptance, font metrics and placement remain unverified. Native PXP import and PXP/PXC image integration are still open.
+Windows acceptance, font metrics and placement remain unverified. Native older-version PXP and PXP/PXC image integration are still open.
 
 Run `node rebuild/test/native-annotations.browser.mjs` with `BASE_URL` for native
 annotation scopes, Unicode/styles, retention, undo, malformed inputs and PDF.
@@ -594,7 +594,7 @@ formatting, all native note slots, numbering starts, automatic text marks and
 global layout. It combines the tested PXC payload and PXT settings using the
 original full-document framing and body checksum. The Arabic number font is
 Times New Roman in the full font table. Tibetan folio font selection remains a
-Windows preference. Native image export and PXP import are still unavailable.
+Windows preference. Native image export is still unavailable; image-free PXP 0.6 import is available.
 
 Native precision changes and unsupported formatting are reported; images,
 unrepresentable text, excessive native stream lengths and invalid geometry
@@ -608,3 +608,26 @@ Run `node rebuild/test/native-document-export.browser.mjs` with `BASE_URL` for
 full-file framing, independent classic loading/printing, complete template
 fields, note slots, Tibetan text, atomic rejection and source-state checks.
 These browser checks do not establish Windows parity.
+
+
+### Experimental native document import
+
+File → Open accepts image-free `.pxp` 0.6 up to12MB. The complete binary envelope,
+font table, length-prefixed notes and body checksum are validated using the
+strict PXC reader. The embedded template is checked independently for duplicate,
+unknown or invalid settings before applying its paper, frames, line geometry,
+placement and number sizing. Both content and global layout replace the current
+document. Unsupported versions, images, active outer-box squeezing, unresolved
+number-font references and malformed files leave the current document intact.
+
+Save/Discard/Cancel protects unsaved work. Import clears prior image placements,
+DPR section metadata and undo history, resets the view, and remains unsaved until
+a full web copy is downloaded. Repeated native imports also require confirmation
+when the previous conversion has not been saved. Native number fonts other than
+Times New Roman warn about substitution; absent body sizes use the12pt web
+default. Fonts, preferences, pagination and physical printed geometry still need
+original Windows comparison. No native runtime parity is implied.
+
+Run `node rebuild/test/native-document-import.browser.mjs` with `BASE_URL` for
+full replacement and lifecycle, binary/template rejection, all27 note slots,
+Tibetan/codepage text, native re-export, save/reopen and print/PDF evidence.

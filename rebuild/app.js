@@ -1,4 +1,5 @@
 import {readNativeContent} from './native-content.js';
+import {readNativeDocument} from './native-document-import.js';
 import {writeNativeDocument} from './native-document-export.js';
 import {menuHelp} from './menu-help.js';
 import {writeNativeAnnotations,writeNativeContent} from './native-annotation-export.js';
@@ -988,13 +989,14 @@ $("#open-file").onchange = $("#rtf-file").onchange = $("#dct-file").onchange = a
   const f = e.target.files[0], original = doc, wasOpen = documentOpen;
   if (!f) return;
   try {
-    const isRTF = /\.rtf$/i.test(f.name), isDCT = /\.dct$/i.test(f.name), isPXA = /\.pxa$/i.test(f.name), isPXC = /\.pxc$/i.test(f.name);
+    const isRTF = /\.rtf$/i.test(f.name), isDCT = /\.dct$/i.test(f.name), isPXA = /\.pxa$/i.test(f.name), isPXC = /\.pxc$/i.test(f.name), isPXP = /\.pxp$/i.test(f.name);
     if (isRTF && f.size > 24000000) throw Error("Choose an RTF file smaller than 24 MB.");
     if (isDCT && f.size > 4000000) throw Error("Choose a DCT file smaller than 4 MB.");
     if (/\.pxt$/i.test(f.name) && f.size > 128000) throw Error("Native .pxt template exceeds 128 KB.");
     if(isPXA&&f.size>1000000)throw Error('Choose a native .pxa file smaller than 1 MB.');
     if(isPXC&&f.size>12000000)throw Error('Choose a native .pxc file smaller than 12 MB.');
-    const text = isRTF || isDCT || isPXA || isPXC ? new Uint8Array(await f.arrayBuffer()) : await f.text();
+    if(isPXP&&f.size>12000000)throw Error('Choose a native .pxp file smaller than 12 MB.');
+    const text = isRTF || isDCT || isPXA || isPXC || isPXP ? new Uint8Array(await f.arrayBuffer()) : await f.text();
     if (/\.pxt$/i.test(f.name)) {
       if(doc!==original||documentOpen!==wasOpen)throw Error("The document changed; choose the layout again.");
       applyNativeTemplate(text,f.name);e.target.value="";return;
@@ -1005,7 +1007,10 @@ $("#open-file").onchange = $("#rtf-file").onchange = $("#dct-file").onchange = a
       applyAnnotations(result.annotations,f.name,result.warnings);e.target.value='';return;
     }
     let next, contentOnly = false, importWarnings = [];
-    if (isRTF || isDCT || isPXC) {
+    if(isPXP){
+      if(doc!==original||documentOpen!==wasOpen)throw Error('The document changed; choose the native document again.');
+      const result=readNativeDocument(text,f.name);next=result.doc;importWarnings=result.warnings;
+    } else if (isRTF || isDCT || isPXC) {
       if (doc !== original || documentOpen !== wasOpen) throw Error("The document changed; choose the import file again.");
       editor.finishComposition(true);
       let options;
@@ -1048,7 +1053,7 @@ $("#open-file").onchange = $("#rtf-file").onchange = $("#dct-file").onchange = a
       e.target.value = "";
       return;
     }
-    if (contentOnly && (doc !== original || documentOpen !== wasOpen)) throw Error("The document changed; choose the content file again.");
+    if ((contentOnly || isPXP) && (doc !== original || documentOpen !== wasOpen)) throw Error("The document changed; choose the import file again.");
     const keepWrap = contentOnly && documentOpen && editor.wrapToWindow;
     undo = [];
     redo = [];
@@ -1060,9 +1065,9 @@ $("#open-file").onchange = $("#rtf-file").onchange = $("#dct-file").onchange = a
     editor.savedSelection = null;
     editor.wrapToWindow = keepWrap;
     editor.render(doc);
-    dirty = contentOnly;
+    dirty = contentOnly || isPXP;
     updateStatus();
-    status(isRTF || isDCT || isPXC ? "Imported body from " + f.name + " with the current layout. Save a full document to keep both. " + importWarnings.join(" ") : contentOnly ? "Opened content with the current layout. Save a full document to keep both." : "Opened " + f.name);
+    status(isPXP ? 'Imported native document '+f.name+'. '+importWarnings.join(' ') : isRTF || isDCT || isPXC ? "Imported body from " + f.name + " with the current layout. Save a full document to keep both. " + importWarnings.join(" ") : contentOnly ? "Opened content with the current layout. Save a full document to keep both." : "Opened " + f.name);
   } catch (err) {
     status(err.message);
   }
