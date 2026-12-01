@@ -15,27 +15,58 @@ export function readNativeAnnotations(bytes,current){
     rest=rest.slice(m[0].length);
   }
   if(!/^\r?\n$/.test(rest))throw Error('Invalid native .pxa header separator.');
-  const parsed=Pxp.parse(bytes,LEGACY_TABLE),v=parsed.nonBody.values,raw=parsed.nonBody.raw;
+  const parsed=Pxp.parse(bytes,LEGACY_TABLE);
   if(parsed.imageBlock||parsed.body.some(b=>![10,13,32,9].includes(b))||Object.keys(parsed.template).some(k=>k!=='PechaAnnotation'))throw Error('This .pxa contains unsupported body, image or layout data.');
   const warnings=new Set(['Experimental native annotation import: compare legacy fonts, rotation and placement with the original.']);
   if(header[1]==='1')warnings.add('Inherited TCC slots use the TibetanMachine Unicode mappings; the original TCC typeface is not recorded.');
   if(Object.values(parsed.fonts).some(name=>!Object.hasOwn(LEGACY_TABLE,name)))warnings.add('Native font names are retained; unavailable fonts use browser fallbacks.');
   if(Object.values(parsed.fonts).some(name=>/^Tibetan(?:Classic|Chogyal)/.test(name)))warnings.add('TibetanClassic/Chogyal conversion is provisional and needs comparison with the original fonts.');
+  return readNativeAnnotationData(parsed,current,warnings);
+}
+
+// Shared annotation/counter scope for PXA and content-only PXC imports.
+export function readNativeAnnotationData(parsed,current,warnings=new Set()){
+  const v=parsed.nonBody.values,raw=parsed.nonBody.raw;
   const artifact=annotationFile(current);artifact.annotations=newAnnotations();
   // Native PXA replaces the annotation set, while omitted counters retain their
   // receiving values. Non-body controls outside this scope must not be applied.
   const known=new Set(['FolioRhinoLen','FolioRhinoEn','FolioStartNum','FolioNumTitleEn','FolioNumJyonEn','FolioNumTypeface','PageStartNum','PageNumTitleEn','PageNumTitle1stEn']);
   for(let i=0;i<6;i++)for(const pos of ['AnnoInL','AnnoInR','AnnoOutL','AnnoOutR'])for(const field of ['en','ptSz','insetF','slen'])known.add(`${pos}[${i}].${field}`);
   for(let i=0;i<3;i++)known.add(`AnnoInLL[${i}].slen`);
-  if(Object.keys(v).some(k=>!known.has(k)))throw Error('Unsupported native .pxa annotation setting.');
+  if(Object.keys(v).some(k=>!known.has(k)))throw Error('Unsupported native annotation setting.');
   const rawKeys=new Set(['FolioRhinoStream']);
   for(let i=0;i<6;i++)for(const pos of ['AnnoInL','AnnoInR','AnnoOutL','AnnoOutR'])rawKeys.add(`${pos}[${i}].s`);
   for(let i=0;i<3;i++)rawKeys.add(`AnnoInLL[${i}].s`);
-  if(Object.keys(raw).some(k=>!rawKeys.has(k)))throw Error('Unsupported native .pxa text stream.');
-  const number=(source,key)=>{if(source[key]===undefined)return undefined;if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(source[key])||!Number.isFinite(+source[key]))throw Error('Invalid native .pxa '+key);return +source[key];};
+  if(Object.keys(raw).some(k=>!rawKeys.has(k)))throw Error('Unsupported native annotation text stream.');
+  const number=(source,key)=>{if(source[key]===undefined)return undefined;if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(source[key])||!Number.isFinite(+source[key]))throw Error('Invalid native annotation '+key);return +source[key];};
   const put=(source,key,target,to,scale=1)=>{const n=number(source,key);if(n!==undefined)target[to]=n*scale;};
-  const flag=(source,key,target,to)=>{const n=number(source,key);if(n!==undefined){if(![0,1].includes(n))throw Error('Invalid native .pxa '+key);target[to]=!!n;}};
-  function rich(bytes){
+  const flag=(source,key,target,to)=>{const n=number(source,key);if(n!==undefined){if(![0,1].includes(n))throw Error('Invalid native annotation '+key);target[to]=!!n;}};
+  const rich=bytes=>readNativeRichText(bytes,parsed,current,warnings);
+  for(const [i,set]of annotationSets.entries())for(const pos of Object.keys(annotationPositions)){
+    const key='Anno'+pos[0].toUpperCase()+pos.slice(1)+'['+i+']',slot=artifact.annotations.sets[set][pos];
+    slot.html=rich(raw[key+'.s']);slot.enabled=!!slot.html;
+    flag(v,key+'.en',slot,'enabled');put(v,key+'.ptSz',slot,'size',.75);put(v,key+'.insetF',slot,'inset');
+    if(pos==='inL'&&i%2===0)slot.lowerHtml=rich(raw[`AnnoInLL[${i/2}].s`]);
+  }
+  artifact.folio.rhinoEnabled=false;
+  put(v,'FolioStartNum',artifact.folio,'start');
+  for(const [key,to]of [['FolioNumTitleEn','title'],['FolioNumJyonEn','jyon'],['FolioRhinoEn','rhinoEnabled']])flag(v,key,artifact.folio,to);
+  artifact.folio.rhinoHtml=rich(raw.FolioRhinoStream);
+  put(v,'PageStartNum',artifact.number,'start');flag(v,'PageNumTitleEn',artifact.number,'title');flag(v,'PageNumTitle1stEn',artifact.number,'firstTitle');
+  if(v.FolioNumTypeface!==undefined)warnings.add('The native folio typeface is replaced by the current Unicode folio rendering.');
+  const a=parsed.template.PechaAnnotation||{},allowed=['AnnoOutLeftSpace','AnnoOutRightSpace','FolioNumInset','FolioNumPtSz','PageNumFIndex','PageNumInset','PageNumPtSz','PageNumCenter','PageNumAngle'];
+  if(Object.keys(a).some(k=>!allowed.includes(k)))throw Error('Unsupported native annotation placement setting.');
+  put(a,'AnnoOutLeftSpace',artifact.annotations,'outsideLeft');put(a,'AnnoOutRightSpace',artifact.annotations,'outsideRight');
+  put(a,'FolioNumInset',artifact.folio,'inset');put(a,'FolioNumPtSz',artifact.folio,'size',.75);put(a,'PageNumInset',artifact.number,'inset');put(a,'PageNumPtSz',artifact.number,'size');
+  const center=number(a,'PageNumCenter');if(center!==undefined){if(![0,1].includes(center))throw Error('Invalid native page-number position.');artifact.number.position=center?'center':'bottom';}
+  const angle=number(a,'PageNumAngle');if(angle!==undefined)artifact.number.angle=angle;
+  if(a.PageNumFIndex!==undefined)warnings.add('The partial file number-font index is not portable; the current font is retained.');
+  if(current.volume?.sections.length)warnings.add('Texts in volume retain their own folio starts and may cover inside annotation labels.');
+  applyAnnotationFile(current,artifact);
+  return {annotations:clone(artifact),warnings:[...warnings]};
+}
+
+export function readNativeRichText(bytes,parsed,current,warnings=new Set(),yigo=false){
     if(!bytes?.length)return '';
     if(bytes.length>65536)throw Error('Native annotation text stream exceeds the supported limit.');
     // A truncated formatting/glyph record must never become annotation text.
@@ -64,6 +95,7 @@ export function readNativeAnnotations(bytes,current){
       else if(event.t==='image')throw Error('Images in native annotations are not supported.');
       else if(event.t==='hr'||event.t==='page'){emit(' ',font);warnings.add('Line and page breaks in annotations are flattened to spaces.');}
       else if(event.t==='code'){
+        if(yigo&&![0x20,0x22].includes(event.op)){warnings.add('Yi-go uses native font and color codes; other embedded formatting is ignored.');continue;}
         if(event.op===0x20)font=event.a;
         else if(event.op===0x22)state.color='#'+[event.a,event.b,event.d].map(n=>n.toString(16).padStart(2,'0')).join('');
         else if(event.op>=0x23&&event.op<=0x26)state[['bold','italic','underline','strike'][event.op-0x23]]=!!event.a;
@@ -74,26 +106,3 @@ export function readNativeAnnotations(bytes,current){
     }
     flush();return annotationHTML(root.innerHTML);
   }
-  for(const [i,set]of annotationSets.entries())for(const pos of Object.keys(annotationPositions)){
-    const key='Anno'+pos[0].toUpperCase()+pos.slice(1)+'['+i+']',slot=artifact.annotations.sets[set][pos];
-    slot.html=rich(raw[key+'.s']);slot.enabled=!!slot.html;
-    flag(v,key+'.en',slot,'enabled');put(v,key+'.ptSz',slot,'size',.75);put(v,key+'.insetF',slot,'inset');
-    if(pos==='inL'&&i%2===0)slot.lowerHtml=rich(raw[`AnnoInLL[${i/2}].s`]);
-  }
-  artifact.folio.rhinoEnabled=false;
-  put(v,'FolioStartNum',artifact.folio,'start');
-  for(const [key,to]of [['FolioNumTitleEn','title'],['FolioNumJyonEn','jyon'],['FolioRhinoEn','rhinoEnabled']])flag(v,key,artifact.folio,to);
-  artifact.folio.rhinoHtml=rich(raw.FolioRhinoStream);
-  put(v,'PageStartNum',artifact.number,'start');flag(v,'PageNumTitleEn',artifact.number,'title');flag(v,'PageNumTitle1stEn',artifact.number,'firstTitle');
-  if(v.FolioNumTypeface!==undefined)warnings.add('The native folio typeface is replaced by the current Unicode folio rendering.');
-  const a=parsed.template.PechaAnnotation||{},allowed=['AnnoOutLeftSpace','AnnoOutRightSpace','FolioNumInset','FolioNumPtSz','PageNumFIndex','PageNumInset','PageNumPtSz','PageNumCenter','PageNumAngle'];
-  if(Object.keys(a).some(k=>!allowed.includes(k)))throw Error('Unsupported native annotation placement setting.');
-  put(a,'AnnoOutLeftSpace',artifact.annotations,'outsideLeft');put(a,'AnnoOutRightSpace',artifact.annotations,'outsideRight');
-  put(a,'FolioNumInset',artifact.folio,'inset');put(a,'FolioNumPtSz',artifact.folio,'size',.75);put(a,'PageNumInset',artifact.number,'inset');put(a,'PageNumPtSz',artifact.number,'size');
-  const center=number(a,'PageNumCenter');if(center!==undefined){if(![0,1].includes(center))throw Error('Invalid native page-number position.');artifact.number.position=center?'center':'bottom';}
-  const angle=number(a,'PageNumAngle');if(angle!==undefined)artifact.number.angle=angle;
-  if(a.PageNumFIndex!==undefined)warnings.add('The partial file number-font index is not portable; the current font is retained.');
-  if(current.volume?.sections.length)warnings.add('Texts in volume retain their own folio starts and may cover inside annotation labels.');
-  applyAnnotationFile(current,artifact);
-  return {annotations:clone(artifact),warnings:[...warnings]};
-}

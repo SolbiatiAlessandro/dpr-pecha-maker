@@ -340,7 +340,7 @@ files can reuse one loaded template. Content loading resets Typeover and old
 undo history, retains Wrap to Window, and starts from default layout after Close.
 The assembled content-plus-layout document stays unsaved until a full Save; its
 initial assembled state is the Revert baseline. Content export does not move
-that baseline. Native `.pxc` export is now available for image-free content; native import and original runtime behavior remain open.
+that baseline. Native `.pxc` export is now available for image-free content; image-free0.6 import is also available; original runtime behavior remains open.
 Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/content-file.browser.mjs`.
 
 Pecha → Layout Controls → Folio Numbers now includes “Add jyon (བྱོན།) to the
@@ -500,7 +500,7 @@ Jomolhari substitution and the existing 0.75 size ratio. Notes remain single-lin
 breaks/tabs flatten, and embedded size/alignment codes use slot size and placement.
 Unsupported codes warn; images, unresolved font references, malformed envelopes,
 truncated records and invalid geometry reject before application. Original
-Windows acceptance, font metrics and placement remain unverified. Native PXP and PXC import/image integration are still open.
+Windows acceptance, font metrics and placement remain unverified. Native PXP and PXC image integration are still open.
 
 Run `node rebuild/test/native-annotations.browser.mjs` with `BASE_URL` for native
 annotation scopes, Unicode/styles, retention, undo, malformed inputs and PDF.
@@ -552,10 +552,36 @@ Unsupported glyphs, fonts beyond31bytes, oversized note streams, blank content
 and documents with inline/page/active yi-go images reject before download.
 Sizes round to native whole points (Tibetan uses the existing0.75 ratio); raised
 text positioning and yi-go color preferences warn. Export preserves document,
-selection, history, dirty state and full-save Revert. Native PXC import and image
-export remain OPEN, as do original Windows opening/printing and font fidelity.
+selection, history, dirty state and full-save Revert. Native PXC images
+remain OPEN, as do original Windows opening/printing and font fidelity.
 
 Run `node rebuild/test/native-content-export.browser.mjs` with `BASE_URL` for
 framing/checksum, body/mark/settings scope, mixed scripts, rejection, named styles,
 state preservation and independent classic import/print. These are web self-tests,
 not original Windows runtime evidence.
+
+
+File → Open accepts image-free native `.pxc` 0.6 files up to12MB with body streams
+up to8MB. Header/font table, native body length/checksum and length-prefixed
+NONBODY streams are checked before content replacement. Unsupported versions,
+duplicate/unknown settings, truncated controls, unresolved fonts, unsupported
+text sizes and images reject without changing the document.
+
+The import keeps receiving paper, page types, line controls, placement, numbering
+size/position and outside annotation spacing. It replaces body text, notes,
+numbering starts/title flags and automatic text marks. Old image placements and
+DPR section boundaries clear with the old body; named style definitions reset.
+Unsaved-content Save/Discard/Cancel and batch content workflows use the existing
+content-file lifecycle. Imported combined content/layout remains unsaved until a
+full web save. Native body text without a size uses the receiving body size.
+
+Legacy fonts substitute Unicode Jomolhari; adjacent equal-style subfont text is
+merged for shaping. Unmapped glyphs stay visible as replacement characters.
+Hard Shad controls stay fixed atoms; native alignment changes inside a paragraph
+apply to the entire paragraph with a warning. Unsupported body codes warn.
+Yi-go takes native font/color codes and web color preference; compare marks and
+pagination with Windows. Native images, older versions and full PXP remain OPEN.
+
+Run `node rebuild/test/native-content-import.browser.mjs` with `BASE_URL` for
+body/annotation/mark scopes, layout retention, unsaved-content handling, framing
+and checksum rejection, mixed scripts, unknown glyphs, save/re-export and PDF.

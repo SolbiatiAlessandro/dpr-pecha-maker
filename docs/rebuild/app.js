@@ -1,3 +1,4 @@
+import {readNativeContent} from './native-content.js';
 import {menuHelp} from './menu-help.js';
 import {writeNativeAnnotations,writeNativeContent} from './native-annotation-export.js';
 import {importDCT,inspectDCT} from './dct-import.js';
@@ -975,12 +976,13 @@ $("#open-file").onchange = $("#rtf-file").onchange = $("#dct-file").onchange = a
   const f = e.target.files[0], original = doc, wasOpen = documentOpen;
   if (!f) return;
   try {
-    const isRTF = /\.rtf$/i.test(f.name), isDCT = /\.dct$/i.test(f.name), isPXA = /\.pxa$/i.test(f.name);
+    const isRTF = /\.rtf$/i.test(f.name), isDCT = /\.dct$/i.test(f.name), isPXA = /\.pxa$/i.test(f.name), isPXC = /\.pxc$/i.test(f.name);
     if (isRTF && f.size > 24000000) throw Error("Choose an RTF file smaller than 24 MB.");
     if (isDCT && f.size > 4000000) throw Error("Choose a DCT file smaller than 4 MB.");
     if (/\.pxt$/i.test(f.name) && f.size > 128000) throw Error("Native .pxt template exceeds 128 KB.");
     if(isPXA&&f.size>1000000)throw Error('Choose a native .pxa file smaller than 1 MB.');
-    const text = isRTF || isDCT || isPXA ? new Uint8Array(await f.arrayBuffer()) : await f.text();
+    if(isPXC&&f.size>12000000)throw Error('Choose a native .pxc file smaller than 12 MB.');
+    const text = isRTF || isDCT || isPXA || isPXC ? new Uint8Array(await f.arrayBuffer()) : await f.text();
     if (/\.pxt$/i.test(f.name)) {
       if(doc!==original||documentOpen!==wasOpen)throw Error("The document changed; choose the layout again.");
       applyNativeTemplate(text,f.name);e.target.value="";return;
@@ -990,9 +992,8 @@ $("#open-file").onchange = $("#rtf-file").onchange = $("#dct-file").onchange = a
       const result=readNativeAnnotations(text,documentOpen?doc:newDocument());
       applyAnnotations(result.annotations,f.name,result.warnings);e.target.value='';return;
     }
-    if (/\.pxc$/i.test(f.name)) throw Error("Native .pxc files are not connected yet. Choose a .pecha-content file.");
     let next, contentOnly = false, importWarnings = [];
-    if (isRTF || isDCT) {
+    if (isRTF || isDCT || isPXC) {
       if (doc !== original || documentOpen !== wasOpen) throw Error("The document changed; choose the import file again.");
       editor.finishComposition(true);
       let options;
@@ -1002,7 +1003,7 @@ $("#open-file").onchange = $("#rtf-file").onchange = $("#dct-file").onchange = a
         if(!options){if(doc===original&&documentOpen===wasOpen)editor.restore(selection);e.target.value="";return;}
         if(doc!==original||documentOpen!==wasOpen)throw Error("The document changed; choose the DCT file again.");
       }
-      const result = isDCT ? importDCT(text, documentOpen ? doc : newDocument(), options, f.name)
+      const result = isPXC ? readNativeContent(text, documentOpen ? doc : newDocument(), f.name) : isDCT ? importDCT(text, documentOpen ? doc : newDocument(), options, f.name)
         : importRTF(text, documentOpen ? doc : newDocument(), f.name);
       next = result.doc; importWarnings = result.warnings; contentOnly = true;
     } else if (f.name.endsWith(".txt")) {
@@ -1049,7 +1050,7 @@ $("#open-file").onchange = $("#rtf-file").onchange = $("#dct-file").onchange = a
     editor.render(doc);
     dirty = contentOnly;
     updateStatus();
-    status(isRTF || isDCT ? "Imported body from " + f.name + " with the current layout. Save a full document to keep both. " + importWarnings.join(" ") : contentOnly ? "Opened content with the current layout. Save a full document to keep both." : "Opened " + f.name);
+    status(isRTF || isDCT || isPXC ? "Imported body from " + f.name + " with the current layout. Save a full document to keep both. " + importWarnings.join(" ") : contentOnly ? "Opened content with the current layout. Save a full document to keep both." : "Opened " + f.name);
   } catch (err) {
     status(err.message);
   }

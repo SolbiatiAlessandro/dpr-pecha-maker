@@ -31,7 +31,7 @@ function scalars(value, shape, label) {
 }
 export function applyContentFile(current, input) {
   if (input?.format !== contentFormat || input.version !== 1)
-    throw Error('Choose a web content file (.pecha-content). Native .pxc files are not connected yet.');
+    throw Error('Choose a web content file (.pecha-content). Open supported native .pxc files through the file picker.');
   keys(input, ['format','version','content'], 'contents');
   const c = {...input.content,rinchen:normalizeRinchen(input.content?.rinchen),textStyles:normalizeTextStyles(input.content?.textStyles),volume:normalizeVolume(input.content?.volume)}, defaults = newDocument();
   keys(c, [...bodyFields,'annotationSets','number','folio','kerning'], 'content');
