@@ -469,6 +469,7 @@ label {
     #9998 calc(var(--line-height) - 1px),
     #9998 var(--line-height)
   );
+  background-position-y: calc(var(--first-baseline, var(--line-height)) - var(--line-height));
 }
 .page-number,
 .folio-number {

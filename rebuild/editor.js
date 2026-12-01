@@ -183,6 +183,19 @@ function fragmentBetween(p, start, end) {
   }
   return copy;
 }
+function alignFirstBaseline(editor) {
+  const paragraph=[...editor.children].find(p=>!p.dataset.hardBreak);
+  if (!paragraph || !editor.getClientRects().length) return;
+  // A zero-size inline block sits on the browser's real baseline. Measure it
+  // after pagination, before restoring selection; never store the probe.
+  const probe=document.createElement('span');
+  probe.style.cssText='display:inline-block;width:0;height:0;padding:0;margin:0;border:0;font-size:0;line-height:0;vertical-align:baseline';
+  paragraph.prepend(probe);
+  const baseline=probe.getBoundingClientRect().top-editor.getBoundingClientRect().top;
+  probe.remove();
+  editor.style.setProperty('--first-baseline',baseline+'px');
+  editor.style.top=(Number(editor.dataset.firstBaseline)-baseline)+'px';
+}
 export class VisualEditor {
   constructor(root, onChange, onSelection, beforeChange) {
     this.root = root;
@@ -1001,6 +1014,7 @@ export class VisualEditor {
     const line = (d.pecha ? t.lineHeight : d.line.height) * PX,
       side = d.pecha ? (t.outer + t.inner + t.side) * PX : 0,
       top = d.pecha ? t.top * PX : d.line.baseline * PX;
+    editor.dataset.firstBaseline=String(boxTop+top);
     Object.assign(editor.style, {
       left: box.left + side + "px",
       top: boxTop + top - line * 0.78 + "px",
@@ -1271,6 +1285,7 @@ export class VisualEditor {
     }
     for (const e of this.editors())
       if (!e.childNodes.length && !e.dataset.imageBlocked) e.innerHTML = "<p><br></p>";
+    for (const e of this.editors()) alignFirstBaseline(e);
     for (const paper of this.root.children) positionYiGo(paper);
     // The final folio is known only after pagination. Refresh retained prefix
     // pages too: repagination can move the suffix away from an earlier folio.
@@ -1453,6 +1468,11 @@ export class VisualEditor {
       }
       const { paper, editor } = this.page(i, true, editors.length);
       editor.innerHTML = editors[i].innerHTML;
+      const baseline=parseFloat(editors[i].style.getPropertyValue('--first-baseline'));
+      if (Number.isFinite(baseline)) {
+        editor.style.setProperty('--first-baseline',baseline+'px');
+        editor.style.top=(Number(editor.dataset.firstBaseline)-baseline)+'px';
+      }
       copyYiGo(editors[i], paper, editor);
       copyDzogThik(editors[i], paper);
       const position = reverse ? count - slot - 1 : slot;

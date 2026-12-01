@@ -710,3 +710,19 @@ Use the system Tibetan keyboard for Unicode input.
 
 Run `node rebuild/test/locked-keyboard.browser.mjs` with `BASE_URL` for selection,
 fixed-font insertion, IME cancellation/commit, history, atoms, save/reopen and PDF.
+
+### First-line baseline positioning
+
+The editor measures the browser's actual first-line baseline after pagination
+instead of estimating it from line height. It positions that baseline at the
+configured page-type top distance (including outside-box inset), or the ordinary
+mode baseline adjustment. Screen guides and printed pages use the measured
+offset. Roman/Tibetan font sizes, blank first lines and mixed first-line fonts
+therefore share a defined starting position. Temporary measuring elements never
+enter saved content; Wrap to Window remains a continuous editing view.
+
+Run `node rebuild/test/first-baseline.browser.mjs` with `BASE_URL` for independent
+glyph-metric checks, history, page types, print placement and save/reopen.
+This fixes the first baseline, not all subsequent mixed-font line heights or
+native glyph metrics. The original font-specific Tibetan raising control still
+needs a verified mapping to substituted Unicode fonts and remains unavailable.
