@@ -37,7 +37,9 @@ export function readNativeImages(block,warnings){
   const empty={assets:[],lines:[],pages:[]};if(!block)return empty;
   let at=0;
   function line(){const end=block.indexOf(10,at);if(end<0||end-at>256)throw Error('Invalid native image header line.');const s=String.fromCharCode(...block.subarray(at,end)).replace(/\r$/,'');at=end+1;return s;}
-  if(line()!==''||line()!=='[START IMAGES] 1.1')throw Error('Only native image records version 1.1 are supported.');
+  if(line()!=='')throw Error('Invalid native image header separator.');
+  const version=line();
+  if(!['[START IMAGES] 1.0','[START IMAGES] 1.1'].includes(version))throw Error('Only native image records versions 1.0 and 1.1 are supported.');
   function count(key,max){const m=new RegExp('^'+key+'=(\\d+)$').exec(line());if(!m)throw Error('Missing native image '+key+'.');return integer(+m[1],0,max,key);}
   function records(key,kind,max){
     const rows=[];for(let i=0,n=count(key,max);i<n;i++){
@@ -49,7 +51,29 @@ export function readNativeImages(block,warnings){
       if(line()!==`[END ${kind} ${i}]`)throw Error('Invalid native image record index.');rows.push(row);
     }return rows;
   }
-  const assets=records('ImageInfoCount','IINFO',100),lines=records('LineImageInfoCount','LIINFO',1000),pages=records('PageImageInfoCount','PIINFO',500);
+  let assets,lines,pages=[];
+  if(version==='[START IMAGES] 1.0') {
+    function binaryRecords(sizeKey,size,countKey,max,decode) {
+      if(count(sizeKey,size)!==size)throw Error('Unsupported native1.0 image record size.');
+      const n=count(countKey,max);
+      if(at+n*size>block.length)throw Error('Truncated native1.0 image records.');
+      const rows=[];
+      for(let i=0;i<n;i++) {const v=new DataView(block.buffer,block.byteOffset+at,size);rows.push(decode(v));at+=size;}
+      return rows;
+    }
+    assets=binaryRecords('ImageInfo_SizeOf',28,'ImageInfoCount',100,v=>({
+      imageOffset:v.getUint32(0,true),usageCount:v.getUint16(4,true),compSize:v.getUint32(8,true),crc:v.getInt32(12,true),
+      dibWidth:v.getInt32(16,true),dibHeight:v.getInt32(20,true),dibXDPI:v.getUint16(24,true),dibYDPI:v.getUint16(26,true)
+    }));
+    if(line()!=='')throw Error('Invalid native1.0 image record separator.');
+    lines=binaryRecords('LineImageInfo_SizeOf',40,'LineImageInfoCount',1000,v=>({
+      iInfoIndex:v.getUint16(0,true),ignoreImgDPI:v.getInt32(4,true),scale:v.getInt32(8,true),drawWidth:v.getInt32(12,true),drawHeight:v.getInt32(16,true),
+      sideSp_float:v.getFloat64(20,true),yAdj_float:v.getFloat64(28,true),addTFA:v.getInt32(36,true)
+    }));
+    warnings.add('Legacy image format converted; save a full web copy. Native export upgrades images to format 1.1.');
+  } else {
+    assets=records('ImageInfoCount','IINFO',100);lines=records('LineImageInfoCount','LIINFO',1000);pages=records('PageImageInfoCount','PIINFO',500);
+  }
   if(line()!=='')throw Error('Invalid native image payload separator.');
   const size=count('Images_totalBytes',12000000),payload=block.subarray(at);
   if(size!==payload.length)throw Error('Native image payload length mismatch.');

@@ -11,7 +11,7 @@ python3 -m http.server 8766 --bind 127.0.0.1
 # Open http://127.0.0.1:8766/rebuild/
 ```
 
-For the synthetic demonstration, choose **Help → Open synthetic example (rebuild)**. Type and select directly inside the pecha. Use the toolbar or **Format → Font**, and **Pecha → Layout Controls**. **File → Save** downloads `.pecha-web` files. **File → Print** uses the browser print dialog, including Save as PDF. Native `.pxp` 0.5/0.6 import and 0.6 export, including bounded1.1 PNG images, are available within the compatibility limits below.
+For the synthetic demonstration, choose **Help → Open synthetic example (rebuild)**. Type and select directly inside the pecha. Use the toolbar or **Format → Font**, and **Pecha → Layout Controls**. **File → Save** downloads `.pecha-web` files. **File → Print** uses the browser print dialog, including Save as PDF. Native `.pxp` 0.5/0.6 import and 0.6 export, including bounded 1.0/1.1 PNG images, are available within the compatibility limits below.
 
 ```sh
 npm ci --prefix rebuild
@@ -340,7 +340,7 @@ files can reuse one loaded template. Content loading resets Typeover and old
 undo history, retains Wrap to Window, and starts from default layout after Close.
 The assembled content-plus-layout document stays unsaved until a full Save; its
 initial assembled state is the Revert baseline. Content export does not move
-that baseline. Native `.pxc` export is now available for text plus inline and yi-go images; 0.6 import, including bounded native1.1 PNG records, is also available; original runtime behavior remains open.
+that baseline. Native `.pxc` export is now available for text plus inline and yi-go images; 0.6 import, including bounded native1.0/1.1 PNG records, is also available; original runtime behavior remains open.
 Run `BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/content-file.browser.mjs`.
 
 Pecha → Layout Controls → Folio Numbers now includes “Add jyon (བྱོན།) to the
@@ -594,7 +594,7 @@ formatting, all native note slots, numbering starts, automatic text marks and
 global layout. It combines the tested PXC payload and PXT settings using the
 original full-document framing and body checksum. The Arabic number font is
 Times New Roman in the full font table. Tibetan folio font selection remains a
-Windows preference. Page-image export is supported; PXP 0.5/0.6 import with bounded native1.1 PNG images is available.
+Windows preference. Page-image export is supported; PXP 0.5/0.6 import with bounded native1.0/1.1 PNG images is available.
 
 Native precision changes and unsupported formatting are reported; invalid images,
 unrepresentable text, excessive native stream lengths and invalid geometry
@@ -745,7 +745,7 @@ whole values and offsets use six decimals, with precision warnings. Image-only
 body content is supported. Fixed-page images are also supported with the scope rules below.
 
 Keep the full web save: native image import/export remains experimental.
-The modern and preserved classic studios can reopen bounded1.1 PNG records.
+The modern and preserved classic studios can reopen bounded 1.0/1.1 PNG records.
 Original Windows image loading, rounding and physical printing remain unverified.
 `test/native-image-export.browser.mjs` checks body checksums, ordered image
 records, deduplication, resolution/offsets, PNG data, invalid files, no mutation,
@@ -764,7 +764,7 @@ Native page offsets below0.01in are raised to0.01in with a notice, matching the
 observed native reload rule. Native scale/DPI/offset precision and placement
 limits are validated before download. Native pagination, inner-box visibility
 and the receiving layout can differ from the web preview; compare in Windows.
-Native image import supports bounded1.1 PNG records in the modern editor.
+Native image import supports bounded 1.0/1.1 PNG records in the modern editor.
 Run `test/native-page-image-export.browser.mjs` for scope, six anchors, future
 assignments, font/wrap guards, image-only content, source preservation and print.
 
@@ -781,7 +781,7 @@ Import validates record counts/indices/fields, dimensions, offsets, checksums,
 PNG structure and referenced images; the Open workflow decodes the PNG pixels
 before confirmation/replacement. Malformed files leave the current document
 intact. Limits:12MB file,100 assets,500 inline placements/500 page placements,
-16 million pixels per image and64 million total; native1.0 records and non-PNG
+16 million pixels per image and64 million total; other legacy record sizes and non-PNG
 payloads remain unsupported. Unreferenced records are reported and omitted.
 Actual Windows import, glyph metrics, anchors and physical print remain unverified.
 Run `test/native-image-import.browser.mjs` for valid roundtrips, malformed-record
@@ -810,3 +810,15 @@ still share one asset; differing density variants retain independent metadata
 through save/reopen and export. Source PNG pixels are unchanged.
 Run `test/image-density-sharing.browser.mjs` for insertion, clipboard/history,
 yi-go, retained-image RTF import, equal-density reuse and print/native export.
+
+### Legacy native1.0 image import
+
+PXC0.6 and PXP0.5/0.6 also accept version 1.0 image blocks with complete
+28-byte asset and 40-byte inline records. This older layout contains inline
+and image yi-go placements, with no fixed-page records. Both variants use
+the same bounded PNG/CRC/offset/density/geometry checks and pixel decoding.
+Truncated records, unsupported sizes, nonfinite values and unresolved references
+reject before replacing the document. Save a full web copy; native re-export
+writes 1.1. No original image-bearing 1.0 fixture or Windows opening is verified.
+Run `test/native-image-v10.browser.mjs` for binary variants,1.1 comparison,
+image-only/yi-go-only content, malformed input, save/reopen and print/export.
