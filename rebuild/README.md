@@ -1007,3 +1007,22 @@ a speculative lift to Unicode Tibetan text: native font recognition, text liftin
 GDI rounding and original runtime comparison remain incomplete. The dialog states
 that scope. Run `node rebuild/test/tibetan-adjustment.browser.mjs` with `BASE_URL`
 for UI/history, validation, persistence, image opt-in, recovery and print checks.
+
+
+### Native legacy-font name case
+
+Native PXP/PXC/PXA import now resolves supported legacy conversion-table names
+without regard to ASCII letter case, as the original font classifier does.
+For example, `tibetanmachine` and `TibetanMachine` use the same existing Unicode
+mapping, replacement font and point-size conversion. Notes, yi-go, fixed folio
+phrases and number-font substitution share this rule with body text and the
+classic reader. Classic/Chogyal provisional warnings remain visible.
+
+Only exact names in the existing conversion table qualify: prefixes, extra
+spaces, non-ASCII lookalikes and unrelated fonts do not acquire Tibetan mappings.
+No glyph tables, charset policies or font assets were added. Original recognition
+also checks the font charset and includes families without supported Unicode
+maps; broader native recognition, text baseline lifting and runtime comparison
+remain unfinished. `node test/native-font-case.test.js` checks all 103 mapped
+families in lower/upper case. `node rebuild/test/native-font-case.browser.mjs`
+with `BASE_URL` checks native imports, rich text, classic rendering and PDF.

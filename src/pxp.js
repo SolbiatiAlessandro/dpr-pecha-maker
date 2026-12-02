@@ -3,6 +3,21 @@
 // "iNiT key=value" lines, a TEMPLATE block in INI form, then the body byte stream.
 const Pxp = (() => {
   const LAT = (b, s, e) => Array.from(b.subarray(s, e), c => String.fromCharCode(c)).join('');
+  // Original font recognition compares names case-insensitively. Keep exact
+  // boundaries and ASCII folding; glyph mappings still come from our existing
+  // independently sourced, immutable conversion table.
+  const legacyNames = new WeakMap();
+  const foldFontName = name => name.replace(/[A-Z]/g, c => c.toLowerCase());
+  function legacyFontName(name, table) {
+    if (typeof name !== 'string') return null;
+    if (Object.hasOwn(table, name)) return name;
+    let names = legacyNames.get(table);
+    if (!names) {
+      names = new Map(Object.keys(table).map(key => [foldFontName(key), key]));
+      legacyNames.set(table, names);
+    }
+    return names.get(foldFontName(name)) ?? null;
+  }
 
   function indexOf(b, needle, from = 0) {
     outer: for (let i = from; i <= b.length - needle.length; i++) {
@@ -114,7 +129,7 @@ const Pxp = (() => {
     const append = (text, id) => { if (id !== bufFont) flush(); bufFont = id; buf += text; };
     const map = (fontId, c) => {
       const name = fonts[fontId] || '';
-      const t = Object.hasOwn(table,name) ? table[name] : null;
+      const key = legacyFontName(name,table), t = key === null ? null : table[key];
       if (t) {
         if (t[c] !== undefined) return t[c];
         if (c === 32) return ' ';
@@ -183,7 +198,7 @@ const Pxp = (() => {
       } else if (c === 9) {
         flushBytes(); append('\t', font);
       } else {
-        if (multibyteLabels[fontCharsets[font]] && !Object.hasOwn(table,fonts[font])) {
+        if (multibyteLabels[fontCharsets[font]] && legacyFontName(fonts[font],table)===null) {
           pending.push(c); if (pending.length >= 16384) flushBytes(false);
         } else append(map(font, c), font);
       }
@@ -365,13 +380,13 @@ const Pxp = (() => {
     return out;
   }
 
-  const nativeFont = (id, fonts, table, Engine) => Object.hasOwn(table,fonts[id]) ? 'jomolhari' : Engine.fontToken(fonts[id]) || 'serif';
+  const nativeFont = (id, fonts, table, Engine) => (legacyFontName(fonts[id],table)!==null) ? 'jomolhari' : Engine.fontToken(fonts[id]) || 'serif';
   function richText(bytes, fonts, table, fontCharsets, Engine, yigo = false) {
     if (!bytes || !bytes.length) return '';
     let events = decodeStream(bytes, fonts, table, 0, fontCharsets).ev;
     // The original yi-go renderer handles font and colour codes; its size follows the page's first character.
     if (yigo) events = events.filter(e => e.t !== 'code' || e.op === 0x20 || e.op === 0x22);
-    return eventsToText(events, id => Object.hasOwn(table,fonts[id]), id => nativeFont(id,fonts,table,Engine)).replace(/[\r\n]/g, ' ');
+    return eventsToText(events, id => (legacyFontName(fonts[id],table)!==null), id => nativeFont(id,fonts,table,Engine)).replace(/[\r\n]/g, ' ');
   }
 
   const num = (v, d) => (v === undefined || v === '' || Number.isNaN(+v) ? d : +v);
@@ -384,7 +399,7 @@ const Pxp = (() => {
     const d = base, t = p.template, v = p.nonBody.values, raw = p.nonBody.raw;
     const fontScale = TIB_SCALE;
     const nativeImages=readImages(p.imageBlock);
-    if (Object.values(p.fonts).some(name => Object.hasOwn(table,name) && /^(?:TibetanClassic|TibetanChogyal)(?:Skt[1-4]?)?$/.test(name))) nativeImages.warnings.push('TibetanClassic/Chogyal conversion is experimental and still needs comparison with the original fonts.');
+    if (Object.values(p.fonts).some(name => (legacyFontName(name,table)!==null) && /^(?:TibetanClassic|TibetanChogyal)(?:Skt[1-4]?)?$/i.test(name))) nativeImages.warnings.push('TibetanClassic/Chogyal conversion is experimental and still needs comparison with the original fonts.');
     if (p.version.startsWith('.pxa 0.1')) {
       nativeImages.warnings.push('Native annotation-file import is experimental; exact legacy rendering still needs original-app verification.');
       const head=LAT(u8 instanceof Uint8Array ? u8 : new Uint8Array(u8),0,100);
@@ -403,9 +418,9 @@ const Pxp = (() => {
       if (Object.keys(decoded.unknown).length) nativeImages.warnings.push('Some annotation or yi-go characters could not be converted. Check these marks against the original.');
     }
     if(ev.some(e=>e.t==='image'&&!d.images.some(p=>p.id==='native-inline-'+e.index))) nativeImages.warnings.push('Some inline image references could not be recovered.');
-    d.text = eventsToText(ev, id => Object.hasOwn(table,p.fonts[id]), id => nativeFont(id,p.fonts,table,Engine)).replace(/\s+$/, '');
-    if (Object.values(p.fonts).some(name => !Object.hasOwn(table,name))) nativeImages.warnings.push('Native font families are retained for local browser rendering. Unavailable fonts use fallbacks; compare font appearance and line breaks with the original.');
-    if (Object.values(p.fonts).some(name => !Object.hasOwn(table,name) && !Engine.fontToken(name))) nativeImages.warnings.push('An invalid or overlong native font name was replaced with the serif fallback.');
+    d.text = eventsToText(ev, id => (legacyFontName(p.fonts[id],table)!==null), id => nativeFont(id,p.fonts,table,Engine)).replace(/\s+$/, '');
+    if (Object.values(p.fonts).some(name => legacyFontName(name,table)===null)) nativeImages.warnings.push('Native font families are retained for local browser rendering. Unavailable fonts use fallbacks; compare font appearance and line breaks with the original.');
+    if (Object.values(p.fonts).some(name => legacyFontName(name,table)===null && !Engine.fontToken(name))) nativeImages.warnings.push('An invalid or overlong native font name was replaced with the serif fallback.');
     d.flow = false;
     const S = t.PageSetup;
     if (S) {
@@ -445,7 +460,7 @@ const Pxp = (() => {
           nativeImages.warnings.push('The partial file’s page-number font reference is not portable. The current page-number font was kept; check it against the original.');
         } else if (!name || !Engine.fontToken(name)) {
           nativeImages.warnings.push('The native page-number font reference could not be resolved. The current page-number font was kept.');
-        } else if (Object.hasOwn(table,name)) {
+        } else if ((legacyFontName(name,table)!==null)) {
           d.pageNum.font = 'Jomolhari';
           nativeImages.warnings.push('The legacy page-number font uses the Unicode Jomolhari substitute. Check numeral appearance against the original.');
         } else d.pageNum.font = name;
@@ -744,7 +759,7 @@ const Pxp = (() => {
       return bytes;
     };
     const fontId = (name,charset=0) => {
-      if (['Jomolhari','Noto Serif Tibetan'].includes(name) || Object.hasOwn(table,name)) {
+      if (['Jomolhari','Noto Serif Tibetan'].includes(name) || (legacyFontName(name,table)!==null)) {
         name = 'Times New Roman'; warnings.add('Tibetan text uses native TCC font slots; select a compatible TCC family in Windows. Latin text in a Tibetan web font uses Times New Roman. Exact glyph shapes are unverified.');
       }
       const nameBytes=ansi(name);
@@ -872,6 +887,6 @@ const Pxp = (() => {
   const writeAnnotations=(doc,Engine,table)=>writeNative(doc,Engine,table);
   const writeContent=(doc,Engine,table,measure,imageScope)=>writeNative(doc,Engine,table,'pxc',measure,imageScope);
   const writeDocument=(doc,Engine,table,measure)=>writeNative(doc,Engine,table,'pxp',measure);
-  return { parse, readImages, decodeStream, eventsToText, toDoc, load, writeTemplate, writeAnnotations, writeContent, writeDocument };
+  return { parse, readImages, decodeStream, eventsToText, toDoc, load, writeTemplate, writeAnnotations, writeContent, writeDocument, legacyFontName };
 })();
 if (typeof module !== 'undefined') module.exports = Pxp;

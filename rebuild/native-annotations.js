@@ -19,8 +19,8 @@ export function readNativeAnnotations(bytes,current){
   if(parsed.imageBlock||parsed.body.some(b=>![10,13,32,9].includes(b))||Object.keys(parsed.template).some(k=>k!=='PechaAnnotation'))throw Error('This .pxa contains unsupported body, image or layout data.');
   const warnings=new Set(['Experimental native annotation import: compare legacy fonts, rotation and placement with the original.']);
   if(header[1]==='1')warnings.add('Inherited TCC slots use the TibetanMachine Unicode mappings; the original TCC typeface is not recorded.');
-  if(Object.values(parsed.fonts).some(name=>!Object.hasOwn(LEGACY_TABLE,name)))warnings.add('Native font names are retained; unavailable fonts use browser fallbacks.');
-  if(Object.values(parsed.fonts).some(name=>/^Tibetan(?:Classic|Chogyal)/.test(name)))warnings.add('TibetanClassic/Chogyal conversion is provisional and needs comparison with the original fonts.');
+  if(Object.values(parsed.fonts).some(name=>Pxp.legacyFontName(name,LEGACY_TABLE)===null))warnings.add('Native font names are retained; unavailable fonts use browser fallbacks.');
+  if(Object.values(parsed.fonts).some(name=>/^Tibetan(?:Classic|Chogyal)/i.test(name)))warnings.add('TibetanClassic/Chogyal conversion is provisional and needs comparison with the original fonts.');
   return readNativeAnnotationData(parsed,current,warnings);
 }
 
@@ -85,7 +85,7 @@ export function readNativeRichText(bytes,parsed,current,warnings=new Set(),yigo=
     const flush=()=>{if(!pending)return;const span=document.createElement('span');Object.assign(span.style,last);span.textContent=pending;root.append(span);pending='';};
     function emit(text,id){
       const name=parsed.fonts[id]||(!text.trim()?current.font:null);if(!name)throw Error('Unresolved native annotation font reference.');
-      let family=Object.hasOwn(LEGACY_TABLE,name)?'Jomolhari':name;
+      let family=(Pxp.legacyFontName(name,LEGACY_TABLE)!==null)?'Jomolhari':name;
       if(/[;{}<>\x00-\x1f\x7f-\x9f]|url\s*\(|var\s*\(/i.test(family)){family='Times New Roman';warnings.add('An invalid native font name uses the serif fallback.');}
       const style={fontFamily:JSON.stringify(family),fontWeight:state.bold?'700':'400',fontStyle:state.italic?'italic':'normal',textDecoration:[state.underline?'underline':'',state.strike?'line-through':''].filter(Boolean).join(' ')||'none',color:state.color};
       if(JSON.stringify(style)!==JSON.stringify(last)){flush();last=style;}

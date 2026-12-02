@@ -40,7 +40,7 @@ export function readNativeDocument(bytes,name='Imported.pxp') {
   if(numberFont!==undefined){
     const font=parsed.fonts[Number(numberFont)];
     if(!font)throw Error('Unresolved native PXP page-number font reference.');
-    if(Object.hasOwn(LEGACY_TABLE,font)||parsed.fontCharsets[Number(numberFont)]===2)
+    if((Pxp.legacyFontName(font,LEGACY_TABLE)!==null)||parsed.fontCharsets[Number(numberFont)]===2)
       warnings.push('The native Arabic number font uses legacy or symbol glyphs; Times New Roman is substituted. Compare numeral appearance with Windows.');
     else {
       try {

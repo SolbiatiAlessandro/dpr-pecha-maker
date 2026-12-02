@@ -55,7 +55,7 @@ function bodyHTML(parsed,current,warnings,images){
   const state={fontWeight:'400',fontStyle:'normal',textDecoration:'none',color:'#000000'},decor={underline:false,strike:false};
   function style(id){
     const name=parsed.fonts[id];if(!name)throw Error('Unresolved native PXC font reference.');
-    const legacy=Object.hasOwn(LEGACY_TABLE,name);let family=legacy?'Jomolhari':name;
+    const legacy=(Pxp.legacyFontName(name,LEGACY_TABLE)!==null);let family=legacy?'Jomolhari':name;
     if(/[;{}<>\x00-\x1f\x7f-\x9f]|url\s*\(|var\s*\(/i.test(family)){family='Times New Roman';warnings.add('An invalid native font name uses the serif fallback.');}
     const pt=size===null?current.size:size*(legacy?.75:1);
     if(pt<4||pt>144)throw Error('Native PXC text size is outside the supported 4–144 pt range.');
@@ -99,8 +99,8 @@ export function readNativeContent(bytes,current,name='Imported.pxc'){
   const parsed=envelope(bytes),v={...parsed.nonBody.values},raw={...parsed.nonBody.raw};
   const warnings=new Set(['Experimental native content import: compare fonts, automatic marks and pagination with Windows.']);
   const images=readNativeImages(parsed.imageBlock,warnings);
-  if(Object.values(parsed.fonts).some(n=>!Object.hasOwn(LEGACY_TABLE,n)))warnings.add('Native font names are retained; unavailable fonts use browser fallbacks.');
-  if(Object.values(parsed.fonts).some(n=>/^Tibetan(?:Classic|Chogyal)/.test(n)))warnings.add('TibetanClassic/Chogyal conversion is provisional.');
+  if(Object.values(parsed.fonts).some(n=>Pxp.legacyFontName(n,LEGACY_TABLE)===null))warnings.add('Native font names are retained; unavailable fonts use browser fallbacks.');
+  if(Object.values(parsed.fonts).some(n=>/^Tibetan(?:Classic|Chogyal)/i.test(n)))warnings.add('TibetanClassic/Chogyal conversion is provisional.');
   const doc=clone(current);doc.volume.sections=[];doc.textStyles=newTextStyles();doc.fontCatalog={families:[],sizes:[]};
   doc.imageAssets=images.assets;doc.inlineImages=images.lines.map((p,i)=>({id:'native-inline-'+i,...p}));doc.pageImages=images.pages;
   doc.yiGo=newYiGo();doc.dzog=newDzogThik();doc.rinchen=newRinchen();
