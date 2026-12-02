@@ -300,14 +300,25 @@ guide shortcut). It lists document-used fonts, retains the target selection,
 and supports repeated Unicode insertion, selected-text replacement, Escape
 and one undo step per character. Italic remains available from the toolbar.
 The Unicode grid has Tibetan/Latin/punctuation ranges, hex lookup, decimal/hex
-feedback and keyboard navigation. It does not emulate legacy font byte slots
-or TCC/Sambhota mapping; native window behavior remains unverified. Font fallback
-may display characters absent from the selected face.
+feedback and keyboard navigation. The Legacy byte slots palette offers converted
+Unicode equivalents for 103 mapped font families, using the same independent
+conversion tables as the classic studio. Each chart covers bytes 32–255 with
+decimal/hex labels; missing, ambiguous and Latin-fallback mappings are disabled.
+Clicking a slot inserts its entire Tibetan stack in one undo step. Combining
+marks insert without the dotted-circle display helper. Legacy mode defaults to
+Jomolhari; Font chooses the web insertion face, while Legacy source chooses the
+conversion chart. Classic/Chogyal mappings are visibly marked provisional.
+
+These are Unicode equivalents, not original installed-font glyphs. Source bytes
+and source-font identity are not persisted; complete native font coverage,
+TCC/Sambhota keyboard mapping and native window behavior remain unverified. Font
+fallback may display characters absent from the selected face.
 
 Equivalent insertion runs are joined so Tibetan combining marks stay with their
 base character, including PDF text extraction. Distinct formatting and semantic
 image/Hard Shad wrappers remain distinct. Run
-`BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/character-select.browser.mjs`.
+`BASE_URL=http://127.0.0.1:61845/rebuild/ node rebuild/test/character-select.browser.mjs`
+and `node rebuild/test/legacy-character-palette.browser.mjs` with the same BASE_URL.
 
 File → Save Template Only exports a `.pecha-layout` web template. Pecha → Load
 Layout Template or File → Open applies it to the current document with one undo
