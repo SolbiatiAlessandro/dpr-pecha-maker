@@ -34,7 +34,7 @@ export class PageImageDialog {
       }
       this.el.close();
     };
-    this.el.addEventListener('close',()=>editor.restore());
+    this.el.addEventListener('close',()=>editor.restoreAfterDialog(this.el));
   }
   q(s) { return this.el.querySelector(s); }
   field(name) { return this.form.elements.namedItem(name); }

@@ -895,6 +895,17 @@ export class VisualEditor {
     let offset=s?.start||0;
     return editors.find(e=>{if(offset<=e.textContent.length)return true;offset-=e.textContent.length;return false;})||editors[0];
   }
+  restoreAfterDialog(dialog) {
+    // A queued close can arrive after a new selection or toolbar edit. Keep
+    // that interaction; selectionchange may not have saved its bookmarks yet.
+    if (dialog.open || document.querySelector('dialog[open]')) return;
+    const active = document.activeElement;
+    if (active?.matches('input, select, textarea') ||
+        (active?.isContentEditable && !this.root.contains(active))) return;
+    const current = this.root.contains(active) && this.selection();
+    if (current) { this.savedSelection = current; return; }
+    this.restore();
+  }
   restore(s = this.savedSelection) {
     if (!s) return;
     let editors = this.editors();

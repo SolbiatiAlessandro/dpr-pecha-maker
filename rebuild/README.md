@@ -1052,3 +1052,16 @@ Run `node rebuild/test/jpeg-import.browser.mjs` with `BASE_URL` for decoding,
 metadata/rejection, all three choosers, clipboard, persistence and PDF checks.
 References: [JFIF specification](https://www.w3.org/Graphics/JPEG/jfif3.pdf),
 [EXIF tag definitions](https://www.w3.org/2003/12/exif/).
+
+
+### Image dialog focus
+
+A delayed close event from inline or fixed-page image adjustments now preserves
+a newly selected image/text range and a pending toolbar edit. It also leaves a
+newly opened dialog alone. When focus has returned to the editor, its current
+selection is captured immediately instead of replaced with older bookmarks.
+Normal Cancel/Escape return to editing; image settings and undo remain unchanged.
+`node rebuild/test/image-dialog-focus.browser.mjs` reproduces the event ordering
+and checks image copying, backward selections, font-size editing, dialog
+lifecycle, undo and print. This is a web interaction repair, not original Windows
+runtime verification. Other dialog close handlers are outside this bounded fix.

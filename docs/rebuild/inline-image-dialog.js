@@ -16,7 +16,7 @@ export class InlineImageDialog {
       if(atoms.length){atoms.forEach(e=>e.remove());doc.html=host.innerHTML;Object.assign(doc,normalizePageImages(doc));this.checkpoint();this.applyDoc(doc);}
       this.el.close();
     };
-    this.el.addEventListener('close',()=>editor.restore());
+    this.el.addEventListener('close',()=>editor.restoreAfterDialog(this.el));
   }
   field(name){return this.form.elements.namedItem(name);}
   open(id,asset=null,selection=null) {
