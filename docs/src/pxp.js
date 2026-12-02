@@ -19,9 +19,7 @@ const Pxp = (() => {
     return names.get(foldFontName(name)) ?? null;
   }
 
-  // Original Sambhota families use eight base slots, three suffixed sets,
-  // and vowel/symbol slots. Recognition does not imply a Unicode mapping.
-  const isSambhotaFont = name => typeof name === 'string' && /^(?:Dedris|Ededris|Drutsa|Khamdris|Ume)-(?:[a-h][1-3]?|vowa|syma)$/i.test(name);
+  const {isSambhotaFont} = typeof module !== 'undefined' ? require('./legacy-fonts') : LegacyFonts;
 
   function indexOf(b, needle, from = 0) {
     outer: for (let i = from; i <= b.length - needle.length; i++) {

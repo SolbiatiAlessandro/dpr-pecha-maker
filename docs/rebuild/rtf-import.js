@@ -37,6 +37,7 @@ export function importRTF(bytes, current, name = 'Imported.rtf') {
     if(last?.key===key)last.node.firstChild.appendData(event.text);
     else {const span=document.createElement('span');Object.assign(span.style,css(style));span.textContent=event.text;p.append(span);last={key,node:span};}
   });
+  if (parsed.unmappedFonts.length) throw Error('RTF Sambhota fonts have no Unicode mapping: '+parsed.unmappedFonts.join(', ')+'. Import was cancelled; the current document is unchanged.');
   parsed.warnings.forEach(w=>warnings.add(w));
   if (parsed.warnings.some(w=>/cropping/i.test(w))) throw Error('Cropped RTF pictures are not supported yet. Import was cancelled; the current document is unchanged.');
   doc.imageAssets = doc.imageAssets.filter(a=>a.id===doc.yiGo.image?.asset);

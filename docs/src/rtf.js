@@ -1,5 +1,6 @@
 // Unicode RTF body export. Page layout, automatic labels and margin annotations are separate.
 const Rtf = (() => {
+  const {isSambhotaFont} = typeof module !== 'undefined' ? require('./legacy-fonts') : LegacyFonts;
   function escape(text) {
     let out = '';
     for (let i = 0; i < text.length; i++) {
@@ -129,7 +130,7 @@ const Rtf = (() => {
           // Known Tibetan tables use single-byte glyph IDs, regardless of cpg.
           // Only primary font-entry text participates; nested metadata is excluded.
           for (const c of text||'') {
-            if (c===';') {const name=(f.name||'').trim();f.legacy=legacyName(name)!==null;if(name){f.declared=true;firstLexicalFont ??= state.font;}f.name='';}
+            if (c===';') {const name=(f.name||'').trim();f.legacy=legacyName(name)!==null || isSambhotaFont(name);if(name){f.declared=true;firstLexicalFont ??= state.font;}f.name='';}
             else f.name=(f.name||'')+c;
           }
         }
@@ -168,7 +169,7 @@ const Rtf = (() => {
       return out;
     }
     const root = group(), flatten = list => list.flatMap(t => t.group ? flatten(t.group) : [t]);
-    const all = flatten(root), fonts = {}, fontCharsets = {}, fontPages = {}, fontOrder = [], colors = [], warnings = new Set();
+    const all = flatten(root), fonts = {}, fontCharsets = {}, fontPages = {}, fontOrder = [], colors = [], warnings = new Set(), unmappedFonts = new Set();
     const headerPage = all.find(t=>t.name==='ansicpg')?.value || (all.some(t=>t.name==='mac') ? 10000 : 1252);
     const pageLabels = {874:'windows-874',932:'shift_jis',936:'gbk',949:'euc-kr',950:'big5',10000:'macintosh',65001:'utf-8',...Object.fromEntries(Array.from({length:9},(_,i)=>[1250+i,'windows-'+(1250+i)]))};
     // RTF 1.9.1: an explicit font code page supersedes the page implied by fcharset.
@@ -340,6 +341,13 @@ const Rtf = (() => {
           if (map[b] !== undefined) return map[b];
           if (b === 32) return ' ';
           warnings.add('Some legacy font characters could not be mapped.'); return '�';
+        }).join('') : isSambhotaFont(fonts[state.font]) ? values=>values.map(b=>{
+          if (b === 32) return ' ';
+          if (!state.hidden) {
+            unmappedFonts.add(fonts[state.font]);
+            warnings.add('Some RTF Sambhota fonts have no Unicode mapping. Unconverted glyphs appear as �; keep the original file.');
+          }
+          return '�';
         }).join('') : byteDecoder(pageFor(state.font,state.codepage),fontCharsets[state.font]);
       },text=>emit(text,state));
       const appendByte = b => {if (fallback) fallback--; else bytes.append(b);};
@@ -400,7 +408,7 @@ const Rtf = (() => {
       bytes.flush();
     }
     walk(root,initial); doc.text = output;
-    return {doc, warnings:[...warnings]};
+    return {doc, warnings:[...warnings], unmappedFonts:[...unmappedFonts]};
   }
 
   function insert(input, current, source, start, end, Engine, table, TextFormat) {

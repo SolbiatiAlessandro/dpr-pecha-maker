@@ -417,6 +417,15 @@ retained. Current annotations, numbering, yi-go and layout remain in place.
 The imported combination is unsaved until saved as a full web document.
 Replacement supports Save/Discard/Cancel, recovery and an imported Revert baseline.
 
+Recognized Sambhota fonts without a Unicode mapping also reject visible glyph-byte
+imports before replacing the current document. The classic reader and its rich
+clipboard paths show replacement markers and a warning. Explicit Unicode text,
+skipped Unicode fallback bytes, unused font entries and hidden text do not need
+a glyph map. Supported Dedris/Ededris mappings are unchanged. Native and RTF
+readers share the family classifier; neither invents missing mappings.
+Tests: `node test/rtf-sambhota.test.js` and
+`node rebuild/test/rtf-sambhota.browser.mjs`.
+
 Cropped pictures reject the import before replacement. Non-PNG pictures and
 embedded objects are skipped with warnings; tables become tabs and lines.
 Raised/lowered text, paragraph spacing/indents, custom tab stops and highlighting
