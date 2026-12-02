@@ -947,3 +947,25 @@ Reference: original guide section 8.4.2 and the 2.9 Page Numbers dialog resource
 Run `node rebuild/test/number-font.browser.mjs` with `BASE_URL` for UI/history,
 older-file migration, native font-table indexing, partial-file scope and print
 checks. Passing these web tests does not establish original runtime parity.
+
+
+### Arabic page-number placement
+
+Center and Bottom now use the original baseline relationships for 0° and 90°
+Arabic numbers. Rotated Center centers the full number's advance, including
+multi-digit numbers. Horizontal Center uses the font descent below the box
+midpoint. Bottom keeps the baseline 0.05 inches above the inner bottom edge;
+the horizontal inset no longer changes its vertical placement. The right
+baseline clearance includes 0.04 inches plus the double-frame gap and inset.
+Squeezed frames and outside annotation space affect the available box.
+
+These relationships come from targeted static analysis of the original 2.9
+number drawing routine, supported by guide section 8.4.2. Browser measurements
+supply font advance, baseline and descent. They do not reproduce GDI device
+rounding or prove Windows/physical print equivalence. Numbers are positioned before
+end-box label fitting; print copies the measured screen geometry. Authored number size and
+inset are not automatically changed.
+
+Run `node rebuild/test/number-placement.browser.mjs` with `BASE_URL` for baseline,
+rotation, one/four-digit width, font/size, inset, double frame, squeeze, narrow
+viewport, save and print checks. Original runtime verification remains open.

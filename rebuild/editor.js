@@ -1,4 +1,5 @@
 import {fitEndLabels,copyEndLabels} from './end-labels.js';
+import {positionPageNumber,copyPageNumber} from './page-number.js';
 import {layoutRinchen} from './rinchen-layout.js';
 import {sectionAt,textPage,stylePaper} from './dpr-settings.js';
 import {anchoredVolume,beginSectionLayout,activateSection,endSectionLayout,reconcileSectionAnchors,materializeSectionBreaks} from './text-sections.js';
@@ -1071,11 +1072,6 @@ export class VisualEditor {
       n.className = "page-number" + (d.number.angle === 90 ? " rotated" : "");
       n.textContent = d.number.start + index;
       Object.assign(n.style, {
-        right: d.paper.width * PX - box.right + d.number.inset * PX + "px",
-        top:
-          d.number.position === "center"
-            ? boxTop + boxH / 2 + "px"
-            : boxTop + boxH - d.number.inset * PX - 20 + "px",
         fontSize: d.number.size + "pt",
         fontFamily: JSON.stringify(d.number.font) + ', serif',
       });
@@ -1334,6 +1330,7 @@ export class VisualEditor {
     [...this.root.children].forEach((paper, index) => {
       const label = paper.querySelector('.folio-number');
       if (label) this.paintFolioLabel(label, index, this.root.children.length);
+      positionPageNumber(paper,doc);
       fitEndLabels(paper,doc);
     });
     renderDzogThik(this.root, doc);
@@ -1518,6 +1515,7 @@ export class VisualEditor {
       }
       copyYiGo(editors[i], paper, editor);
       copyDzogThik(editors[i], paper);
+      copyPageNumber(editors[i].closest('.paper'),paper);
       copyEndLabels(editors[i].closest('.paper'),paper);
       const position = reverse ? count - slot - 1 : slot;
       paper.dataset.printSlot = position + 1;
