@@ -1138,3 +1138,21 @@ input. Targeted 2.9 analysis establishes stateful stacking, contextual vowels,
 prior-byte edits and distinct Sambhota preprocessing. A single-key conversion
 lookup is insufficient. The two original mapping controls remain disabled; full
 state transitions, source-font identity and native runtime comparison are open.
+
+
+### Native Sanskrit stack records
+
+PXP/PXC/PXA exports now keep the base TCC font active and encode individual
+TibetanMachineSkt1–4 glyphs in neutral six-byte ST records. Previously they
+changed the active font to a Sanskrit subfont. Targeted original dispatcher and
+insertion-code checks establish the ST form; Unicode conversion alone had
+hidden the difference. Body text, yi-go, fixed folio phrases and annotations
+use the shared writer. Mixed Latin/Tibetan text still changes the active font
+when required.
+
+This generates canonical glyph choices from the existing independent conversion
+tables. It does not preserve imported byte aliases or custom ST offsets, enable
+TCC/Sambhota typing, or establish original Windows rendering/input parity.
+`node test/native-stack-export.test.js` checks byte structure and all four
+subfonts. `BASE_URL=... node rebuild/test/native-stack-export.browser.mjs` checks
+downloads, modern reopening, rich text, subsequent editing and PDF.

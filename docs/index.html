@@ -5374,14 +5374,18 @@ const Pxp = (() => {
             if(c===' ' && state.has(0x20))id=+state.get(0x20).split(',')[1];
           }
           if(id<5){usesTcc=true;warnings.add('Tibetan text is converted to legacy TCC glyphs. Windows must have compatible TCC fonts; verify stacks and appearance against the original.');}
-          command(0x20,id);
+          // Native TCC typing keeps the base font active and embeds a single
+          // Sanskrit glyph with an ST record. A persistent subfont change would
+          // also change the context for subsequent keyboard input in Windows.
+          command(0x20,id<5?0:id);
           if(body){
             const nativeSize=Math.round(f.size/(id<5?TIB_SCALE:1));
             if(nativeSize<1 || nativeSize>255)throw new Error(label+': a text size is outside the native 1–255 point range.');
             if(nativeSize!==f.size/(id<5?TIB_SCALE:1))warnings.add('Body text sizes are rounded to whole native points; Tibetan sizes use the import conversion ratio.');
             command(0x21,127,nativeSize,0);
           }
-          if(Array.isArray(byte))bytes.push(...byte);else bytes.push(byte);
+          if(id>0&&id<5)bytes.push(20,127,id,byte,127,20);
+          else if(Array.isArray(byte))bytes.push(...byte);else bytes.push(byte);
         }
       }
       if(body && bytes.length>8000000)throw new Error('Encoded body text exceeds the 8 MB export limit.');

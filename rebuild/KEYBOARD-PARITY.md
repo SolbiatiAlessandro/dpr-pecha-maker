@@ -73,6 +73,20 @@ The row checks seed resolver state directly; they do not prove that every row
 is reachable through a real sequence. Full dispatcher integration, all event
 reset paths, exact stream edits, source identity and Sambhota remain open.
 
+## Native export record form
+
+The native exporter now emits neutral font-qualified ST records for selected
+Sanskrit glyphs and retains active TCC font slot 0. Bounded original dispatcher
+and insertion-code checks produce the same six-byte record for repeated-base
+stacks and the special `#`, `$` and `C` glyphs. Eleven private stream-sequence
+checks execute the original routines with preallocated memory and a fixture
+adapter for outer character insertion. No Windows API or application UI runs.
+
+This fixes generated file structure, including body and annotation streams.
+It does not implement the live keyboard state machine or preserve the original
+source-byte choice of imported Unicode text. Full caller/event integration,
+Windows opening/rendering and typing after reopening remain unverified.
+
 ## Required implementation and verification
 
 1. Specify the full TCC stack transition/reset rules and all three Sambhota
