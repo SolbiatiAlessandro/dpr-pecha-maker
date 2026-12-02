@@ -407,8 +407,12 @@ checks use `/usr/bin/textutil`. Control syntax follows Microsoft's
 [RTF specification](https://www.biblioscape.com/rtf15_spec.htm).
 
 File → Import RTF file and Open now import RTF body text into the current
-layout. Unicode and supported legacy encodings map to editable formatted runs;
-paragraphs, soft breaks, explicit page breaks and inline PNG dimensions are
+layout. Unicode and supported legacy encodings map to editable formatted runs.
+Supported legacy font names match regardless of ASCII letter case in both byte
+parsing and conversion, retaining size scaling and provisional mapping warnings.
+Tests cover all 103 mapped families and DBCS-declared legacy fonts in
+`node test/rtf-font-case.test.js` and `node rebuild/test/rtf-font-case.browser.mjs`.
+Paragraphs, soft breaks, explicit page breaks and inline PNG dimensions are
 retained. Current annotations, numbering, yi-go and layout remain in place.
 The imported combination is unsaved until saved as a full web document.
 Replacement supports Save/Discard/Cancel, recovery and an imported Revert baseline.

@@ -3946,6 +3946,12 @@ const Rtf = (() => {
   function read(input, Engine, table = {}, current = null, onEvent = null) {
     const source = typeof input === 'string' ? input : Array.from(input, b => String.fromCharCode(b)).join('');
     if (!/^\s*\{\\rtf1\b/.test(source) || source.length > 24000000) throw new Error('Not a supported RTF file (maximum 24 MB).');
+    // Font names are case-insensitive, but legacy byte maps need an exact
+    // family boundary. Use the same ASCII folding policy as native imports.
+    const foldFont = name => name.replace(/[A-Z]/g,c=>c.toLowerCase());
+    const legacyNames = new Map(Object.keys(table).map(name=>[foldFont(name),name]));
+    const legacyName = name => typeof name !== 'string' ? null
+      : Object.hasOwn(table,name) ? name : legacyNames.get(foldFont(name)) ?? null;
     const fallbackLength = n => Math.max(0,Math.min(source.length,n ?? 1));
     const charsetPages = {0:1252,77:10000,128:932,129:949,134:936,136:950,161:1253,162:1254,163:1258,177:1255,178:1256,186:1257,204:1251,222:874,238:1250};
     // RTF-J raw lead bytes consume the following byte before RTF syntax is parsed.
@@ -3989,7 +3995,7 @@ const Rtf = (() => {
           // Known Tibetan tables use single-byte glyph IDs, regardless of cpg.
           // Only primary font-entry text participates; nested metadata is excluded.
           for (const c of text||'') {
-            if (c===';') {const name=(f.name||'').trim();f.legacy=Object.hasOwn(table,name);if(name){f.declared=true;firstLexicalFont ??= state.font;}f.name='';}
+            if (c===';') {const name=(f.name||'').trim();f.legacy=legacyName(name)!==null;if(name){f.declared=true;firstLexicalFont ??= state.font;}f.name='';}
             else f.name=(f.name||'')+c;
           }
         }
@@ -4104,7 +4110,7 @@ const Rtf = (() => {
         }
       }
     });
-    if (Object.values(fonts).some(name => Object.hasOwn(table,name) && /^(?:TibetanClassic|TibetanChogyal)(?:Skt[1-4]?)?$/.test(name))) warnings.add('TibetanClassic/Chogyal conversion is experimental and still needs comparison with the original fonts.');
+    if (Object.values(fonts).some(name => legacyName(name)!==null && /^(?:TibetanClassic|TibetanChogyal)(?:Skt[1-4]?)?$/i.test(name))) warnings.add('TibetanClassic/Chogyal conversion is experimental and still needs comparison with the original fonts.');
     // Native compatibility: an absent font0 uses the first declared font, not the
     // lowest numbered font. Other unresolved IDs retain the existing fallback.
     const resolveFont = id => {
@@ -4123,9 +4129,9 @@ const Rtf = (() => {
     const uniqueId = (prefix, items) => { let i=items.length; while(items.some(x=>x.id===prefix+i)) i++; return prefix+i; };
     const initial = {font:defaultFont,size:12,bold:false,italic:false,underline:false,strike:false,hidden:false,color:0,align:'l',uc:1,codepage:1252};
     let output = '', lastStyle = '';
-    const fontToken = id => Object.hasOwn(table,fonts[id]) ? 'jomolhari' : Engine.fontToken(fonts[id]) || 'serif';
+    const fontToken = id => (legacyName(fonts[id])!==null) ? 'jomolhari' : Engine.fontToken(fonts[id]) || 'serif';
     function emitStyle(state) {
-      const size = state.size * (Object.hasOwn(table,fonts[state.font]) ? .75 : 1);
+      const size = state.size * ((legacyName(fonts[state.font])!==null) ? .75 : 1);
       const style = `{/role font:${fontToken(state.font)} ${size} ${state.bold?'b':'/b'} ${state.italic?'i':'/i'} ${state.underline?'u':'/u'} ${state.strike?'s':'/s'} ${colors[state.color] || 'color'} ${state.align}}`;
       if (style !== lastStyle) { output += style; lastStyle = style; }
     }
@@ -4133,8 +4139,8 @@ const Rtf = (() => {
     // available to visual editors without changing the legacy markup result.
     function event(kind, state, extra = {}) {
       if (!onEvent) return;
-      onEvent({kind, style:{font:Object.hasOwn(table,fonts[state.font]) ? 'Jomolhari' : fonts[state.font] || 'Times New Roman',
-        size:state.size * (Object.hasOwn(table,fonts[state.font]) ? .75 : 1), bold:state.bold, italic:state.italic,
+      onEvent({kind, style:{font:(legacyName(fonts[state.font])!==null) ? 'Jomolhari' : fonts[state.font] || 'Times New Roman',
+        size:state.size * ((legacyName(fonts[state.font])!==null) ? .75 : 1), bold:state.bold, italic:state.italic,
         underline:state.underline, strike:state.strike, color:colors[state.color] || '#000000', align:state.align, rise:state.rise || 0}, ...extra});
     }
     function emit(text, state, kind = 'text') {
@@ -4195,7 +4201,7 @@ const Rtf = (() => {
       const state = {...inherited};
       let fallback = 0;
       const bytes = byteBuffer(()=>{
-        const map = Object.hasOwn(table,fonts[state.font]) ? table[fonts[state.font]] : null;
+        const key = legacyName(fonts[state.font]), map = key === null ? null : table[key];
         return map ? values=>values.map(b=>{
           if (map[b] !== undefined) return map[b];
           if (b === 32) return ' ';
