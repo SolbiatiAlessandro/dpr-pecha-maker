@@ -1,3 +1,4 @@
+import {gifPNG} from './gif-image.js';
 import {jpegPNG} from './jpeg-image.js';
 import { paperMargins } from "./paper.js";
 export const boxSlots = [0, 1, 5, 6];
@@ -78,10 +79,11 @@ export async function importPNG(file) {
   return pngAsset(new Uint8Array(await file.arrayBuffer()));
 }
 export async function importImage(file) {
-  if(file.size>9000000)throw Error('Choose a PNG or JPEG smaller than 9 MB.');
+  if(file.size>9000000)throw Error('Choose a PNG or JPEG, or a single-image GIF smaller than 9 MB.');
   let bytes=new Uint8Array(await file.arrayBuffer());
   if(bytes[0]===255&&bytes[1]===216)bytes=await jpegPNG(bytes);
-  else if(bytes[0]!==137||bytes[1]!==80)throw Error('Choose a PNG or JPEG image.');
+  else if(bytes[0]===71&&bytes[1]===73&&bytes[2]===70)bytes=await gifPNG(bytes);
+  else if(bytes[0]!==137||bytes[1]!==80)throw Error('Choose a PNG or JPEG image, or a single-image GIF.');
   return pngAsset(bytes);
 }
 async function pngAsset(bytes) {

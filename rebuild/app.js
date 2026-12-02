@@ -1135,7 +1135,7 @@ async function chooseInlineImage(file, selection) {
 }
 $("#inline-image-file").onchange=e=>{const file=e.target.files[0];e.target.value="";chooseInlineImage(file,inlineSelection);};
 $("#pages").addEventListener("paste",e=>{
-  const file=[...(e.clipboardData?.files||[])].find(f=>["image/png","image/jpeg"].includes(f.type));
+  const file=[...(e.clipboardData?.files||[])].find(f=>["image/png","image/jpeg","image/gif"].includes(f.type));
   if(!file)return;
   e.preventDefault();e.stopImmediatePropagation();chooseInlineImage(file,editor.selection()||editor.savedSelection);
 },true);

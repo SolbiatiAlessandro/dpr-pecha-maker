@@ -1065,3 +1065,28 @@ Normal Cancel/Escape return to editing; image settings and undo remain unchanged
 and checks image copying, backward selections, font-size editing, dialog
 lifecycle, undo and print. This is a web interaction repair, not original Windows
 runtime verification. Other dialog close handlers are outside this bounded fix.
+
+
+### Single-image GIF input
+
+Inline, fixed-page and yi-go choosers accept GIF87a/89a files containing one
+raster image. GIF clipboard files use the inline workflow. Global/local palettes,
+interlace and transparency convert to embedded PNG; image export remains PNG.
+The web's96DPI default applies because GIF has no physical-resolution field.
+
+Before decoding, the reader validates screen/image bounds, palettes, sub-blocks,
+LZW codes and exact pixel count. It rejects multiple images, animation/looping
+extensions, interactive/plain-text/unknown rendering extensions, non-square
+pixel ratios, truncated data and existing file/pixel/output size limits.
+Comments and unrecognized application metadata are discarded during conversion.
+The accepted image supports existing adjustment, deduplication, undo, web save,
+supported native PNG interchange and print workflows. Original FreeImage frame
+selection, color handling, DPI defaults and runtime equivalence remain unverified;
+other original input formats remain incomplete.
+
+Run `node rebuild/test/gif-import.browser.mjs` with `BASE_URL`. Synthetic fixtures
+cover palette/interlace/transparency, compression validation, image workflows and
+PDF; a larger palette fixture compares decoded pixel hashes with Pillow.
+Format reference: [GIF89a specification](https://www.w3.org/Graphics/GIF/spec-gif89a.txt).
+GIF and Graphics Interchange Format are identified by the specification as
+CompuServe Incorporated's service mark and format.
