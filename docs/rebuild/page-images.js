@@ -1,3 +1,4 @@
+import {bmpPNG} from './bmp-image.js';
 import {gifPNG} from './gif-image.js';
 import {jpegPNG} from './jpeg-image.js';
 import { paperMargins } from "./paper.js";
@@ -79,11 +80,12 @@ export async function importPNG(file) {
   return pngAsset(new Uint8Array(await file.arrayBuffer()));
 }
 export async function importImage(file) {
-  if(file.size>9000000)throw Error('Choose a PNG or JPEG, or a single-image GIF smaller than 9 MB.');
+  if(file.size>9000000)throw Error('Choose a supported image smaller than 9 MB.');
   let bytes=new Uint8Array(await file.arrayBuffer());
   if(bytes[0]===255&&bytes[1]===216)bytes=await jpegPNG(bytes);
+  else if(bytes[0]===66&&bytes[1]===77)bytes=await bmpPNG(bytes);
   else if(bytes[0]===71&&bytes[1]===73&&bytes[2]===70)bytes=await gifPNG(bytes);
-  else if(bytes[0]!==137||bytes[1]!==80)throw Error('Choose a PNG or JPEG image, or a single-image GIF.');
+  else if(bytes[0]!==137||bytes[1]!==80)throw Error('Choose a PNG, JPEG, single-image GIF or supported uncompressed BMP.');
   return pngAsset(bytes);
 }
 async function pngAsset(bytes) {

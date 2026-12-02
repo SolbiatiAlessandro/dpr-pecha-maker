@@ -14,8 +14,8 @@ export class YiGoDialog {
       <fieldset id="yi-go-text-panel"><legend>Text yi-go</legend><p>Paste one line of formatted text from the document. Delete and Backspace edit it. Its size follows the first character on each page.</p>
       <div class="annotation-entry" contenteditable="true" role="textbox" aria-label="Yi-go text" aria-multiline="false" spellcheck="false"></div>
       <label class="row"><input name="ignoreColor" type="checkbox">Ignore Color · use the line color</label></fieldset>
-      <fieldset id="yi-go-image-panel" hidden><legend>Image yi-go</legend><button type="button" id="yi-go-thumbnail" aria-label="Adjust yi-go image"><img alt="Yi-go preview"></button><button type="button" id="yi-go-choose">Choose image…</button><p>PNG, JPEG or single-image GIF. Click the image to adjust its size and position.</p></fieldset>
-      <input id="yi-go-file" type="file" accept="image/png,image/jpeg,image/gif,.png,.jpg,.jpeg,.jpe,.jif,.gif" hidden>
+      <fieldset id="yi-go-image-panel" hidden><legend>Image yi-go</legend><button type="button" id="yi-go-thumbnail" aria-label="Adjust yi-go image"><img alt="Yi-go preview"></button><button type="button" id="yi-go-choose">Choose image…</button><p>PNG, JPEG, single-image GIF or uncompressed BMP. Click the image to adjust its size and position.</p></fieldset>
+      <input id="yi-go-file" type="file" accept="image/png,image/jpeg,image/gif,image/bmp,.png,.jpg,.jpeg,.jpe,.jif,.gif,.bmp" hidden>
       <fieldset><legend>Pecha pages</legend>
       <label class="row"><input name="fancy" type="checkbox">Enable starting on the first Fancy Page</label>
       <label class="row"><input name="title" type="checkbox">Enable starting on the second Title Page</label></fieldset>
