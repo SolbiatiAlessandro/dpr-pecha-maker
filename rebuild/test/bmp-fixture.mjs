@@ -12,6 +12,7 @@ export function bmp({width=17,height=9,bits=24,topDown=false,x=6000,y=3000,fullP
     const index=((col<width/2?0:1)+(row<height/2?0:2))%(bits===1?2:4),c=palette[index];
     const at=offset+(topDown?row:height-1-row)*stride;
     if(bits<=8)b[at+Math.floor(col*bits/8)]|=index<<(8-bits-col*bits%8);
+    else if(bits===16)b.writeUInt16LE((Math.round(c[0]*31/255)<<10)|(Math.round(c[1]*31/255)<<5)|Math.round(c[2]*31/255)|(col%2?0x8000:0),at+col*2);
     else b.set([c[2],c[1],c[0],...(bits===32?[col%2?77:0]:[])],at+col*bits/8);
   }
   return b;

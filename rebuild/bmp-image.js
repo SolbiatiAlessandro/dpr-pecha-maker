@@ -11,8 +11,8 @@ export function decodeBMP(bytes) {
     throw Error('Compressed and bitfield BMP images are not supported yet. Convert this image to PNG first.');
   const width = v.getInt32(18, true), signedHeight = v.getInt32(22, true), height = Math.abs(signedHeight);
   const bits = v.getUint16(28, true), offset = v.getUint32(10, true);
-  if (![1, 4, 8, 24, 32].includes(bits))
-    throw Error('Only 1, 4, 8, 24 and 32-bit uncompressed BMP images are supported.');
+  if (![1, 4, 8, 16, 24, 32].includes(bits))
+    throw Error('Only 1, 4, 8, 16, 24 and 32-bit uncompressed BMP images are supported.');
   if (width <= 0 || !height || width > 16384 || height > 16384 || width * height > 16000000)
     throw Error('Image dimensions are invalid or too large. Use at most 16 million pixels.');
   if (v.getUint16(26, true) !== 1 || v.getUint32(6, true) !== 0 || v.getUint32(2, true) !== bytes.length) invalid();
@@ -41,9 +41,18 @@ export function decodeBMP(bytes) {
         source = 54 + index * 4;
       } else source = row + x * bits / 8;
       const target = (y * width + x) * 4;
-      rgba[target] = bytes[source + 2];
-      rgba[target + 1] = bytes[source + 1];
-      rgba[target + 2] = bytes[source];
+      if (bits === 16) {
+        // BI_RGB16 is RGB555, not RGB565. Its high bit is unused, not alpha.
+        // Normalize the five-bit channels to full-range eight-bit PNG values.
+        const word = v.getUint16(source, true);
+        rgba[target] = Math.round(((word >> 10) & 31) * 255 / 31);
+        rgba[target + 1] = Math.round(((word >> 5) & 31) * 255 / 31);
+        rgba[target + 2] = Math.round((word & 31) * 255 / 31);
+      } else {
+        rgba[target] = bytes[source + 2];
+        rgba[target + 1] = bytes[source + 1];
+        rgba[target + 2] = bytes[source];
+      }
       // RGBQUAD's reserved byte and BI_RGB32's high byte are not alpha.
       rgba[target + 3] = 255;
     }

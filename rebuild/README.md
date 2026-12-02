@@ -1106,25 +1106,28 @@ CompuServe Incorporated's service mark and format.
 ### Uncompressed BMP input
 
 Inline, fixed-page and yi-go choosers and BMP clipboard files accept Windows
-40-byte BITMAPINFOHEADER images using BI_RGB at 1, 4, 8, 24 or 32 bits per pixel.
+40-byte BITMAPINFOHEADER images using BI_RGB at 1, 4, 8, 16, 24 or 32 bits per pixel.
 Packed palette pixels, DWORD row padding and positive/negative heights decode to
-opaque PNG. The reserved palette byte and BI_RGB32 high byte are not alpha.
+opaque PNG. RGB555 words use rounded full-range channel expansion; their high bit is ignored.
+The reserved palette byte and BI_RGB32 high byte are not alpha.
 Independent X/Y pixels-per-meter density is retained; a zero axis uses the web
 96 DPI default. Accepted images use existing adjustment, sharing, undo, save,
 PNG export and supported native interchange workflows.
 
 File/header sizes, offsets, rows, palette indices, planes, dimensions and density
 are validated before insertion. The existing 9 MB input/output and 16 million
-pixel bounds apply. OS/2 and extended headers, compression/bitfields, 16-bit
-pixels and color profiles remain unsupported. Invalid inputs leave the document
+pixel bounds apply. OS/2 and extended headers, compression/bitfields (including RGB565)
+and color profiles remain unsupported. Invalid inputs leave the document
 unchanged. Exact original decoder behavior, color handling and print geometry
 remain unverified. BMP support is evidenced by the original 2.9 chooser filter
 and format descriptor; the guide's printed image-format list omits BMP.
 
 Run `node rebuild/test/bmp-import.browser.mjs` with `BASE_URL`. Synthetic fixtures
-exercise all five depths/both orientations, malformed files, density, clipboard,
+exercise all six depths/both orientations, malformed files, density, clipboard,
 three choosers, native/RTF round trips, PNG export and Tibetan PDF. Pixel output
-can be independently compared with Pillow using the generated BMP/PNG pairs.
+is also checked against Chromium’s independent BMP decoding for all 65,536
+RGB555 words in both row directions, including the ignored high bit and odd-width
+padding. Exact Windows/FreeImage channel expansion remains unverified.
 References: [BITMAPINFOHEADER](https://learn.microsoft.com/en-us/previous-versions/dd183376(v=vs.85)),
 [bitmap storage](https://learn.microsoft.com/en-us/windows/win32/gdi/bitmap-storage),
 [BITMAPFILEHEADER](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapfileheader).
