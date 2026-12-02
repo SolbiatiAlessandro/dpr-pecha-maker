@@ -1077,6 +1077,7 @@ export class VisualEditor {
             ? boxTop + boxH / 2 + "px"
             : boxTop + boxH - d.number.inset * PX - 20 + "px",
         fontSize: d.number.size + "pt",
+        fontFamily: JSON.stringify(d.number.font) + ', serif',
       });
       paper.append(n);
     }

@@ -8,7 +8,7 @@ export const layoutFormat = 'pechamaker-web-layout';
 const fields = ['paper','pecha','height','doubleGap','counts','types','placement',
   'line.height','line.baseline','line.tab','line.raise',
   'annotations.outsideLeft','annotations.outsideRight',
-  'number.size','number.inset','number.angle','number.position','folio.size','folio.inset'];
+  'number.font','number.size','number.inset','number.angle','number.position','folio.size','folio.inset'];
 function get(object, path) { return path.split('.').reduce((o, k) => o[k], object); }
 function set(object, path, value) {
   const keys = path.split('.'), last = keys.pop();
@@ -21,6 +21,8 @@ export function layoutTemplate(doc) {
   return {format:layoutFormat, version:1, layout};
 }
 function readShape(shape, value, path = 'layout') {
+  if (path === 'layout.number' && value && typeof value==='object' && !Array.isArray(value))
+    value={font:'Times New Roman',...value}; // Existing v1 layouts predate selectable number fonts.
   if (/^layout\.types\.(title|fancy|body)$/.test(path) && value && typeof value==='object' && !Array.isArray(value))
     value={squeezeOn:false,squeeze:0,...value}; // Existing version-1 templates predate this control.
   if (shape === null && path === 'layout.paper.margins') {

@@ -101,10 +101,12 @@ function writeNativePart(doc,content,imageScope={}) {
       if(doc.yiGo.enabled)warnings.add('The web yi-go color preference is not stored; compare automatic mark colors in Windows.');
       warnings.add('Paragraph breaks are exported as hard returns. Per-text labels, starts and reusable style definitions are omitted; named styles are materialized as text formatting.');
     }
-    const result=content?Pxp.writeContent(legacy,adapter,LEGACY_TABLE,null,imageScope):Pxp.writeAnnotations(legacy,adapter,LEGACY_TABLE);
+    const options=imageScope.documentImages?{...imageScope,numberFont:doc.number.font}:imageScope;
+    const result=content?Pxp.writeContent(legacy,adapter,LEGACY_TABLE,null,options):Pxp.writeAnnotations(legacy,adapter,LEGACY_TABLE);
     // PXA precision changes must still fit the receiving layout.
     if(!content)readNativeAnnotations(result.bytes,doc);
+    if(!imageScope.documentImages && a.number.font!=='Times New Roman')warnings.add('The Arabic number font is not stored in this native partial file; the receiving document font is retained.');
     if(doc.volume?.sections.length)warnings.add('Texts in volume are omitted; global annotation and numbering settings are exported.');
-    return {bytes:result.bytes,warnings:[...new Set([...result.warnings,...warnings])]};
+    return {...result,warnings:[...new Set([...result.warnings,...warnings])]};
   } finally {host.remove();}
 }

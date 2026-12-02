@@ -602,8 +602,9 @@ and checksum rejection, mixed scripts, unknown glyphs, save/re-export and PDF.
 File → Export Document to PXP writes `.pxp` 0.6 with body text, inline and yi-go images,
 formatting, all native note slots, numbering starts, automatic text marks and
 global layout. It combines the tested PXC payload and PXT settings using the
-original full-document framing and body checksum. The Arabic number font is
-Times New Roman in the full font table. Tibetan folio font selection remains a
+original full-document framing and body checksum. The selected Arabic number font is
+registered in the full font table even when unused in the body. Unsupported
+Tibetan-font substitutions are reported. Tibetan folio font selection remains a
 Windows preference. Page-image export is supported; PXP 0.5/0.6 import with bounded native1.0/1.1 PNG images is available.
 
 Native precision changes and unsupported formatting are reported; invalid images,
@@ -633,8 +634,9 @@ number-font references and malformed files leave the current document intact.
 Save/Discard/Cancel protects unsaved work. Import clears prior image placements,
 DPR section metadata and undo history, resets the view, and remains unsaved until
 a full web copy is downloaded. Repeated native imports also require confirmation
-when the previous conversion has not been saved. Native number fonts other than
-Times New Roman warn about substitution; absent body sizes use the12pt web
+when the previous conversion has not been saved. Ordinary native Arabic number
+font names are retained; unavailable fonts use browser fallbacks. Legacy/symbol
+number fonts receive an explicit Times New Roman substitution warning. Absent body sizes use the12pt web
 default. Fonts, preferences, pagination and physical printed geometry still need
 original Windows comparison. No native runtime parity is implied.
 
@@ -924,3 +926,24 @@ These checks do not constrain subsequent image adjustments or existing imports.
 Run `test/image-size-checks.browser.mjs` for warning priority/thresholds, clean
 cancellation, DPI, hard-page boundaries, ordinary mode, PNG clipboard paste,
 delayed decoding, undo/redo, reopening and scaled-image PDF output.
+
+
+### Arabic page-number font
+
+Pecha → Layout Controls → Page Numbers → **Number font** selects a family
+independently of the body and Tibetan folio fonts. Apply changes the displayed
+number and print output; Cancel discards unapplied choices and Undo restores an
+applied change. Common font families, document-used families and the current
+imported family appear in the list. Unavailable fonts use browser fallbacks.
+
+Full web saves, web layout templates and web annotation files retain this choice.
+Older version-1 files default to Times New Roman, preserving their previous
+appearance. Native PXP import/export preserves supported font names through the
+full font table. Native PXC/PXT/PXA partial files retain the receiver's number
+font; exports report omitted choices. Native legacy/symbol number-font behavior,
+installed-font enumeration and exact Windows metrics remain unverified.
+
+Reference: original guide section 8.4.2 and the 2.9 Page Numbers dialog resource.
+Run `node rebuild/test/number-font.browser.mjs` with `BASE_URL` for UI/history,
+older-file migration, native font-table indexing, partial-file scope and print
+checks. Passing these web tests does not establish original runtime parity.

@@ -612,6 +612,11 @@ legend {
 .field:last-child {
   margin-bottom: 0;
 }
+#dialog select[name="number.font"] {
+  width: min(180px, 60%);
+  min-width: 0;
+  text-overflow: ellipsis;
+}
 .field small {
   white-space: nowrap;
 }

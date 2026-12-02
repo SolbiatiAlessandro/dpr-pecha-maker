@@ -26,7 +26,7 @@ export function annotationFile(doc) {
     for (const key of ['html','lowerHtml']) slot[key] = explicitFonts(slot[key], doc.font);
   const folio = {...clone(doc.folio), ...normalizeFolioPhrase(doc.folio)};
   folio.rhinoHtml = explicitFonts(folio.rhinoHtml, doc.font);
-  return {format:annotationFormat, version:1, annotations, number:clone(doc.number), folio};
+  return {format:annotationFormat, version:1, annotations, number:{font:'Times New Roman',...clone(doc.number)}, folio};
 }
 function keys(value, expected, label) {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
@@ -51,7 +51,8 @@ export function applyAnnotationFile(current, input) {
     for (const position of Object.keys(annotationPositions))
       scalarFields(input.annotations.sets[set][position], defaults.annotations.sets[set][position], set+'.'+position);
   }
-  scalarFields(input.number, defaults.number, 'page numbers');
+  const number = {font:defaults.number.font, ...input.number}; // Older v1 files used Times New Roman.
+  scalarFields(number, defaults.number, 'page numbers');
   // Older v1 web files predate fixed phrases; absent fields mean disabled/empty.
   const folio = {...input.folio, ...normalizeFolioPhrase(input.folio)};
   scalarFields(folio, defaults.folio, 'folio numbers');
@@ -59,7 +60,7 @@ export function applyAnnotationFile(current, input) {
     throw Error('Annotation file page-number position is invalid.');
   const next = clone(current);
   next.annotations = normalizeAnnotations(input.annotations);
-  next.number = Object.fromEntries(Object.keys(defaults.number).map(key => [key, input.number[key]]));
+  next.number = Object.fromEntries(Object.keys(defaults.number).map(key => [key, number[key]]));
   next.folio = Object.fromEntries(Object.keys(defaults.folio).map(key => [key, folio[key]]));
   validate(next); // Outside annotation space must also fit the retained paper.
   return next;

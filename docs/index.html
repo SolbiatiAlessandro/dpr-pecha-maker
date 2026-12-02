@@ -5406,6 +5406,9 @@ const Pxp = (() => {
       }
     }
     text('[END NON-BODY]\n');
+    // Modern PXP packaging uses a content stream plus a separately validated
+    // template. Register its independent number font even if absent from text.
+    const numberFontIndex=content&&imageScope.numberFont?fontId(imageScope.numberFont):undefined;
     if(full){
       const name=Engine.primaryFont(Engine.fontFamily(Engine.fontToken(doc.pageNum.font)) || doc.font);
       const layout=writeTemplate(doc,Engine,measure,fontId(name));
@@ -5431,7 +5434,7 @@ const Pxp = (() => {
     nativeFonts.forEach((font,i)=>header.push(...new TextEncoder().encode(i+' '+font.charset+' '),...ansi(font.name),0));header.push(10);
     if(content){chunks.push(body);const block=images.finish();if(block)chunks.push(block);}
     chunks.unshift(Uint8Array.from(header));const bytes=new Uint8Array(chunks.reduce((n,c)=>n+c.length,0));let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}
-    return {bytes,warnings:[...warnings]};
+    return {bytes,warnings:[...warnings],...(numberFontIndex===undefined?{}:{numberFontIndex})};
   }
 
   const writeAnnotations=(doc,Engine,table)=>writeNative(doc,Engine,table);

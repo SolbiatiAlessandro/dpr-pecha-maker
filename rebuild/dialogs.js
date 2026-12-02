@@ -48,7 +48,7 @@ export class Dialogs {
     return `<label class="row"><input type="checkbox" name="${path}" ${get(this.draft, path) ? "checked" : ""}>${label}</label>`;
   }
   select(label, path, values) {
-    return `<label class="field"><span>${label}</span><select name="${path}" aria-label="${esc(label)}">${values.map(([v, t]) => `<option value="${v}" ${String(get(this.draft, path)) === String(v) ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
+    return `<label class="field"><span>${label}</span><select name="${path}" aria-label="${esc(label)}">${values.map(([v, t]) => `<option value="${esc(v)}" ${String(get(this.draft, path)) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
   }
   open(kind) {
     this.kind = kind;
@@ -134,7 +134,7 @@ export class Dialogs {
         )}${S("Angle", "number.angle", [
           [0, "0°"],
           [90, "90°"],
-        ])}</div><div>${N("Inset (inches)", "number.inset", 0, 1)}${N("Font Size", "number.size", 4, 72, 1)}</div></div></fieldset>`;
+        ])}</div><div>${N("Inset (inches)", "number.inset", 0, 1)}${S("Number font", "number.font", [...new Set(["Times New Roman", "Arial", "Courier New", "Georgia", "Verdana", "Jomolhari", ...d.fontCatalog.families, d.number.font])].map(f=>[f,f]))}${N("Font Size", "number.size", 4, 72, 1)}</div></div><p class="note">Unavailable fonts use the browser's fallback. The body font is unchanged.</p></fieldset>`;
       } else
         html += `<fieldset><legend>Tibetan Folio Numbers (appearing on the left side of odd pages)</legend>${N("Beginning Number", "folio.start", 0, 999, 1)}<p class="note">0 to disable</p>${C("Show Folio Numbers on Title Pages", "folio.title")}${C("Add jyon (བྱོན།) to the final folio", "folio.jyon")}${C("Use a fixed phrase (Rhino / Seru)", "folio.rhinoEnabled")}<div id="folio-phrase-entry" class="annotation-entry" contenteditable="true" role="textbox" aria-label="Fixed folio phrase" aria-multiline="false" spellcheck="false"></div><p class="note">Paste formatted text; Delete and Backspace edit it. The phrase replaces numbering on every folio front, including title pages. Font size below applies to the whole phrase.</p>${N("Font Size", "folio.size", 4, 72, 1)}${N("Inset (inches)", "folio.inset", 0, 1)}<p class="note">Automatic numbers use Jomolhari. Fixed phrases keep pasted fonts and formatting.</p></fieldset>`;
       html += "</div>";

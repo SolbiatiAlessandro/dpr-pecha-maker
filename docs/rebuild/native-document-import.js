@@ -1,4 +1,4 @@
-import {newDocument} from './document.js';
+import {newDocument,validateNumberFont} from './document.js';
 import {readNativeContent} from './native-content.js';
 import {readNativeTemplate} from './native-template.js';
 import {applyLayoutTemplate} from './layout-template.js';
@@ -40,7 +40,15 @@ export function readNativeDocument(bytes,name='Imported.pxp') {
   if(numberFont!==undefined){
     const font=parsed.fonts[Number(numberFont)];
     if(!font)throw Error('Unresolved native PXP page-number font reference.');
-    if(font!=='Times New Roman')warnings.push('The native Arabic number font is '+font+'; this editor uses Times New Roman. Compare numeral appearance before printing.');
+    if(Object.hasOwn(LEGACY_TABLE,font)||parsed.fontCharsets[Number(numberFont)]===2)
+      warnings.push('The native Arabic number font uses legacy or symbol glyphs; Times New Roman is substituted. Compare numeral appearance with Windows.');
+    else {
+      try {
+        validateNumberFont(font);result.doc.number.font=font;
+        warnings.push('The native Arabic number font name is retained; unavailable fonts use browser fallbacks. Compare numeral appearance before printing.');
+      }
+      catch {warnings.push('An invalid native Arabic number font uses Times New Roman.');}
+    }
   }else warnings.push('No Arabic number font is stored; this editor uses Times New Roman.');
   warnings.push('Tibetan folio numbers use the web font; native folio font selection remains unverified.');
   return {doc:result.doc,warnings:[...new Set(warnings)]};

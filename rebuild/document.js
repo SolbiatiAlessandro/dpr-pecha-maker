@@ -76,6 +76,7 @@ export function newDocument() {
       kerning: false,
     },
     number: {
+      font: "Times New Roman",
       start: 1,
       title: false,
       firstTitle: false,
@@ -181,6 +182,7 @@ export function loadDocument(input) {
       "This rebuild opens its own .pecha-web documents and plain text. Native PXP import is not connected yet.",
     );
   const d = newDocument();
+  if (input.number && Object.hasOwn(input.number, 'font')) validateNumberFont(input.number.font);
   // Only known settings are accepted; prototype-bearing objects and arbitrary CSS are not used.
   function merge(target, source) {
     for (const key of Object.keys(target)) {
@@ -208,6 +210,7 @@ export function loadDocument(input) {
   return d;
 }
 export function validate(d) {
+  validateNumberFont(d.number.font);
   normalizeTextStyles(d.textStyles);
   normalizeVolume(d.volume);
   validateSectionAnchors(d);
@@ -281,6 +284,11 @@ export function validate(d) {
   }
   bounded(d.number.start, 0, 9999, "Beginning page number");
   bounded(d.folio.start, 0, 999, "Beginning folio number");
+}
+export function validateNumberFont(font) {
+  if (typeof font !== 'string' || !font.trim() || font.length > 128 ||
+      /[;{}<>\\\x00-\x1f\x7f-\x9f]|url\s*\(|var\s*\(/i.test(font))
+    throw Error('Arabic number font must be a valid font name of at most 128 characters.');
 }
 export function pageType(d, index) {
   const section=sectionAt(d,index), counts=section||d.counts;
