@@ -1,7 +1,7 @@
 import { clone } from './document.js';
 import { normalizeYiGo, yiGoHTML } from './yi-go.js';
 import { defaultInlineImage } from './inline-images.js';
-import { importPNG, normalizePageImages, sameImageAsset } from './page-images.js';
+import { importImage, normalizePageImages, sameImageAsset } from './page-images.js';
 export class YiGoDialog {
   constructor(getDoc, applyDoc, checkpoint, editor) {
     Object.assign(this, { getDoc, applyDoc, checkpoint, editor });
@@ -14,8 +14,8 @@ export class YiGoDialog {
       <fieldset id="yi-go-text-panel"><legend>Text yi-go</legend><p>Paste one line of formatted text from the document. Delete and Backspace edit it. Its size follows the first character on each page.</p>
       <div class="annotation-entry" contenteditable="true" role="textbox" aria-label="Yi-go text" aria-multiline="false" spellcheck="false"></div>
       <label class="row"><input name="ignoreColor" type="checkbox">Ignore Color · use the line color</label></fieldset>
-      <fieldset id="yi-go-image-panel" hidden><legend>Image yi-go</legend><button type="button" id="yi-go-thumbnail" aria-label="Adjust yi-go image"><img alt="Yi-go preview"></button><button type="button" id="yi-go-choose">Choose PNG image…</button><p>Click the image to adjust its size and position.</p></fieldset>
-      <input id="yi-go-file" type="file" accept="image/png,.png" hidden>
+      <fieldset id="yi-go-image-panel" hidden><legend>Image yi-go</legend><button type="button" id="yi-go-thumbnail" aria-label="Adjust yi-go image"><img alt="Yi-go preview"></button><button type="button" id="yi-go-choose">Choose PNG or JPEG image…</button><p>Click the image to adjust its size and position.</p></fieldset>
+      <input id="yi-go-file" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jif" hidden>
       <fieldset><legend>Pecha pages</legend>
       <label class="row"><input name="fancy" type="checkbox">Enable starting on the first Fancy Page</label>
       <label class="row"><input name="title" type="checkbox">Enable starting on the second Title Page</label></fieldset>
@@ -46,7 +46,7 @@ export class YiGoDialog {
       const file = this.file.files[0], generation = ++this.generation;this.file.value = '';
       if (!file) return;
       try {
-        const imported = await importPNG(file);
+        const imported = await importImage(file);
         if (generation !== this.generation || !this.el.open) return;
         const asset = this.assets.find(a => sameImageAsset(a,imported)) || imported;
         if (!this.assets.some(a => a.id === asset.id)) this.assets.push(asset);

@@ -1,3 +1,4 @@
+import {jpegPNG} from './jpeg-image.js';
 import { paperMargins } from "./paper.js";
 export const boxSlots = [0, 1, 5, 6];
 export const textSlots = [2, 4];
@@ -74,10 +75,21 @@ export function pageImageGeometry(doc, type, placement, asset) {
 }
 export async function importPNG(file) {
   if (file.size > 9000000) throw Error('Choose a PNG smaller than 9 MB.');
-  const bytes = new Uint8Array(await file.arrayBuffer()), info = pngInfo(bytes);
+  return pngAsset(new Uint8Array(await file.arrayBuffer()));
+}
+export async function importImage(file) {
+  if(file.size>9000000)throw Error('Choose a PNG or JPEG smaller than 9 MB.');
+  let bytes=new Uint8Array(await file.arrayBuffer());
+  if(bytes[0]===255&&bytes[1]===216)bytes=await jpegPNG(bytes);
+  else if(bytes[0]!==137||bytes[1]!==80)throw Error('Choose a PNG or JPEG image.');
+  return pngAsset(bytes);
+}
+async function pngAsset(bytes) {
+  const info=pngInfo(bytes);
   const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
   image.close();
   const data = await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Could not read the image.'));reader.readAsDataURL(new Blob([bytes],{type:'image/png'}));});
+  if(data.length>12000000)throw Error('Embedded PNG is too large. Reduce the image dimensions first.');
   return { id:crypto.randomUUID(), data, ...info };
 }
 

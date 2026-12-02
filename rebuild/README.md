@@ -1026,3 +1026,29 @@ maps; broader native recognition, text baseline lifting and runtime comparison
 remain unfinished. `node test/native-font-case.test.js` checks all 103 mapped
 families in lower/upper case. `node rebuild/test/native-font-case.browser.mjs`
 with `BASE_URL` checks native imports, rich text, classic rendering and PDF.
+
+
+### JPEG image input
+
+Inline, fixed-page and yi-go image choosers now accept PNG and JPEG; JPEG clipboard
+files use the same inline workflow. Baseline/progressive 8-bit grayscale and
+three-component JPEGs are decoded and embedded as PNG, including PNG image export
+and supported native PXP/PXC image interchange. This follows the original guide's
+image-input/internal-PNG workflow; exact FreeImage decoding remains unverified.
+
+JFIF inch/centimeter and EXIF IFD0 resolution preserve independent X/Y density.
+Missing physical density uses the existing web default of96DPI. Conflicting
+densities, non-square unitless pixels, EXIF rotation/mirroring, CMYK, other JPEG
+coding modes and malformed records reject before replacing document content.
+Apply orientation externally and save as PNG for the currently unsupported
+orientation cases. Input and embedded PNG size limits and16million-pixel limits
+remain enforced. Canvas conversion does not preserve JPEG metadata or color
+profiles; exact original color management and DPI defaults remain unverified.
+
+The PNG asset retains density and works with existing image adjustment,
+deduplication, undo, save/reopen and print workflows. Existing PNG imports retain
+their original bytes. Other original FreeImage formats remain incomplete.
+Run `node rebuild/test/jpeg-import.browser.mjs` with `BASE_URL` for decoding,
+metadata/rejection, all three choosers, clipboard, persistence and PDF checks.
+References: [JFIF specification](https://www.w3.org/Graphics/JPEG/jfif3.pdf),
+[EXIF tag definitions](https://www.w3.org/2003/12/exif/).

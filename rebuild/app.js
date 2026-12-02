@@ -35,7 +35,7 @@ import {
 } from "./document.js";
 import { collectFontCatalog } from "./font-inventory.js";
 import { Recovery } from "./recovery.js";
-import { importPNG, normalizePageImages } from "./page-images.js";
+import { importImage, normalizePageImages } from "./page-images.js";
 import { PageImageDialog } from "./page-image-dialog.js";
 import { VisualEditor } from "./editor.js";
 import { Dialogs } from "./dialogs.js";
@@ -1113,19 +1113,19 @@ $("#page-image-file").onchange = async e => {
   e.target.value = "";
   if (!file) return;
   try {
-    const asset = await importPNG(file);
+    const asset = await importImage(file);
     if (doc !== original || doc.html !== originalHtml || !documentOpen) { status("The document changed; choose the image again."); return; }
     const page=Math.min(imageTargetPage,editor.editors().length), target=editor.editors()[page-1];
     const warning=imageSizeWarning(asset,'page',parseFloat(getComputedStyle(target).width),0,doc.height*96);
     if(warning && !confirm(warning)){editor.restore();return;}
     pageImages.open(null, asset, page);
-  } catch (error) { status(error.message || "Could not decode the PNG image."); }
+  } catch (error) { status(error.message || "Could not decode the image."); }
 };
 async function chooseInlineImage(file, selection) {
   if (!file || !documentOpen) return;
   const original=doc, originalHtml=doc.html;
   try {
-    const asset=await importPNG(file);
+    const asset=await importImage(file);
     if (doc!==original || doc.html!==originalHtml || !documentOpen) { status("The document changed; choose the image again."); return; }
     const target=editor.selectionEditor(selection), style=getComputedStyle(target);
     const warning=imageSizeWarning(asset,'inline',parseFloat(style.width),parseFloat(style.lineHeight),0);
@@ -1135,7 +1135,7 @@ async function chooseInlineImage(file, selection) {
 }
 $("#inline-image-file").onchange=e=>{const file=e.target.files[0];e.target.value="";chooseInlineImage(file,inlineSelection);};
 $("#pages").addEventListener("paste",e=>{
-  const file=[...(e.clipboardData?.files||[])].find(f=>f.type==="image/png");
+  const file=[...(e.clipboardData?.files||[])].find(f=>["image/png","image/jpeg"].includes(f.type));
   if(!file)return;
   e.preventDefault();e.stopImmediatePropagation();chooseInlineImage(file,editor.selection()||editor.savedSelection);
 },true);
