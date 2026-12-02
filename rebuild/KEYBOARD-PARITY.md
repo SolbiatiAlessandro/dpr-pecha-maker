@@ -73,6 +73,44 @@ The row checks seed resolver state directly; they do not prove that every row
 is reachable through a real sequence. Full dispatcher integration, all event
 reset paths, exact stream edits, source identity and Sambhota remain open.
 
+## Sambhota composition contract
+
+A separate bounded check now covers preprocessing and handler `432490`. It
+executes the fingerprinted instructions but **intercepts** insertion,
+replacement, font lookup, status and Windows UI helpers. The prefix comparator
+uses a fixture implementation. The results establish handler decisions and
+state transitions, not actual stream edits, UI behavior or Windows parity.
+Extracted mapping tables, the executable and the harness remain private.
+
+| State or transition | Finding | Implementation consequence |
+| --- | --- | --- |
+| Preprocessing `432140` | Input is restricted to byte values 32–127 before map-specific translation. Maps 1 and 3 both turn `f` into the internal stack toggle. Their space/punctuation rules differ; map 2 uses its own byte translation table. Rejected input requests an alert and returns zero. | Apply the selected preprocessing path before composition. Do not map Unicode/IME text as byte input. |
+| Toggle and completion `432925–43295e` | The internal toggle flips the shared stack flag; internal `a` clears it. Both reset the composition count, saved row and apostrophe flag, while leaving prefix storage in memory. | Reset the complete logical transaction state. A stale prefix is not an active stack. |
+| Ordinary base `43282e–432924` | A sorted table contains 680 records of 43 bytes. The handler finds a one-character prefix and a font/glyph pair. It remembers the row even outside stack mode. Inside stack mode it sets count 1; the internal separator clears stack mode. | Keep the selected source row and font/glyph identity. Ordinary input can supply context for the next modifier. |
+| Stack extension `4326ca–4327a5` | Lookup starts from the remembered row, compares the existing prefix and the next byte, then selects the first matching continuation. A valid result updates the prefix/row/count and calls the replacement helper. | Composition rewrites prior content; it is not ordinary append-only typing. Test one-byte and existing-record replacement separately. |
+| Modifier handling `4325b2–4326c9` | Modifier entries contain font/glyph pairs. Internal apostrophe performs replacement, marks apostrophe state and increments the count without extending the prefix string. Repeating it requests an alert. Internal `u` completes the stack and has a different slot after apostrophe. Other supported modifiers call the insertion helper and finish composition. | Prefix length and composition count are different state variables. Preserve the special apostrophe/completion sequence through undo and cancellation. |
+| Invalid continuation | An unsupported table slot or missing continuation can alert and leave the existing stack active. A separate inconsistent-prefix/count branch clears mode, row and prefix, reports status and requests focus. | Do not implement one universal “failed lookup cancels” rule. Check the retained text, state and following key together. |
+| Ordinary `u` context `4327e1–432814` | Outside stack mode, a preceding stored byte can move the insertion position back by one. The comparison is signed: only values 23–127 take that branch; bytes 128–255 do not. | Test source-byte context rather than Unicode code points. Do not reinterpret the signed comparison as an unsigned range check. |
+
+Static inspection of helpers `432370` and `432410` further distinguishes a
+font-switch/insert/font-restore path from replacement of an ordinary byte or a
+six-byte font-qualified record. The state harness does not execute these
+helpers. Font-family suffix resolution, actual buffer mutation, caret placement,
+selection replacement and undo remain implementation requirements.
+
+The private check passes **12,500 bounded cases**: 768 preprocessing inputs,
+four toggle/completion states, 588 seeded prefix-extension rows, 10,880 seeded
+modifier slots, four sequence edges and all 256 preceding-byte values for the
+ordinary `u` branch. Seeded table checks do not prove live reachability. UI/helper
+calls are observed at their boundary, not verified as performed actions.
+
+Required original-runtime sequences include toggle on/off, valid and invalid
+continuations, completion, apostrophe twice, apostrophe then `u`, punctuation and
+space in each map, and typing after navigation/cancellation. Compare native
+saved records, current font, caret and subsequent input as well as converted
+Unicode. The existing TCC and Sambhota controls remain disabled; no new typing
+mode is enabled by these findings.
+
 ## Native export record form
 
 The native exporter now emits neutral font-qualified ST records for selected
