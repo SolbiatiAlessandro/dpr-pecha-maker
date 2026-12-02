@@ -1179,3 +1179,11 @@ Earlier notes called ST's extra bytes positioning offsets. The original writers
 use 127 in both fields; the inspected drawing path reads the font and glyph fields
 without using those bytes as offsets. Their broader semantics remain unverified. No
 positioning control or positioning-loss warning is inferred from these bytes.
+
+Native Sambhota font coverage remains partial. PXP/PXC/PXA imports reject
+recognized Sambhota font runs without a Unicode map before replacing the current
+document; the classic reader shows replacement glyphs and an explicit warning.
+Native export rejects those unmapped font names. Existing Dedris/Ededris maps
+are unchanged. Tests: `node test/native-sambhota-unmapped.test.js` and
+`node rebuild/test/native-sambhota.browser.mjs`. See KEYBOARD-PARITY.md for
+bounded font-resolution/stream evidence and remaining keyboard/runtime work.

@@ -55,7 +55,9 @@ function bodyHTML(parsed,current,warnings,images){
   const state={fontWeight:'400',fontStyle:'normal',textDecoration:'none',color:'#000000'},decor={underline:false,strike:false};
   function style(id){
     const name=parsed.fonts[id];if(!name)throw Error('Unresolved native PXC font reference.');
-    const legacy=(Pxp.legacyFontName(name,LEGACY_TABLE)!==null);let family=legacy?'Jomolhari':name;
+    const legacy=(Pxp.legacyFontName(name,LEGACY_TABLE)!==null);
+    if (!legacy && Pxp.isSambhotaFont(name)) throw Error('Native Sambhota font '+name+' has no Unicode mapping. The current document is unchanged.');
+    let family=legacy?'Jomolhari':name;
     if(/[;{}<>\x00-\x1f\x7f-\x9f]|url\s*\(|var\s*\(/i.test(family)){family='Times New Roman';warnings.add('An invalid native font name uses the serif fallback.');}
     const pt=size===null?current.size:size*(legacy?.75:1);
     if(pt<4||pt>144)throw Error('Native PXC text size is outside the supported 4–144 pt range.');

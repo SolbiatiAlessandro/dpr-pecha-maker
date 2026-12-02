@@ -85,7 +85,9 @@ export function readNativeRichText(bytes,parsed,current,warnings=new Set(),yigo=
     const flush=()=>{if(!pending)return;const span=document.createElement('span');Object.assign(span.style,last);span.textContent=pending;root.append(span);pending='';};
     function emit(text,id){
       const name=parsed.fonts[id]||(!text.trim()?current.font:null);if(!name)throw Error('Unresolved native annotation font reference.');
-      let family=(Pxp.legacyFontName(name,LEGACY_TABLE)!==null)?'Jomolhari':name;
+      const legacy=Pxp.legacyFontName(name,LEGACY_TABLE)!==null;
+      if (!legacy && Pxp.isSambhotaFont(name)) throw Error('Native Sambhota font '+name+' has no Unicode mapping. The current document is unchanged.');
+      let family=legacy?'Jomolhari':name;
       if(/[;{}<>\x00-\x1f\x7f-\x9f]|url\s*\(|var\s*\(/i.test(family)){family='Times New Roman';warnings.add('An invalid native font name uses the serif fallback.');}
       const style={fontFamily:JSON.stringify(family),fontWeight:state.bold?'700':'400',fontStyle:state.italic?'italic':'normal',textDecoration:[state.underline?'underline':'',state.strike?'line-through':''].filter(Boolean).join(' ')||'none',color:state.color};
       if(JSON.stringify(style)!==JSON.stringify(last)){flush();last=style;}

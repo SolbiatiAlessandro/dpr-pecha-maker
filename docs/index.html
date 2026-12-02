@@ -4593,6 +4593,10 @@ const Pxp = (() => {
     return names.get(foldFontName(name)) ?? null;
   }
 
+  // Original Sambhota families use eight base slots, three suffixed sets,
+  // and vowel/symbol slots. Recognition does not imply a Unicode mapping.
+  const isSambhotaFont = name => typeof name === 'string' && /^(?:Dedris|Ededris|Drutsa|Khamdris|Ume)-(?:[a-h][1-3]?|vowa|syma)$/i.test(name);
+
   function indexOf(b, needle, from = 0) {
     outer: for (let i = from; i <= b.length - needle.length; i++) {
       for (let j = 0; j < needle.length; j++) if (b[i + j] !== needle.charCodeAt(j)) continue outer;
@@ -4718,6 +4722,12 @@ const Pxp = (() => {
         warnings.add('Some native legacy-font glyphs could not be converted and appear as �. Check them against the original.');
         return '�';
       }
+      if (isSambhotaFont(name)) {
+        if (c === 32) return ' ';
+        unknown[name + ':' + c] = (unknown[name + ':' + c] || 0) + 1;
+        warnings.add('Some native Sambhota fonts have no Unicode mapping. Unconverted glyphs appear as �; keep the original file.');
+        return '�';
+      }
       const charset = fontCharsets[fontId] ?? 0, page = charsetPages[charset];
       let text = null;
       if (page) {
@@ -4779,7 +4789,7 @@ const Pxp = (() => {
       } else if (c === 9) {
         flushBytes(); append('\t', font);
       } else {
-        if (Object.hasOwn(fonts,font) && fonts[font] && multibyteLabels[fontCharsets[font]] && legacyFontName(fonts[font],table)===null) {
+        if (Object.hasOwn(fonts,font) && fonts[font] && multibyteLabels[fontCharsets[font]] && legacyFontName(fonts[font],table)===null && !isSambhotaFont(fonts[font])) {
           pending.push(c); if (pending.length >= 16384) flushBytes(false);
         } else append(map(font, c), font);
       }
@@ -5340,6 +5350,7 @@ const Pxp = (() => {
       return bytes;
     };
     const fontId = (name,charset=0) => {
+      if (isSambhotaFont(name) && legacyFontName(name,table)===null) throw new Error('Native Sambhota font '+name+' has no Unicode mapping. Choose a supported font before exporting.');
       if (['Jomolhari','Noto Serif Tibetan'].includes(name) || (legacyFontName(name,table)!==null)) {
         name = 'Times New Roman'; warnings.add('Tibetan text uses native TCC font slots; select a compatible TCC family in Windows. Latin text in a Tibetan web font uses Times New Roman. Exact glyph shapes are unverified.');
       }
@@ -5472,7 +5483,7 @@ const Pxp = (() => {
   const writeAnnotations=(doc,Engine,table)=>writeNative(doc,Engine,table);
   const writeContent=(doc,Engine,table,measure,imageScope)=>writeNative(doc,Engine,table,'pxc',measure,imageScope);
   const writeDocument=(doc,Engine,table,measure)=>writeNative(doc,Engine,table,'pxp',measure);
-  return { parse, readImages, decodeStream, eventsToText, toDoc, load, writeTemplate, writeAnnotations, writeContent, writeDocument, legacyFontName };
+  return { parse, readImages, decodeStream, eventsToText, toDoc, load, writeTemplate, writeAnnotations, writeContent, writeDocument, legacyFontName, isSambhotaFont };
 })();
 if (typeof module !== 'undefined') module.exports = Pxp;
 

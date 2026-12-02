@@ -111,6 +111,43 @@ saved records, current font, caret and subsequent input as well as converted
 Unicode. The existing TCC and Sambhota controls remain disabled; no new typing
 mode is enabled by these findings.
 
+## Sambhota font resolution and stream records
+
+A subsequent private fixture executes `4321e0`, document-font lookup `413630`,
+`432370`/`432410`, record insertion `411e10`, buffer mutation `411cf0` and its
+memory mover. Text/font buffers are preallocated; C string comparison functions
+are fixture implementations. Font creation, allocation, Windows APIs, UI,
+saving and rendering are outside the check.
+
+The family resolver retains the Ededris-, Drutsa-, Khamdris- or Ume- prefix when
+its case-sensitive prefix check matches, otherwise constructing a Dedris- name.
+It appends a selected suffix and looks up the resulting document font with
+case-insensitive name plus charset matching. These are distinct checks: making
+all family selection case-insensitive would change this inspected path. Missing
+font creation and actual installed-font availability remain unverified.
+
+For a glyph in another font, ordinary insertion emits a font-change record,
+the glyph byte and a font-restore record. The caret stays before the restoring
+record. Stack replacement instead uses a neutral six-byte ST record, replacing
+either one ordinary glyph byte or an existing six-byte record. Both preserve
+trailing text in the bounded fixture; the active document-font slot remains
+unchanged. This is stronger evidence than observing helper calls, but does not
+establish real selection, undo, native opening or runtime behavior.
+
+The fixture passes 441 checks: 170 family/suffix resolutions, 170 lookups with
+case-varied font entries, one prefix-fallback case and 100 complete stream
+sequences across five families with and without trailing text. It covers base
+input, stack replacement, invalid continuation, apostrophe/completion,
+ordinary modifiers, separator and font restoration.
+
+The existing independent conversion tables cover only part of these families.
+Native imports now reject runs in recognized Sambhota font slots without a
+Unicode mapping instead of interpreting their bytes as Latin text. The classic
+reader shows replacement markers and a mapping warning; native export also
+rejects unmapped font names. Supported Dedris/Ededris conversion remains intact.
+This handles a file-conversion defect; it does not supply missing mappings or
+enable live keyboard input. Unmapped-family RTF conversion still needs review.
+
 ## Native export record form
 
 The native exporter now emits neutral font-qualified ST records for selected
