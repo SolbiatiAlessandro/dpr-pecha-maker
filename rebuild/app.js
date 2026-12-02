@@ -650,7 +650,7 @@ async function execute(command) {
     },
     about: () =>
       alert(
-        "MakePecha — an independent web rebuild of the PechaMaker desktop workflow.\n\nBased on the original v2.0 guide and v2.9 resource labels. Native runtime parity has not yet been verified. Disabled commands are not implemented. Files save as .pecha-web, not native .pxp.\n\nOriginal PechaMaker: Frederick Johnson / pechamaker.com.",
+        "MakePecha — an independent web rebuild of the PechaMaker desktop workflow.\n\nBased on the original v2.0 guide and v2.9 resource labels. Native runtime parity has not yet been verified. Some original features remain unavailable. Save uses .pecha-web. Experimental native exports are available from the File menu; compatibility limits still apply.\n\nOriginal PechaMaker: Frederick Johnson / pechamaker.com.",
       ),
   };
   actions[command]?.();
