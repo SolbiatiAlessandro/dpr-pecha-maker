@@ -87,7 +87,8 @@ const Pxp = (() => {
 
   // Turns a coded byte stream into a list of events.
   //   0x11 op a b c 0x11   format code (font, size, style, colour, alignment)
-  //   0x14 x font ch y 0x14  stack character taken from another font of the set
+  //   0x14 pad font ch pad 0x14  stack character from another font of the set
+  // Original writers use 127 for both pad bytes; no positioning meaning is established.
   // Windows font charset values map to standard code pages. DBCS bytes are
   // decoded together, ending at native records rather than crossing their boundaries.
   const charsetPages = {0:1252,1:1252,77:10000,161:1253,162:1254,163:1258,177:1255,178:1256,186:1257,204:1251,222:874,238:1250};
@@ -128,6 +129,12 @@ const Pxp = (() => {
     const flush = () => { if (buf) { ev.push({ t: 'text', s: buf, font: bufFont }); buf = ''; } };
     const append = (text, id) => { if (id !== bufFont) flush(); bufFont = id; buf += text; };
     const map = (fontId, c) => {
+      if (!Object.hasOwn(fonts,fontId) || !fonts[fontId]) {
+        const key = `missing font ${fontId}:${c}`;
+        unknown[key] = (unknown[key] || 0) + 1;
+        warnings.add('Some native glyphs reference a missing font and appear as �. Check the source file against the original.');
+        return '�';
+      }
       const name = fonts[fontId] || '';
       const key = legacyFontName(name,table), t = key === null ? null : table[key];
       if (t) {
@@ -198,7 +205,7 @@ const Pxp = (() => {
       } else if (c === 9) {
         flushBytes(); append('\t', font);
       } else {
-        if (multibyteLabels[fontCharsets[font]] && legacyFontName(fonts[font],table)===null) {
+        if (Object.hasOwn(fonts,font) && fonts[font] && multibyteLabels[fontCharsets[font]] && legacyFontName(fonts[font],table)===null) {
           pending.push(c); if (pending.length >= 16384) flushBytes(false);
         } else append(map(font, c), font);
       }

@@ -1151,8 +1151,24 @@ use the shared writer. Mixed Latin/Tibetan text still changes the active font
 when required.
 
 This generates canonical glyph choices from the existing independent conversion
-tables. It does not preserve imported byte aliases or custom ST offsets, enable
+tables. It does not preserve imported byte aliases or noncanonical ST padding bytes, enable
 TCC/Sambhota typing, or establish original Windows rendering/input parity.
 `node test/native-stack-export.test.js` checks byte structure and all four
 subfonts. `BASE_URL=... node rebuild/test/native-stack-export.browser.mjs` checks
 downloads, modern reopening, rich text, subsequent editing and PDF.
+
+
+### Missing native font references
+
+The shared reader now shows a replacement character and a missing-font warning
+when a glyph refers to an absent font-table entry, instead of silently decoding
+it as Windows-1252. This covers ordinary text and ST glyphs in the classic
+reader, including annotations; the modern importer continues to reject such
+references without replacing the document. Defined fonts retain their existing
+charset conversion. `native-missing-font.test.js` and
+`native-missing-font.browser.mjs` cover this distinction.
+
+Earlier notes called ST's extra bytes positioning offsets. The original writers
+use 127 in both fields; the inspected drawing path reads the font and glyph fields
+without using those bytes as offsets. Their broader semantics remain unverified. No
+positioning control or positioning-loss warning is inferred from these bytes.
