@@ -1128,3 +1128,13 @@ can be independently compared with Pillow using the generated BMP/PNG pairs.
 References: [BITMAPINFOHEADER](https://learn.microsoft.com/en-us/previous-versions/dd183376(v=vs.85)),
 [bitmap storage](https://learn.microsoft.com/en-us/windows/win32/gdi/bitmap-storage),
 [BITMAPFILEHEADER](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapfileheader).
+
+
+### Original keyboard mapping research
+
+[Keyboard parity findings](KEYBOARD-PARITY.md) distinguish the existing Unicode,
+LOCKED Kbd and converted character-palette features from original TCC/Sambhota
+input. Targeted 2.9 analysis establishes stateful stacking, contextual vowels,
+prior-byte edits and distinct Sambhota preprocessing. A single-key conversion
+lookup is insufficient. The two original mapping controls remain disabled; full
+state transitions, source-font identity and native runtime comparison are open.
