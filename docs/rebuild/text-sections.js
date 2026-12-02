@@ -91,14 +91,42 @@ export function captureSectionStarts(editors, oldSections, sections) {
   return host.innerHTML;
 }
 
+// Box-attached images do not reserve text width. With unchanged opening counts
+// and no parity-dependent yi-go, a text keeps its rendered page span when moved.
+// Text-column attachments and active yi-go need a different reflow-aware model.
+export function imageReorderError(d) {
+  if (!d.pageImages?.length) return '';
+  if (d.pageImages.some(p=>[2,4].includes(p.slot))) return 'Reading-order changes with fixed-page images attached to the text column are not supported yet.';
+  if (d.yiGo?.enabled && (d.yiGo.mode==='image' ? d.yiGo.image : d.yiGo.html)) return 'Turn off yi-go before moving texts with fixed-page images; yi-go can change page lengths after a move.';
+  return '';
+}
+
 // Reorder complete logical chunks, not their rendered page fragments. Keep any
 // unsectioned preface in place and preserve every paragraph/atom within a text.
-export function reorderSections(d, order) {
+export function reorderSections(d, order, pageCount = null) {
   if (!anchoredVolume(d) || !Array.isArray(order) || order.length!==d.volume.sections.length ||
       new Set(order).size!==order.length || order.some(id=>!d.volume.sections.some(s=>s.anchor===id)))
     throw Error('Save content boundaries for every text before changing reading order.');
   validateSectionAnchors(d);
-  if(d.pageImages?.length)throw Error('Reading-order changes with fixed-page images are not supported yet.');
+  const imageError=imageReorderError(d);if(imageError)throw Error(imageError);
+  let movedImages=null, imageStarts=null;
+  if(d.pageImages?.length){
+    if(!Number.isInteger(pageCount)||pageCount<1||pageCount>9999)throw Error('Current rendered pages are needed to move fixed-page images.');
+    const spans=new Map(),sections=d.volume.sections;
+    sections.forEach((section,i)=>{
+      const end=sections[i+1]?.start||pageCount+1;
+      if(!Number.isInteger(section.start)||section.start<1||section.start>=end||end>pageCount+1)throw Error('Text page ranges are not ready for image moves.');
+      spans.set(section.anchor,end-section.start);
+    });
+    imageStarts=new Map();let next=sections[0].start;
+    for(const id of order){imageStarts.set(id,next);next+=spans.get(id);}
+    movedImages=d.pageImages.map(image=>{
+      // Unsectioned preface and future assignments have no text to follow.
+      const owner=sections.findLast(s=>s.start<=image.page);
+      if(!owner||image.page>pageCount)return {...image};
+      return {...image,page:imageStarts.get(owner.anchor)+image.page-owner.start};
+    });
+  }
   const host=document.createElement('div');host.innerHTML=d.html;
   const preface=[],chunks=new Map();let chunk=preface;
   for(const p of [...host.children]){
@@ -109,5 +137,5 @@ export function reorderSections(d, order) {
   // These increasing values are only a valid provisional cache. The physical
   // layout pass replaces them before labels, saves or printing are presented.
   const starts=d.volume.sections.map(s=>s.start);
-  return {html:host.innerHTML,sections:order.map((id,i)=>({...d.volume.sections.find(s=>s.anchor===id),start:starts[i]}))};
+  return {html:host.innerHTML,sections:order.map((id,i)=>({...d.volume.sections.find(s=>s.anchor===id),start:imageStarts?.get(id)??starts[i]})),...(movedImages?{pageImages:movedImages}:{})};
 }

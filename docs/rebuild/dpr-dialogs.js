@@ -1,6 +1,6 @@
 import {endLabelWarning} from './end-labels.js';
 import {clone,sanitizeHTML} from './document.js';
-import {anchoredVolume,captureSectionStarts,materializeSectionBreaks,reorderSections} from './text-sections.js';
+import {anchoredVolume,captureSectionStarts,materializeSectionBreaks,reorderSections,imageReorderError} from './text-sections.js';
 import {roleNames,normalizeTextStyles,normalizeVolume} from './dpr-settings.js';
 export class DPRDialogs{
   constructor(getDoc,setDoc,checkpoint,editor){
@@ -30,7 +30,8 @@ export class DPRDialogs{
       let reordered=null;
       if(this.orderChanged()){
         if(!keep||!this.canReorder())throw Error('Save or cancel the reading-order change before changing text boundaries.');
-        reordered=reorderSections({...this.getDoc(),html:this.editor.collect()},sections.map(s=>s.anchor));
+        if(this.getDoc().pageImages.length && sections.some(s=>{const old=this.getDoc().volume.sections.find(x=>x.anchor===s.anchor);return old.title!==s.title||old.fancy!==s.fancy;}))throw Error('Save opening page counts separately before moving texts with fixed-page images.');
+        reordered=reorderSections({...this.getDoc(),html:this.editor.collect()},sections.map(s=>s.anchor),this.editor.editors().length);
         sections=sections.map((s,i)=>({...s,start:reordered.sections[i].start}));
       }
       const volume=normalizeVolume({sections,labels:this.volume.querySelector('[name=labels]').checked,labelSize:Number(this.volume.querySelector('[name=labelSize]').value),orientation:this.volume.querySelector('[name=orientation]').value});
@@ -39,7 +40,7 @@ export class DPRDialogs{
       let html=reordered?.html??this.editor.collect();
       if(!reordered && keep && sections.length)html=sanitizeHTML(captureSectionStarts(this.editor.editors(),this.getDoc().volume.sections,volume.sections));
       else if(!reordered && anchoredVolume(this.getDoc())){const host=document.createElement('div');host.innerHTML=html;materializeSectionBreaks(host);html=sanitizeHTML(host.innerHTML);}
-      return {volume,html};
+      return {volume,html,...(reordered?.pageImages?{pageImages:reordered.pageImages}:{})};
     });};
   }
   apply(dialog,read){try{const values=read();this.checkpoint();const d=clone(this.getDoc());Object.assign(d,values);if(values.html!==undefined&&values.html!==this.getDoc().html)this.editor.savedSelection=null;this.setDoc(d);dialog.close();}catch(e){dialog.querySelector('.dpr-error').textContent=e.message;}}
@@ -47,7 +48,7 @@ export class DPRDialogs{
   orderChanged(){const rows=this.rows(),sections=this.getDoc().volume.sections;return rows.length===sections.length && rows.every(r=>sections.some(s=>s.anchor&&s.anchor===r.dataset.anchor)) && rows.some((r,i)=>r.dataset.anchor!==sections[i].anchor);}
   canReorder(){
     const d=this.getDoc(),rows=this.rows();
-    return this.volume.querySelector('[name=anchored]').checked && !this.editor.wrapToWindow && !d.pageImages.length && rows.length>1 && rows.length===d.volume.sections.length && rows.every(r=>d.volume.sections.some(s=>s.anchor&&s.anchor===r.dataset.anchor&&s.start===Number(r.querySelector('[name=start]').value)));
+    return this.volume.querySelector('[name=anchored]').checked && !this.editor.wrapToWindow && !imageReorderError(d) && rows.length>1 && rows.length===d.volume.sections.length && rows.every(r=>d.volume.sections.some(s=>s.anchor&&s.anchor===r.dataset.anchor&&s.start===Number(r.querySelector('[name=start]').value)));
   }
   move(row,direction){
     if(!this.canReorder())return;
@@ -76,7 +77,7 @@ export class DPRDialogs{
       row.querySelector('[data-remove]').disabled=changed;
     });
     this.volume.querySelector('#add-volume-text').disabled=changed;this.volume.querySelector('[name=anchored]').disabled=changed;
-    this.volume.querySelector('#text-order-status').textContent=changed?'Reading order changed. Save to recalculate pages. Save or cancel before adding or removing texts.':this.getDoc().pageImages.length?'Reading-order changes with fixed-page images are not supported yet. Inline images move with their text.':this.editor.wrapToWindow?'Turn off Wrap to Window to change reading order.':can?'Move up or down changes the reading order of whole texts when you save.':'Save at least two texts with Keep starts with text enabled to change reading order.';
+    this.volume.querySelector('#text-order-status').textContent=changed?'Reading order changed. Save to recalculate pages. Save or cancel before adding or removing texts.':imageReorderError(this.getDoc())?imageReorderError(this.getDoc()):this.editor.wrapToWindow?'Turn off Wrap to Window to change reading order.':can?(this.getDoc().pageImages.length?'Box-attached images move to the same page within their text. Preface and future-page images stay on their current page. Save opening page counts separately.':'Move up or down changes the reading order of whole texts when you save.'):'Save at least two texts with Keep starts with text enabled to change reading order.';
   }
   openStyles(){const s=this.getDoc().textStyles;this.styles.querySelector('[name=baseSize]').value=s.baseSize;for(const field of this.styles.querySelectorAll('[data-role]')){const role=s.roles[field.dataset.role];for(const key of ['font','scale'])field.querySelector('[name='+key+']').value=role[key];field.querySelector('[name=bold]').checked=role.bold;}this.styles.querySelector('.dpr-error').textContent='';this.styles.showModal();}
   openVolume(){this.volume.querySelector('#text-fit-status').textContent=endLabelWarning(this.editor.root);const v=this.getDoc().volume;this.volume.querySelector('[name=anchored]').checked=anchoredVolume(this.getDoc());this.volume.querySelector('#volume-rows').replaceChildren();for(const s of v.sections)this.row(s);for(const key of ['labelSize','orientation'])this.volume.querySelector('[name='+key+']').value=v[key];this.volume.querySelector('[name=labels]').checked=v.labels;this.updateStarts();this.volume.querySelector('.dpr-error').textContent='';this.volume.showModal();}
