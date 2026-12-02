@@ -183,6 +183,7 @@ export function loadDocument(input) {
     );
   const d = newDocument();
   if (input.number && Object.hasOwn(input.number, 'font')) validateNumberFont(input.number.font);
+  if (input.line && Object.hasOwn(input.line, 'raise')) validateTibetanRaise(input.line.raise);
   // Only known settings are accepted; prototype-bearing objects and arbitrary CSS are not used.
   function merge(target, source) {
     for (const key of Object.keys(target)) {
@@ -211,6 +212,7 @@ export function loadDocument(input) {
 }
 export function validate(d) {
   validateNumberFont(d.number.font);
+  validateTibetanRaise(d.line.raise);
   normalizeTextStyles(d.textStyles);
   normalizeVolume(d.volume);
   validateSectionAnchors(d);
@@ -284,6 +286,10 @@ export function validate(d) {
   }
   bounded(d.number.start, 0, 9999, "Beginning page number");
   bounded(d.folio.start, 0, 999, "Beginning folio number");
+}
+export function validateTibetanRaise(value) {
+  if (!Number.isFinite(value) || value < -2 || value > 2)
+    throw Error('Tibetan Font Adjustment must be between -2 and 2 inches.');
 }
 export function validateNumberFont(font) {
   if (typeof font !== 'string' || !font.trim() || font.length > 128 ||

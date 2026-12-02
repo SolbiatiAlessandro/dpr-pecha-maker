@@ -986,3 +986,24 @@ phrase. Screen and print use the same orientation. This is a DPR extension,
 not evidence of original Windows behavior. Optical alignment and physical print
 comparison remain open. Run `node rebuild/test/phrase-orientation.browser.mjs`
 with `BASE_URL` for geometry, history, rich-text persistence and print checks.
+
+
+### Tibetan adjustment for images (partial support)
+
+Format → Line → Tibetan Font Adjustment now shows the document's saved value
+and lets you change it between -2 and 2 inches, the existing supported web layout
+range. This shared offset raises inline and yi-go images whose Add Tibetan Font
+Adjustment option is selected. Unchecked images keep their own vertical offset.
+Apply, Cancel, undo/redo, recovery and print use the same saved setting. Full web,
+web layout and supported native PXT/PXP files retain it; content-only files keep
+the receiving layout's value. Malformed full-file values reject before replacing
+the document; older files without the field retain the historical 0.11 default.
+
+The original guide (sections 5.3.2 and image adjustments) describes a shared
+adjustment for recognized legacy Tibetan fonts and opted-in images. Targeted
+2.9 static analysis confirms the inch value, vertical-DPI conversion and image
+addition. This increment exposes the existing image behavior. It does not apply
+a speculative lift to Unicode Tibetan text: native font recognition, text lifting,
+GDI rounding and original runtime comparison remain incomplete. The dialog states
+that scope. Run `node rebuild/test/tibetan-adjustment.browser.mjs` with `BASE_URL`
+for UI/history, validation, persistence, image opt-in, recovery and print checks.
