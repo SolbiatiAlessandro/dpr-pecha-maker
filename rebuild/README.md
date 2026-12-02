@@ -969,3 +969,20 @@ inset are not automatically changed.
 Run `node rebuild/test/number-placement.browser.mjs` with `BASE_URL` for baseline,
 rotation, one/four-digit width, font/size, inset, double frame, squeeze, narrow
 viewport, save and print checks. Original runtime verification remains open.
+
+
+### Fixed folio phrase orientation (DPR extension)
+
+Texts in volume → Tibetan number orientation now applies to rich fixed folio
+phrases as well as ordinary numbers. Inward and outward modes center the phrase
+on the end-box midpoint and retain its fonts, color, emphasis and authored size.
+Original vertical layout restores the existing fixed-phrase orientation and
+position. Phrases still appear only on their original front pages, including
+titles, and do not gain a number or Jyon suffix.
+
+Full/content web saves retain the orientation. End-box names fit around the
+oriented phrase; an impossible fit with names still warns without shrinking the
+phrase. Screen and print use the same orientation. This is a DPR extension,
+not evidence of original Windows behavior. Optical alignment and physical print
+comparison remain open. Run `node rebuild/test/phrase-orientation.browser.mjs`
+with `BASE_URL` for geometry, history, rich-text persistence and print checks.

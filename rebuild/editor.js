@@ -1090,8 +1090,10 @@ export class VisualEditor {
         top: boxTop + boxH / 2 + "px",
         fontSize: d.folio.size + "pt",
       });
-      if(d.volume?.orientation!=='legacy' && d.volume?.orientation && !d.folio.rhinoEnabled){
+      if(d.volume?.orientation!=='legacy' && d.volume?.orientation){
+        f.classList.add('folio-oriented');
         f.style.writingMode='horizontal-tb';f.style.whiteSpace='nowrap';
+        f.style.transformOrigin='center';
         f.style.transform=`translate(-50%, -50%) rotate(${d.volume.orientation==='inward'?90:-90}deg)`;
         f.style.left=box.left+Math.max(d.folio.inset*PX,t.outer*PX*.25)+'px';
       }

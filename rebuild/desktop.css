@@ -493,6 +493,7 @@ label {
   transform-origin: 0 0;
 }
 .folio-phrase > span { display:block; transform:translate(-50%, 0); }
+.folio-phrase.folio-oriented > span { transform:none; }
 .page-number {
   writing-mode: horizontal-tb;
   white-space: pre;
