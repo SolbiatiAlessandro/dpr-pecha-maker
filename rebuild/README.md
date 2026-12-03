@@ -1264,9 +1264,9 @@ phrase destinations; external HTML still discards source metadata.
 
 Both ends of a retained slice must lie on whole source-glyph boundaries. A
 selection cutting inside one multi-codepoint glyph loses source metadata for
-that copied run and exports from Unicode. Cutting still invalidates affected
-source-document runs under the existing edit policy; undo restores them. This
-does not yet preserve unaffected glyphs within an edited run. Native OS clipboard and original
+that copied run and exports from Unicode. Body Cut retains unchanged prefix/suffix records at whole-glyph boundaries;
+undo restores the original. Other edits still have bounded retention as detailed
+below. Native OS clipboard and original
 Windows selection semantics remain unverified. Tests:
 `node test/native-glyph-slice.test.js` and
 `BASE_URL=... node rebuild/test/glyph-clipboard.browser.mjs`.
@@ -1284,7 +1284,7 @@ selections retain text but discard that copied run's source metadata.
 Only selections wholly inside the emitting field are handled. Copy works on a
 detached clone; Cut uses the field's browser undo transaction. Cancel discards the
 draft and Apply/OK creates the ordinary document undo step. Editing the surviving
-run still follows existing source-record invalidation. Plain text and HTML are
+field-local run still follows existing source-record invalidation. Plain text and HTML are
 also supplied; external HTML paste still strips original glyph records.
 
 The guide permits another text entry field as an annotation's copy source.
@@ -1292,3 +1292,25 @@ Native OS clipboard formats, original font metrics and Windows behavior remain
 unverified. Browser checks use ClipboardEvent/DataTransfer fixtures, not an
 inter-application OS clipboard. Test:
 `BASE_URL=... node rebuild/test/annotation-copy.browser.mjs`.
+
+
+### Retain source glyphs around body replacements
+
+Replacing a selected native/RTF run in the body now preserves the exact source
+records for its unchanged prefix and suffix when the retained ends are whole
+glyph boundaries. This includes typing, selection deletion, Cut, internal rich
+paste, paragraph/soft breaks, locked-font insertion and the editor's cross-page
+replacement path. A selected source run uses the same one-host IME staging and
+cancellation/undo path as a cross-page selection. New typed text inherits style,
+never the old glyph records, even if its Unicode equals the replaced text.
+
+The slicer uses exact logical offsets so equal Unicode aliases remain distinct.
+Cut's packet and the surviving body fragments are validated separately. A fragment
+cut inside a source glyph loses its source records and re-encodes from Unicode.
+If an edit joins a combining sequence across a retained boundary, the touching
+run also drops its source records so equivalent text wrappers can merge into a
+single shaping run; this preserves combining marks in PDF text extraction.
+Ordinary collapsed-caret browser edits, field-local deletion, mixed/long RTF and
+RTF-export byte identity remain outside this scope. Original native keyboard and
+Windows behavior remain unverified. Test:
+`BASE_URL=... node rebuild/test/glyph-edit.browser.mjs`.

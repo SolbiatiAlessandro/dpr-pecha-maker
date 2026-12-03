@@ -85,3 +85,13 @@ dialog cancellation/application. All27annotation fields have browser coverage.
 See [annotation-clipboard.js](annotation-clipboard.js) and
 [annotation-copy.browser.mjs](test/annotation-copy.browser.mjs).
 This does not establish original Windows clipboard behavior.
+
+
+Body replacement now slices and preserves whole-glyph source records for the
+unchanged prefix/suffix: selected typing/deletion, Cut, rich paste, line/paragraph
+breaks, locked insertion and staged selected IME. New typed text never inherits
+source identity. Automatic cross-page ranges use reconstructed logical offsets.
+Combining joins discard touching source records to preserve one shaping run.
+Ordinary collapsed browser edits, field-local deletion and mid-glyph retained
+fragments remain outside this scope. See [glyph-edit.browser.mjs](test/glyph-edit.browser.mjs).
+Original Windows behavior remains unverified; all36 gates remain open.

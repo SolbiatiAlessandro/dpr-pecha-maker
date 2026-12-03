@@ -25,6 +25,32 @@ const textNodes = (root) => {
   while (w.nextNode()) if (w.currentNode.length) nodes.push(w.currentNode);
   return nodes;
 };
+function selectedNativeGlyphs(root) {
+  const selection=getSelection();
+  if(!selection?.rangeCount||selection.isCollapsed)return false;
+  const range=selection.getRangeAt(0);
+  return root.contains(range.startContainer)&&root.contains(range.endContainer)&&
+    [...root.querySelectorAll('[data-native-glyphs]')].some(span=>range.intersectsNode(span));
+}
+// A newly joined combining sequence needs one shaping run. Discard source
+// identity for runs crossing a resulting grapheme boundary before compaction.
+function releaseJoinedGlyphs(root) {
+  let text='',released=false;const runs=[];
+  function walk(node){
+    if(node.nodeType===Node.TEXT_NODE){text+=node.data;return;}
+    if(node.nodeType!==Node.ELEMENT_NODE)return;
+    if(node.tagName==='BR'){text+='\n';return;}
+    const start=text.length;
+    for(const child of node.childNodes)walk(child);
+    if(node.hasAttribute('data-native-glyphs'))runs.push({node,start,end:text.length});
+  }
+  walk(root);if(!runs.length)return false;
+  const boundaries=new Set(textBoundaries(text));
+  for(const {node,start,end}of runs)if(!boundaries.has(start)||!boundaries.has(end)){
+    node.removeAttribute('data-native-glyphs');released=true;
+  }
+  return released;
+}
 // Joining equivalent insertion runs keeps combining sequences in one text
 // node. Chromium can paint split clusters correctly but lose their marks in
 // PDF text mappings. Never merge image/shad or other semantic wrappers.
@@ -175,9 +201,9 @@ function fragmentAt(p, start, end) {
 }
 // Editing ranges include BR positions; pagination's text-only slices above
 // intentionally use a separate boundary policy. Trim a clone to retain runs.
-function fragmentBetween(p, start, end, clipboard=false) {
+function fragmentBetween(p, start, end, retainGlyphs=false) {
   const copy = p.cloneNode(true), r = document.createRange();
-  if(clipboard)sliceNativeGlyphClipboard(copy,start?.offset??0,end?.offset??p.textContent.length);
+  if(retainGlyphs)sliceNativeGlyphClipboard(copy,start?.offset??0,end?.offset??p.textContent.length);
   if (end) {
     r.setStart(...point(copy, end.offset, end.breaks));
     r.setEnd(copy, copy.childNodes.length); trimFragmentRange(r, copy, "start");
@@ -227,7 +253,7 @@ export class VisualEditor {
       const selection = getSelection(), range = selection.rangeCount ? selection.getRangeAt(0) : null;
       const selectedAtom = range && !selection.isCollapsed &&
         [...root.querySelectorAll(inlineAtom)].some(image => range.intersectsNode(image));
-      if ((this.lockedKeyboard || this.spansPages() || selectedAtom) && this.replaceAcrossPages({ text: "\u200b", notify: false, force: true, ...this.typingFormat() })) {
+      if ((this.lockedKeyboard || this.spansPages() || selectedAtom || selectedNativeGlyphs(root)) && this.replaceAcrossPages({ text: "\u200b", notify: false, force: true, ...this.typingFormat() })) {
         const end = this.selection().focus;
         this.restore({ anchor: { ...end, offset: end.offset - 1 }, focus: end });
         this.doc.html = original.html;
@@ -249,7 +275,7 @@ export class VisualEditor {
     });
     root.addEventListener("beforeinput", (e) => {
       if (this.composition || e.isComposing) return;
-      if (this.spansPages()) {
+      if (this.spansPages() || selectedNativeGlyphs(root)) {
         const changes = {
           insertText: { text: e.data || "" },
           insertReplacementText: { text: e.data || "" },
@@ -262,7 +288,7 @@ export class VisualEditor {
         const change = e.inputType.startsWith("delete") ? { text: "" } : changes[e.inputType];
         if (change) {
           e.preventDefault();
-          this.replaceAcrossPages({...change, ...(['insertText','insertReplacementText'].includes(e.inputType) ? this.typingFormat() : {})});
+          this.replaceAcrossPages({...change, force:true, ...(['insertText','insertReplacementText'].includes(e.inputType) ? this.typingFormat() : {})});
           return;
         }
       }
@@ -738,8 +764,8 @@ export class VisualEditor {
     const { host, selection: s } = this.logicalSelection();
     if (!s?.anchor || !s.focus) return false;
     const originals = [...host.children], first = originals[s.anchor.block], last = originals[s.focus.block];
-    const prefix = fragmentBetween(first, null, s.anchor);
-    const suffix = fragmentBetween(last, s.focus, null);
+    const prefix = fragmentBetween(first, null, s.anchor, true);
+    const suffix = fragmentBetween(last, s.focus, null, true);
     // A decoration on P propagates through descendants even when a child says
     // "none". Keep it on the surrounding text when fixed-font typing opts out.
     if (!inheritStyle) for (const fragment of [prefix,suffix]) {
@@ -770,7 +796,11 @@ export class VisualEditor {
         }
         // Plain text replacement inherits the insertion run's formatting.
         for (const format of inheritStyle ? formats : []) {
-          const wrap = format.cloneNode(false); wrap.append(content); content = wrap;
+          const wrap = format.cloneNode(false);
+          // New input inherits style, never the replaced run's glyph identity,
+          // even when it happens to decode to exactly the same Unicode text.
+          wrap.removeAttribute('data-native-glyphs');
+          wrap.append(content); content = wrap;
         }
         p.append(content); incoming.append(p);
       }
@@ -782,7 +812,10 @@ export class VisualEditor {
     inserted[0].prepend(...prefix.childNodes);
     inserted.at(-1).append(...suffix.childNodes);
     for (const p of inserted) if (!p.childNodes.length) p.append(document.createElement("br"));
-    if (textStyle) inserted.forEach(compactInsertionRuns);
+    for (const p of inserted) {
+      const joinedGlyph=releaseJoinedGlyphs(p);
+      if (textStyle || joinedGlyph) compactInsertionRuns(p);
+    }
     first.before(...inserted);
     originals.slice(s.anchor.block, s.focus.block + 1).forEach((p) => p.remove());
     this.doc.html = sanitizeHTML(host.innerHTML);
