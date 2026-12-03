@@ -343,3 +343,10 @@ native record retention falls back after rich replacement. Reader warnings and
 unsupported-picture rejection are visible. Browser event tests establish web
 behavior only. Original serializer `406040`, OS clipboard format delivery, original
 RTF round trips and Windows rendering remain unverified.
+
+Supported PNG pictures in RTF paste events reuse file-reader geometry and receive
+new web placement IDs. Asset sharing requires matching pixels and density;
+combined image limits are checked before mutation. Unsupported/cropped pictures
+reject the whole paste. The internal image packet retains its separate placement
+reset policy. Web save/native PXP round trips and browser PDFs are tested; these
+are not original serializer or OS clipboard verification.

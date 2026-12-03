@@ -114,5 +114,9 @@ Original Windows verification remains OPEN.
 RTF clipboard addition: body Ctrl/⌘V accepts supported RTF text when no HTML/private
 rich packet is present. Status reports reader warnings or atomic rejection. Tests
 cover selection/caret, typography at surviving edges, history, Tibetan sources,
-paragraphs/page breaks and print. RTF picture paste, rich Paste-menu reading and
+paragraphs/page breaks and print. Non-PNG/cropped RTF picture paste, rich Paste-menu reading and
 Windows OS delivery remain open; no original-runtime gate is closed.
+
+Supported RTF PNG clipboard pictures retain imported dimensions and baseline,
+with new instance IDs, density-aware asset sharing and one-step undo. Internal
+image paste continues to reset placement defaults. Test: rtf-pictures.browser.mjs.

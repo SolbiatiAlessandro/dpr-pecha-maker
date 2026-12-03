@@ -340,7 +340,7 @@ export class VisualEditor {
           // Parse before checkpointing or changing the selected text. An invalid
           // rich representation must not silently replace it with plain text.
           const parsed = importRTF(rtf, this.doc), source = document.createElement('div');
-          if (parsed.doc.inlineImages.length) throw Error('RTF clipboard pictures are not supported. Open the RTF file to import them.');
+          if (parsed.warnings.some(w=>/(?:RTF picture|PNG) was skipped/.test(w))) throw Error('An unsupported or invalid RTF picture could not be pasted. Use supported PNG pictures.');
           source.innerHTML = parsed.doc.html;
           if (!source.textContent && !source.querySelector('[data-hard-break]')) {
             tell('The RTF clipboard contains no text.'); return;
@@ -353,9 +353,24 @@ export class VisualEditor {
             const style = getComputedStyle(paragraphs[block]);
             return Object.fromEntries(['fontFamily','fontSize','fontWeight','fontStyle','textDecoration','color'].map(key=>[key,style[key]]));
           });
+          // RTF pictures have explicit imported geometry, unlike the internal
+          // clipboard's deliberate reset-to-default placement policy. Allocate
+          // new instance IDs and share pixels only when density also matches.
+          const assets=[...this.doc.imageAssets], placements=[...this.doc.inlineImages];
+          for (const atom of source.querySelectorAll('[data-inline-image]')) {
+            const old=parsed.doc.inlineImages.find(p=>p.id===atom.dataset.inlineImage);
+            const asset=parsed.doc.imageAssets.find(a=>a.id===old.asset);
+            let shared=assets.find(a=>sameImageAsset(a,asset));
+            if (!shared) {shared={...asset,id:crypto.randomUUID()};assets.push(shared);}
+            const next={...old,id:crypto.randomUUID(),asset:shared.id};
+            placements.push(next);atom.dataset.inlineImage=next.id;
+          }
+          // Validate the combined document limits before checkpoint or mutation.
+          const merged=normalizePageImages({...this.doc,html:this.collect()+source.innerHTML,imageAssets:assets,inlineImages:placements});
           this.beforeChange?.();
-          this.replaceAcrossPages({html:parsed.doc.html, force:true, inheritStyle:false, edgeStyles});
-          tell(['Pasted RTF text.', ...parsed.warnings].join(' '));
+          this.doc.imageAssets=merged.imageAssets;this.doc.inlineImages=merged.inlineImages;
+          this.replaceAcrossPages({html:source.innerHTML, force:true, inheritStyle:false, edgeStyles});
+          tell([parsed.doc.inlineImages.length?'Pasted RTF text and pictures.':'Pasted RTF text.', ...parsed.warnings].join(' '));
         } catch (error) {
           tell('RTF paste cancelled. ' + error.message);
         }

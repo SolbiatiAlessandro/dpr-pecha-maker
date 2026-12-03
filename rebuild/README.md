@@ -1512,10 +1512,14 @@ color/emphasis, tabs, soft lines, paragraphs and hard page breaks use the existi
 RTF reader. Surrounding text keeps its typography; one Undo restores the selection
 and content. The receiving document layout, annotations and assets stay intact.
 
-Invalid or unmapped RTF and RTF pictures reject before changing the selection;
-use File → Import RTF for supported pictures. Empty RTF does not delete text.
+Invalid or unmapped RTF, non-PNG pictures and cropped pictures reject before
+changing the selection. Supported PNG pictures retain the RTF reader’s dimensions
+and baseline position. New placement IDs prevent collisions; matching pixels and
+density share assets. Combined asset/placement limits are validated before edits.
+Internal MakePecha image packets keep their documented reset-to-default policy. Empty RTF does not delete text.
 Reader warnings appear in the status bar. HTML and private rich packets retain
 precedence; plain paste and the Paste menu retain their existing behavior. The
 browser/OS must expose an RTF MIME type in the paste event: this does not claim
 Windows clipboard delivery, original byte-identical RTF, or native runtime parity.
-Run `node rebuild/test/rtf-clipboard.browser.mjs`.
+Run `node rebuild/test/rtf-clipboard.browser.mjs` and
+`node rebuild/test/rtf-pictures.browser.mjs`.
