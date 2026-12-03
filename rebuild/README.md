@@ -1343,7 +1343,7 @@ Supported PXC/PXP bodies now retain redundant commands, original ordering,
 record padding, break bytes and font/charset choices through a web save and
 native re-export. Optional `nativeBody` metadata contains validated ordered
 records and stable IDs. It is limited to 65,536 bytes and 240 ASCII font entries;
-images, unknown codes, uncertain/multibyte text and lossy projections fall back
+images, unknown codes, uncertain/multibyte text, nondefault inherited sizes and lossy projections fall back
 to the existing supported-format export. Every reuse re-renders the source and
 compares it with the current sanitized body, so edited text or formatting cannot
 silently export old content. Undo can restore compatible provenance.

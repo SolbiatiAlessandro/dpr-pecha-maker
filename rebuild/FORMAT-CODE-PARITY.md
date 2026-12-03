@@ -15,6 +15,8 @@ single-byte text, ST records and known single-byte controls. Duplicate commands,
 original order, padding, CR/LF form and source font/charset choices survive an
 unchanged round trip. Images, unknown commands, uncertain or multibyte decoding,
 lossy mid-paragraph alignment and named-style/section projections are excluded.
+An unstored size inherited from a nondefault receiving document also falls back
+to explicit-size export, so a full-file reopen cannot silently reset it to 12pt.
 
 Saved metadata is untrusted. Every reuse validates framing, IDs, opcodes, font
 references and decoding, re-renders the source and compares its sanitized HTML
