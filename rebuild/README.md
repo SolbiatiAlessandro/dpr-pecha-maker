@@ -1332,3 +1332,7 @@ source records is not used for stack stops. Navigation does not enable Expose
 Mode or change text, source records, dirty state, undo or print output. Original
 Windows navigation and exposed-code editing remain unverified. Tests:
 `BASE_URL=... node rebuild/test/stack-navigation.browser.mjs`.
+
+The [exposed format-code contract](FORMAT-CODE-PARITY.md) records bounded
+original deletion findings and the ordered-token, selection and round-trip
+requirements that must be met before Expose Mode can be enabled.
