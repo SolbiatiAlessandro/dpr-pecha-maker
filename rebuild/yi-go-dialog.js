@@ -1,3 +1,4 @@
+import {setupAnnotationClipboard} from './annotation-clipboard.js';
 import { clone } from './document.js';
 import {nativeClipboardHTML} from './native-glyphs.js';
 import { normalizeYiGo, yiGoHTML } from './yi-go.js';
@@ -23,6 +24,7 @@ export class YiGoDialog {
       <p>Prefixes appear on pages that start with Tibetan text. In ordinary mode, they start after the first page.</p>
       <p role="alert" id="yi-go-error"></p><div class="confirm-actions"><button value="cancel" formnovalidate>Cancel</button><button type="button" id="yi-go-apply">Apply</button><button value="ok" class="primary">OK</button></div></form>`;
     document.body.append(this.el);this.form = this.el.querySelector('form');this.entry = this.el.querySelector('.annotation-entry');
+    setupAnnotationClipboard(this.entry);
     this.entry.addEventListener('beforeinput', e => { if (!e.inputType.startsWith('delete') && !['historyUndo','historyRedo'].includes(e.inputType)) e.preventDefault(); });
     this.entry.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
     this.entry.addEventListener('drop', e => e.preventDefault());

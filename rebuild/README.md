@@ -1266,8 +1266,29 @@ Both ends of a retained slice must lie on whole source-glyph boundaries. A
 selection cutting inside one multi-codepoint glyph loses source metadata for
 that copied run and exports from Unicode. Cutting still invalidates affected
 source-document runs under the existing edit policy; undo restores them. This
-does not yet preserve unaffected glyphs within an edited run or add provenance
-to copy originating in annotation fields. Native OS clipboard and original
+does not yet preserve unaffected glyphs within an edited run. Native OS clipboard and original
 Windows selection semantics remain unverified. Tests:
 `node test/native-glyph-slice.test.js` and
 `BASE_URL=... node rebuild/test/glyph-clipboard.browser.mjs`.
+
+
+### Copy from annotation fields
+
+Copy and Cut from all 27 annotation fields, text yi-go and the fixed folio phrase
+now create the same validated internal rich-text packet accepted by the body
+editor and other fields. Full and partial selections retain nested formatting,
+whole source-glyph records and the field's displayed font/size. Exact text offsets
+preserve alternate bytes even when they display the same Unicode. Mid-glyph
+selections retain text but discard that copied run's source metadata.
+
+Only selections wholly inside the emitting field are handled. Copy works on a
+detached clone; Cut uses the field's browser undo transaction. Cancel discards the
+draft and Apply/OK creates the ordinary document undo step. Editing the surviving
+run still follows existing source-record invalidation. Plain text and HTML are
+also supplied; external HTML paste still strips original glyph records.
+
+The guide permits another text entry field as an annotation's copy source.
+Native OS clipboard formats, original font metrics and Windows behavior remain
+unverified. Browser checks use ClipboardEvent/DataTransfer fixtures, not an
+inter-application OS clipboard. Test:
+`BASE_URL=... node rebuild/test/annotation-copy.browser.mjs`.

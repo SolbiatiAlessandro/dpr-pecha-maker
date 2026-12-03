@@ -1,3 +1,4 @@
+import {setupAnnotationClipboard} from './annotation-clipboard.js';
 import {nativeClipboardHTML} from './native-glyphs.js';
 import { clone, validate } from './document.js';
 import { annotationSets, annotationPositions, annotationHTML, normalizeAnnotations } from './annotations.js';
@@ -23,6 +24,7 @@ export class AnnotationDialog {
       for(const k of ['size','inset'])this.form.elements[`${pos}.${k}`].value=slot[k];
       for(const entry of section.querySelectorAll('.annotation-entry')){
         entry.innerHTML=slot[entry.dataset.field];entry.style.fontSize=slot.size+'pt';
+        setupAnnotationClipboard(entry);
         entry.addEventListener('beforeinput',e=>{if(!e.inputType.startsWith('delete')&&!['historyUndo','historyRedo'].includes(e.inputType))e.preventDefault();});
         entry.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});
         entry.addEventListener('drop',e=>e.preventDefault());
