@@ -203,6 +203,12 @@ function save() {
   if (!documentOpen) return;
   const file = { ...doc, html: editor.collect(), yiGo: savedYiGo(doc.yiGo) };
   Object.assign(file, normalizePageImages(file));
+  // Export only revalidated command provenance; stale undo snapshots may
+  // remain in memory but must never restore earlier text on a later export.
+  if(file.nativeBody){
+    const retained=loadDocument(file).nativeBody;
+    if(retained)file.nativeBody=retained;else delete file.nativeBody;
+  }
   const blob = new Blob([JSON.stringify(file, null, 2)], {
       type: "application/json",
     }),

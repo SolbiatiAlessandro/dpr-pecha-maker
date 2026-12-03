@@ -1,9 +1,35 @@
 # Exposed format-code editing contract
 
-Expose Format Codes remains unavailable. The existing navigation scan reports
-effective styles and retained ST glyph records; it cannot recover an original
-ordered command stream. This document specifies the next implementation gate,
-not a completed feature or Windows parity claim.
+Expose Format Codes remains unavailable. Unchanged supported native bodies now
+retain their ordered records through web saves and native export. The existing
+navigation scan still reports effective styles and retained ST glyph records;
+it does not navigate the retained stream's redundant commands. This document
+specifies the remaining editing gate, not a Windows parity claim.
+
+## Implemented retention boundary
+
+The modern PXC/PXP importer captures validated body records with stable IDs in
+the optional `nativeBody` web-save field. The bounded format permits at most
+65,536 source bytes, 240 ASCII font records, supported formatting commands,
+single-byte text, ST records and known single-byte controls. Duplicate commands,
+original order, padding, CR/LF form and source font/charset choices survive an
+unchanged round trip. Images, unknown commands, uncertain or multibyte decoding,
+lossy mid-paragraph alignment and named-style/section projections are excluded.
+
+Saved metadata is untrusted. Every reuse validates framing, IDs, opcodes, font
+references and decoding, re-renders the source and compares its sanitized HTML
+with the current body. Mismatches drop whole-body provenance; existing supported
+Unicode/glyph export remains available. Formatting or text edits therefore
+cannot replay stale text. Undo can restore the original compatible snapshot.
+Layout, numbering and annotation changes can retain the unchanged body.
+
+Native export remaps font indices into its generated font table. If the source
+begins without a font command, it makes the implicit initial font explicit once.
+Consequently this is record-order/payload retention, not byte-identical full-file
+preservation. Token IDs survive web saves; native reimport assigns new IDs.
+The retained stream is not yet an editing model or a clipboard format.
+Tests: `test/native-body-source.test.js` and
+`rebuild/test/native-body-records.browser.mjs`.
 
 ## Evidence and limits
 
@@ -70,5 +96,7 @@ Before enabling the menu, verify these workflows together:
   viewport, zoom and printer settings. Static findings and web self-tests alone
   cannot close this gate.
 
-Start with lossless token retention and save/reopen tests, then implement caret
-affinity and deletion. Do not enable Expose Mode from the effective-style scan.
+Extend the bounded unchanged-body retention to an editing model with caret
+affinity and deletion. Preserve each token through transactions instead of
+discarding whole-body provenance on edits. Do not enable Expose Mode from the
+effective-style scan.

@@ -1,3 +1,4 @@
+import {normalizeNativeBody} from './native-body-records.js';
 import {newRinchen, normalizeRinchen} from './rinchen-settings.js';
 import {nativeGlyphAttribute,joinNativeGlyphFragments} from './native-glyphs.js';
 import {newTextStyles,normalizeTextStyles,newVolume,normalizeVolume,sectionAt,textPage} from './dpr-settings.js';
@@ -216,6 +217,8 @@ export function loadDocument(input) {
   d.rinchen = normalizeRinchen(input.rinchen);
   d.html = sanitizeHTML(d.html);
   validate(d);
+  const nativeBody=normalizeNativeBody(input.nativeBody,d,sanitizeHTML);
+  if(nativeBody)d.nativeBody=nativeBody;
   return d;
 }
 export function validate(d) {

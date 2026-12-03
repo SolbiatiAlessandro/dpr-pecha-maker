@@ -1336,3 +1336,20 @@ Windows navigation and exposed-code editing remain unverified. Tests:
 The [exposed format-code contract](FORMAT-CODE-PARITY.md) records bounded
 original deletion findings and the ordered-token, selection and round-trip
 requirements that must be met before Expose Mode can be enabled.
+
+### Retain unchanged native body records
+
+Supported PXC/PXP bodies now retain redundant commands, original ordering,
+record padding, break bytes and font/charset choices through a web save and
+native re-export. Optional `nativeBody` metadata contains validated ordered
+records and stable IDs. It is limited to 65,536 bytes and 240 ASCII font entries;
+images, unknown codes, uncertain/multibyte text and lossy projections fall back
+to the existing supported-format export. Every reuse re-renders the source and
+compares it with the current sanitized body, so edited text or formatting cannot
+silently export old content. Undo can restore compatible provenance.
+
+Native font indices are remapped, and an implicit initial font is made explicit
+when necessary. This does not preserve complete native files byte for byte or
+enable exposed-code navigation/editing. Those workflows and original Windows
+runtime verification remain open. Tests: `node test/native-body-source.test.js`
+and `BASE_URL=... node rebuild/test/native-body-records.browser.mjs`.

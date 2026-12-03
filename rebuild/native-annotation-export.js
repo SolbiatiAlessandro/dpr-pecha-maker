@@ -118,9 +118,9 @@ function writeNativePart(doc,content,imageScope={}) {
       if(!legacy.text.some(r=>r.k==='image'||r.k==='text'&&r.s.trim())&&!doc.pageImages.some(p=>imageScope.documentImages||p.page<=imageScope.pageCount))throw Error('Add body text or an image on an exported page before exporting native content.');
       if(doc.pageImages.length||yigoImage||legacy.text.some(r=>r.k==='image'))warnings.add('Native image round trips remain experimental. Keep a full web save and compare imported images with Windows.');
       if(doc.yiGo.enabled)warnings.add('The web yi-go color preference is not stored; compare automatic mark colors in Windows.');
-      warnings.add('Paragraph breaks are exported as hard returns. Per-text labels, starts and reusable style definitions are omitted; named styles are materialized as text formatting.');
+      warnings.add(doc.nativeBody?'Original body break records are retained. Per-text labels, starts and reusable style definitions are omitted.':'Paragraph breaks are exported as hard returns. Per-text labels, starts and reusable style definitions are omitted; named styles are materialized as text formatting.');
     }
-    const options=imageScope.documentImages?{...imageScope,numberFont:doc.number.font}:imageScope;
+    const options={...imageScope,...(imageScope.documentImages?{numberFont:doc.number.font}:{}),nativeBody:doc.nativeBody};
     warnings.add('Edited, restyled, pasted or previously saved text without intact native source records is re-encoded from Unicode. Keep the original native file to retain those glyph choices.');
     const result=content?Pxp.writeContent(legacy,adapter,LEGACY_TABLE,null,options):Pxp.writeAnnotations(legacy,adapter,LEGACY_TABLE);
     // PXA precision changes must still fit the receiving layout.

@@ -41,6 +41,38 @@ const Pxp = (() => {
     return {text,source:{v:1,font:value.font,charset:value.charset,glyphs}};
   }
 
+  // A bounded ordered stream for an unchanged modern body. IDs survive web
+  // saves; native export remaps font indices. Images, unknown records and
+  // uncertain conversions must use the normal supported-format exporter.
+  function nativeBodySource(value, table) {
+    if(!value||value.v!==1||Object.keys(value).some(k=>!['v','size','fonts','tokens'].includes(k))||
+       !Number.isFinite(value.size)||value.size<4||value.size>144||!Array.isArray(value.fonts)||!value.fonts.length||value.fonts.length>240||
+       !Array.isArray(value.tokens)||!value.tokens.length||value.tokens.length>65536)return null;
+    const byte=n=>Number.isInteger(n)&&n>=0&&n<=255,fonts={},fontCharsets={},tokens=[],bytes=[],ids=new Set();
+    for(const [id,f]of value.fonts.entries()){
+      if(!f||Object.keys(f).some(k=>!['name','charset'].includes(k))||typeof f.name!=='string'||
+         !/^[\x20-\x7e]{1,31}$/.test(f.name)||/[;{}<>]/.test(f.name)||!byte(f.charset))return null;
+      fonts[id]=f.name;fontCharsets[id]=f.charset;
+    }
+    for(const t of value.tokens){
+      if(!t||Object.keys(t).some(k=>!['id','bytes'].includes(k))||typeof t.id!=='string'||!/^n[0-9]{1,10}$/.test(t.id)||ids.has(t.id)||
+         !Array.isArray(t.bytes)||![1,6].includes(t.bytes.length)||!t.bytes.every(byte))return null;
+      const [c,op,a]=t.bytes;
+      if(t.bytes.length===6){
+        if(t.bytes[5]!==c||![17,20].includes(c))return null;
+        if(c===17&&(![32,33,34,35,36,37,38,50,51,52,53,72].includes(op)||op===32&&!Object.hasOwn(fonts,a)))return null;
+        if(c===20&&(!Object.hasOwn(fonts,a)||t.bytes[3]<32))return null;
+      }else if(c<32&&![9,10,11,12,13].includes(c))return null;
+      ids.add(t.id);tokens.push({id:t.id,bytes:[...t.bytes]});bytes.push(...t.bytes);
+      if(bytes.length>65536)return null;
+    }
+    const stream=Uint8Array.from(bytes),decoded=decodeStream(stream,fonts,table,0,fontCharsets);
+    if(decoded.warnings.length||Object.keys(decoded.unknown).length)return null;
+    // Multi-byte text needs token boundaries based on its encoding, not bytes.
+    if(value.fonts.some(f=>multibyteLabels[f.charset]&&legacyFontName(f.name,table)===null))return null;
+    return {source:{v:1,size:value.size,fonts:value.fonts.map(f=>({name:f.name,charset:f.charset})),tokens},bytes:stream,fonts,fontCharsets};
+  }
+
   // Selection offsets are UTF-16 text positions, never a search for matching
   // Unicode. Equal characters may have different native bytes. Reject a cut
   // inside a multi-codepoint glyph rather than assigning it a partial record.
@@ -898,7 +930,19 @@ const Pxp = (() => {
       return Uint8Array.from(bytes);
     };
     const yigoImage=content&&doc.yigo.image?images.add(doc.yigo.image,'yigo'):-1;
-    const body=content?stream({text:doc.sections.length?doc.sections.map(s=>s.text).join('{page}'):doc.text,rich:true,size:doc.types.body.fontSize},'Body',doc,true):null;
+    let body=content?stream({text:doc.sections.length?doc.sections.map(s=>s.text).join('{page}'):doc.text,rich:true,size:doc.types.body.fontSize},'Body',doc,true):null;
+    if(content&&imageScope.nativeBody){
+      const retained=nativeBodySource(imageScope.nativeBody,table);
+      if(!retained)throw new Error('Invalid retained native body records.');
+      const ids=new Map(),mapped=id=>{if(!ids.has(id))ids.set(id,fontId(retained.fonts[id],retained.fontCharsets[id],true));return ids.get(id);};
+      const output=[],first=retained.source.tokens[0].bytes;
+      // Generated files reserve the first five font slots for TCC. Make the
+      // source's implicit initial font explicit, only when it is needed.
+      if(first[0]!==17||first[1]!==32)output.push(17,32,mapped(0),127,127,17);
+      for(const t of retained.source.tokens){const b=[...t.bytes];if(b.length===6&&(b[0]===20||b[0]===17&&b[1]===32))b[2]=mapped(b[2]);output.push(...b);}
+      body=Uint8Array.from(output);
+      warnings.add('The unchanged body retains its validated original command order and record payloads. Font indices are remapped; an implicit initial font is made explicit when needed.');
+    }
     if(content && !body.length)throw new Error('Add body text before exporting Windows content.');
     if(content && doc.flow)warnings.add('Web flow-mode paragraph rewrapping is not stored; exported line breaks become native hard returns.');
     if(content && doc.sections.length)warnings.add('Volume sections become a single text stream with page breaks. Section labels, starts and front-page metadata are not preserved.');
@@ -964,6 +1008,6 @@ const Pxp = (() => {
   const writeAnnotations=(doc,Engine,table)=>writeNative(doc,Engine,table);
   const writeContent=(doc,Engine,table,measure,imageScope)=>writeNative(doc,Engine,table,'pxc',measure,imageScope);
   const writeDocument=(doc,Engine,table,measure)=>writeNative(doc,Engine,table,'pxp',measure);
-  return { parse, readImages, decodeStream, eventsToText, toDoc, load, writeTemplate, writeAnnotations, writeContent, writeDocument, legacyFontName, isSambhotaFont, nativeGlyphSource, sliceNativeGlyphSource };
+  return { parse, readImages, decodeStream, eventsToText, toDoc, load, writeTemplate, writeAnnotations, writeContent, writeDocument, legacyFontName, isSambhotaFont, nativeGlyphSource, sliceNativeGlyphSource, nativeBodySource };
 })();
 if (typeof module !== 'undefined') module.exports = Pxp;
