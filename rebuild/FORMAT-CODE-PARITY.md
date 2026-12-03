@@ -102,7 +102,10 @@ whole-grapheme deletion when exactly one source boundary matches its logical
 paragraph/text offset. Pointer and keyboard movement re-resolve that boundary.
 Forward deletion follows the surviving token when its original anchor is removed.
 Repeated edits and Find Next/Previous share the map without restarting navigation
-at the beginning of the document.
+at the beginning of the document. Formatting commands clear whole-body provenance
+before changing browser typing state, so pending bold/italic/underline choices
+are respected even when the visible HTML has not changed. Undo restores the
+prior compatible source snapshot.
 
 No source order is guessed at a visible offset shared by multiple records.
 Those positions need explicit Find Format Code affinity or use ordinary editing.

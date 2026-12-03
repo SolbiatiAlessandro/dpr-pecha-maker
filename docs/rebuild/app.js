@@ -415,6 +415,9 @@ function style(command) {
   if (!documentOpen) return;
   checkpoint();
   editor.restore(editor.selection() || editor.savedSelection);
+  // A collapsed browser format toggle changes pending typing state without
+  // changing HTML. Do not let retained source formatting override that choice.
+  delete doc.nativeBody;
   if (editor.toggleAcrossPages(command)) return;
   document.execCommand(command);
   doc.html = editor.collect();
