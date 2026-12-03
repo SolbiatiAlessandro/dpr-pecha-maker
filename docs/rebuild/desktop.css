@@ -971,3 +971,12 @@ span[data-rinchen-display] {
 .legacy-character-grid button { display: flex; flex-direction: column; align-items: center; overflow: hidden; }
 .legacy-character-grid button small { font: 10px system-ui, sans-serif; color: #66574c; }
 @media (max-width: 600px) { .character-grid.legacy-character-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+#sample-note {max-width:1060px;margin:0 auto 20px;padding:12px 16px;border-left:2px solid var(--accent);font-size:12px;line-height:1.6;color:var(--muted)}
+#sample-note a {color:var(--accent)}
+.pdf-dialog {width:min(620px,calc(100vw - 24px));max-height:90dvh;overflow:auto}
+.pdf-dialog progress {width:100%;accent-color:var(--accent)}
+#pdf-excerpt {font:20px/1.8 Jomolhari,serif;white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;background:#faf6ef;padding:16px}
+#pdf-filename {overflow-wrap:anywhere;font-weight:600}
+.pdf-dialog .confirm-actions {position:sticky;bottom:-1px;background:#fff;padding:12px 0}
+@media print {#sample-note {display:none}}

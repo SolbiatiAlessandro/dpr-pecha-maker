@@ -149,10 +149,12 @@ const PdfRead = (() => {
   }
 
   let lib = null;
-  async function loadLibrary() {
+  async function loadLibrary(options = {}) {
+    options.signal?.throwIfAborted();
+    const base = options.assetBase || new URL("vendor/", document.baseURI).href;
     if (lib) return lib;
-    lib = await import(new URL('vendor/pdf.min.js', document.baseURI).href);
-    lib.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.js', document.baseURI).href;
+    lib = await import(new URL('pdf.min.js', base).href);
+    lib.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.min.js', base).href;
     return lib;
   }
 
@@ -271,7 +273,7 @@ const PdfRead = (() => {
   function compose(pages, keepOther) {
     const clean = dropFurniture(pages).map(p => (keepOther ? p : p.filter(l => l.tibetan)));
     const all = clean.flat();
-    if (!all.length) return { text: '', title: '' };
+    if (!all.length) return { text: '', title: '', body: '' };
     const bodySize = median(all.map(l => l.size));
     const first = (clean.find(p => p.length) || []);
     const titleLines = [];
@@ -281,7 +283,7 @@ const PdfRead = (() => {
     const body = all.slice(titleLines.length);
     const title = titleLines.map(l => l.text).join(' ');
     const head = title ? `{c}{28}${title}\n\n{page}{j}{size}` : '';
-    return { text: head + joinLines(body, keepOther), title };
+    return { text: head + joinLines(body, keepOther), title, body: joinLines(body, keepOther) };
   }
 
   function loadScript(url) {
@@ -292,8 +294,8 @@ const PdfRead = (() => {
     });
   }
 
-  async function ocrWorker(logger) {
-    const base = new URL('vendor/ocr/', document.baseURI).href;
+  async function ocrWorker(logger, options = {}) {
+    const base = new URL('ocr/', options.assetBase || new URL('vendor/', document.baseURI).href).href;
     if (!window.Tesseract) await loadScript(base + 'tesseract.min.js');
     return window.Tesseract.createWorker('bod', 1, {
       workerPath: base + 'worker.min.js', corePath: base, langPath: base, gzip: true, workerBlobURL: false, logger,
@@ -312,20 +314,25 @@ const PdfRead = (() => {
 
   // Returns the Tibetan lines of each requested page, indexed by page number.
   // Progress goes out as (page, pages, stage, part done of this run), with the OCR's own progress within a page.
-  async function ocrPdf(data, numPages, onProgress, wanted, scale = OCR_SCALES[0]) {
-    const pdfjs = await loadLibrary();
+  async function ocrPdf(data, numPages, onProgress, wanted, scale = OCR_SCALES[0], options = {}) {
+    const pdfjs = await loadLibrary(options);
     const list = wanted || Array.from({ length: numPages }, (_, i) => i + 1);
     const stage = scale === OCR_SCALES[0] ? 'ocr' : 'ocr2';
     let at = 0;
     const tell = part => { if (onProgress) onProgress(list[at], numPages, stage, (at + part) / list.length); };
     // The first run loads the OCR; a second, closer look reuses the cached files.
     if (onProgress) onProgress(list[0], numPages, stage === 'ocr' ? 'load' : stage, 0);
-    const worker = await ocrWorker(m => { if (m.status === 'recognizing text' && typeof m.progress === 'number' && at < list.length) tell(m.progress); });
+    const worker = await ocrWorker(m => { if (m.status === 'recognizing text' && typeof m.progress === 'number' && at < list.length) tell(m.progress); }, options);
     const task = pdfjs.getDocument({ data, isEvalSupported: false, verbosity: 0 });
+    const cancel = () => { void worker.terminate().catch(() => {}); void task.destroy().catch(() => {}); };
+    options.signal?.addEventListener('abort', cancel, {once:true});
+    try {
+    options.signal?.throwIfAborted();
     const pdf = await task.promise;
     const pages = {};
     const canvas = document.createElement('canvas');
     for (at = 0; at < list.length; at++) {
+      options.signal?.throwIfAborted();
       const n = list[at];
       tell(0);
       const page = await pdf.getPage(n);
@@ -336,26 +343,38 @@ const PdfRead = (() => {
       pages[n] = ocrLines(out.text);
       page.cleanup();
     }
-    await worker.terminate();
-    await task.destroy();
     return pages;
+    } finally {
+      options.signal?.removeEventListener('abort', cancel);
+      await worker.terminate().catch(() => {});
+      await task.destroy().catch(() => {});
+    }
   }
 
-  async function read(bytes, table, onProgress) {
-    const pdfjs = await loadLibrary();
+  async function read(bytes, table, onProgress, options = {}) {
+    const pdfjs = await loadLibrary(options);
     const task = pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, verbosity: 0 });
-    const pdf = await task.promise;
+    const cancel = () => { void task.destroy().catch(() => {}); };
+    options.signal?.addEventListener('abort', cancel, {once:true});
+    let numPages;
     const seen = { legacy: new Set(), latin: new Set() };
     const pages = [];
-    for (let n = 1; n <= pdf.numPages; n++) {
+    try {
+    options.signal?.throwIfAborted();
+    const pdf = await task.promise;
+    numPages = pdf.numPages;
+    for (let n = 1; n <= numPages; n++) {
+      options.signal?.throwIfAborted();
       if (onProgress) onProgress(n, pdf.numPages, 'text', n / pdf.numPages);
       const page = await pdf.getPage(n);
       pages.push(await readPage(page, table, seen));
       page.cleanup();
     }
-    await task.destroy();
-    const numPages = pdf.numPages;
-    await task.destroy();
+    } finally {
+      options.signal?.removeEventListener('abort', cancel);
+      await task.destroy().catch(() => {});
+    }
+    options.signal?.throwIfAborted();
     const lines = pages.flat();
     const text = lines.map(l => l.text).join(' ');
     const chars = text.replace(/\s/g, '').length;
@@ -375,7 +394,7 @@ const PdfRead = (() => {
       for (const scale of OCR_SCALES) {
         const todo = scale === OCR_SCALES[0] ? null : Object.keys(left).filter(n => left[n]).map(Number);
         if (todo && !todo.length) break;
-        const read = await ocrPdf(bytes.slice(), numPages, onProgress, todo, scale);
+        const read = await ocrPdf(bytes.slice(), numPages, onProgress, todo, scale, options);
         for (const n of Object.keys(read)) {
           const c = repairPage(pages[n - 1], syllablesOf(read[n].map(l => l.text).join(' ')), holesOnly);
           repaired += c.filled; left[n] = c.left;
@@ -387,10 +406,10 @@ const PdfRead = (() => {
 
     // No Tibetan in the text at all may be a font with no table, so try the first pages before reading them all.
     if (!scanned && !tibetan) {
-      const trial = await ocrPdf(bytes.slice(), numPages, onProgress, [1, 2].filter(n => n <= numPages));
+      const trial = await ocrPdf(bytes.slice(), numPages, onProgress, [1, 2].filter(n => n <= numPages), OCR_SCALES[0], options);
       if (!Object.values(trial).flat().length) return result;
     }
-    const read = await ocrPdf(bytes.slice(), numPages, onProgress);
+    const read = await ocrPdf(bytes.slice(), numPages, onProgress, null, OCR_SCALES[0], options);
     const all = Object.keys(read).map(Number).sort((a, b) => a - b).map(n => read[n]);
     if (!all.flat().length) return result;
     return { ...result, pages: all, ocr: true, hasOther: false, tibetan: 1 };

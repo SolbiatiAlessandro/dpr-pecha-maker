@@ -18,15 +18,24 @@ const menu = async (name, item) => {
   if (["New", "Open synthetic example (rebuild)"].includes(item) && await page.locator("#confirm-replace").isVisible())
     await page.getByRole("button", {name:"Discard changes", exact:true}).click();
 };
+const loadFixture = async () => {
+  const fixture = await page.evaluate(async () => (await import('./document.js')).syntheticExample());
+  await page.locator('#open-file').setInputFiles({name:'formatting.pecha-web',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});
+  if(await page.locator('#confirm-replace').isVisible()) await page.getByRole('button',{name:'Discard changes',exact:true}).click();
+  await page.waitForFunction(() => document.querySelector('#open-file').value === '');
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.locator('.page-editor').first().click();
+};
 try {
-  await page.goto(base + '?demo');
+  await page.goto(base + '?fixture=formatting');
   assert((await page.locator('#pages').textContent()).includes('A direct visual editing example.'));
   await page.goto(base);
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({
     path: new URL("01-new-document.png", output).pathname,
   });
-  await menu("Help", "Open synthetic example (rebuild)");
+  await loadFixture();
   assert.equal(await page.locator(".page-editor").count(), 2);
   assert(
     await page
@@ -148,7 +157,7 @@ try {
     4,
   );
   // Smaller reviewable fixture, original-style font dialog, hint colors omitted in print.
-  await menu("Help", "Open synthetic example (rebuild)");
+  await loadFixture();
   await menu("Edit", "Select All");
   await menu("Format", "Font...");
   await page.screenshot({

@@ -1,3 +1,6 @@
+import {PDFImport} from './pdf-import.js';
+import {takePDF} from './pdf-handoff.js';
+import {prayerExample, prayerSource} from './tibetan-document.js';
 import {imageSizeWarning} from './image-size-checks.js';
 import {readNativeContent} from './native-content.js';
 import {verifyNativeImagePixels} from './native-images.js';
@@ -40,9 +43,9 @@ import { PageImageDialog } from "./page-image-dialog.js";
 import { VisualEditor } from "./editor.js";
 import { Dialogs } from "./dialogs.js";
 const $ = (s) => document.querySelector(s);
-let doc = new URLSearchParams(location.search).has("demo")
-    ? syntheticExample()
-    : newDocument(),
+const startup = new URLSearchParams(location.search);
+let doc = startup.has("sample") || startup.has("demo") ? prayerExample()
+    : startup.get("fixture") === "formatting" ? syntheticExample() : newDocument(),
   documentOpen = true,
   dirty = false,
   savedCopy = null,
@@ -88,6 +91,7 @@ const setDoc = (d) => {
 $('#pages').addEventListener('textboundariesremoved',e=>status(`${e.detail} text boundary removed with the selection. Undo restores it.`));
 const printOptions = new PrintOptions(() => doc, editor);
 const dctDialog = new DCTDialog();
+const pdfImport = new PDFImport();
 const goToPage = new GoToPage(editor);
 const formatNavigation = new FormatNavigation(editor, status);
 const characters = new CharacterSelect(() => doc, editor, checkpoint);
@@ -120,6 +124,7 @@ function updateFontInventory() {
   fontInventorySource = { doc, html: doc.html, font: doc.font, size: doc.size };
 }
 function updateStatus() {
+  $("#sample-note").hidden = !documentOpen || doc.source !== prayerSource;
   if (!editor.doc) return;
   $("#closed-document").hidden = documentOpen;
   $("#app").classList.toggle("document-closed", !documentOpen);
@@ -435,7 +440,7 @@ async function execute(command) {
     return;
   }
   const actions = {
-    importPDF: () => window.open('../classic/','_blank','noopener'),
+    importPDF: () => $("#pdf-file").click(),
     compatibility: () => window.open('./compatibility.html','_blank','noopener'),
     textStyles: () => dpr.openStyles(),
     volumeTexts: () => dpr.openVolume(),
@@ -445,7 +450,7 @@ async function execute(command) {
       redo = [];
       savedCopy = null;
       recovery.clearOwned();
-      doc = { ...doc, name: "Untitled", html: "<p><br></p>", volume:{...doc.volume,sections:[]}, fontCatalog: { families: [], sizes: [] }, imageAssets: doc.imageAssets.filter(a => a.id === doc.yiGo.image?.asset), pageImages: [], inlineImages: [] };
+      doc = { ...doc, name: "Untitled", source: "", html: "<p><br></p>", volume:{...doc.volume,sections:[]}, fontCatalog: { families: [], sizes: [] }, imageAssets: doc.imageAssets.filter(a => a.id === doc.yiGo.image?.asset), pageImages: [], inlineImages: [] };
       editor.typeover = false;
       editor.wrapToWindow = false;
       editor.savedSelection = null;
@@ -651,13 +656,14 @@ async function execute(command) {
       redo = [];
       savedCopy = null;
       recovery.clearOwned();
-      doc = syntheticExample();
+      doc = prayerExample();
+      editor.wrapToWindow = false;
       editor.typeover = false;
       editor.savedSelection = null;
       editor.render(doc);
       dirty = false;
       updateStatus();
-      status("Synthetic example — no private or copyrighted document content.");
+      status("Original example: Dorje Chang Tungma. Click the text to edit it.");
     },
     about: () =>
       alert(
@@ -695,7 +701,7 @@ const menus = {
     item("Export Document to PXP...", "exportNativeDocument"),
     item("Import RTF file...", "importRTF"),
     item("Import .DCT (TibetDoc) File...", "importDCT"),
-    item("Import PDF (classic studio)...", "importPDF"),
+    item("Import PDF…", "importPDF"),
     null,
     item("Print...", "print", "Ctrl+P"),
     item("Page and Printer Setup...", "paper"),
@@ -777,7 +783,7 @@ const menus = {
     unavailable("Check for Updates..."),
     item("About ...", "about"),
     null,
-    item("Open synthetic example (rebuild)", "example"),
+    item("Open prayer example", "example"),
   ],
 };
 function closeMenu(returnFocus = false) {
@@ -1026,6 +1032,7 @@ $("#pages").addEventListener("beforeinput", e => {
 $("#open-file").onchange = $("#rtf-file").onchange = $("#dct-file").onchange = async (e) => {
   const f = e.target.files[0], original = doc, wasOpen = documentOpen;
   if (!f) return;
+  if (/\.pdf$/i.test(f.name) || f.type === "application/pdf") { e.target.value = ""; await importPDFFile(f); return; }
   try {
     const isRTF = /\.rtf$/i.test(f.name), isDCT = /\.dct$/i.test(f.name), isPXA = /\.pxa$/i.test(f.name), isPXC = /\.pxc$/i.test(f.name), isPXP = /\.pxp$/i.test(f.name);
     if (isRTF && f.size > 24000000) throw Error("Choose an RTF file smaller than 24 MB.");
@@ -1113,6 +1120,39 @@ $("#open-file").onchange = $("#rtf-file").onchange = $("#dct-file").onchange = a
   }
   e.target.value = "";
 };
+async function importPDFFile(file) {
+  const original = doc, wasOpen = documentOpen;
+  editor.finishComposition(true);
+  const originalHTML = doc.html;
+  try {
+    const next = await pdfImport.choose(file);
+    if (!next) return;
+    if (doc !== original || doc.html !== originalHTML || documentOpen !== wasOpen) throw Error('The document changed. Choose the PDF again.');
+    if (!(await confirmReplacement())) return;
+    if (doc !== original || doc.html !== originalHTML || documentOpen !== wasOpen) throw Error('The document changed. Choose the PDF again.');
+    recovery.clearOwned();
+    undo = []; redo = []; savedCopy = null; doc = next; documentOpen = true;
+    editor.typeover = false; editor.wrapToWindow = false; editor.savedSelection = null;
+    editor.render(doc); dirty = true; updateStatus();
+    status('Opened ' + file.name + '. Check the text and save a copy.');
+  } catch (error) { status(error.message); }
+}
+$('#pdf-file').onchange = e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (file) { $('#pdf-chooser').close(); importPDFFile(file); }
+};
+$('#pdf-choose-button').onclick = () => $('#pdf-file').click();
+// File drops use the same import, outside the editable text's native drop path.
+for (const type of ['dragover','drop']) document.addEventListener(type, e => {
+  if (!e.dataTransfer?.types.includes('Files')) return;
+  const file = e.dataTransfer.files[0];
+  // Leave image/native-file drops to their existing handlers.
+  if (type === 'drop' && !(/\.pdf$/i.test(file?.name || '') || file?.type === 'application/pdf')) return;
+  e.preventDefault(); e.stopPropagation();
+  if (type === 'drop' && !document.querySelector('dialog[open]')) {
+    if (file) importPDFFile(file);
+  }
+}, true);
 window.addEventListener("beforeprint", () => {
   editor.finishComposition(true);
   refreshFontLayout(true);
@@ -1312,7 +1352,23 @@ editor.render(doc);
 updateStatus();
 status("Ready");
 $("#recovery-status").textContent = recovery.preferences.enabled ? `Auto Save every ${recovery.preferences.minutes} min` : "Auto Save off";
-try { if (recovery.list().length) openRecovery(); } catch { /* Ordinary editing still works. */ }
+if (startup.has('upload')) {
+  // Remove the one-use token before any navigation or reload can reuse it.
+  window.history.replaceState(null, '', location.pathname);
+  (async () => {
+    let file;
+    try { file = await takePDF(startup.get('upload')); } catch { /* Picker remains available. */ }
+    if (file) await importPDFFile(file);
+    else {
+      $('#pdf-chooser-note').textContent = startup.get('upload')
+        ? 'Choose your PDF again. The browser copy is no longer available.'
+        : 'Choose a PDF to open as editable pecha pages.';
+      $('#pdf-chooser').showModal();
+    }
+  })();
+} else if (!startup.has('sample') && !startup.has('demo')) {
+  try { if (recovery.list().length) openRecovery(); } catch { /* Ordinary editing still works. */ }
+}
 // Font metrics affect all pagination, even without automatic decorations.
 // Wait for edits/dialogs to settle instead of replacing their active host.
 let fontLayoutPending = false, fontLayoutTimer;

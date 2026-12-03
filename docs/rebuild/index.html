@@ -35,7 +35,7 @@
           <span id="document-state">Save a copy to keep your work</span>
         </div>
         <div class="header-actions">
-          <a class="example-link" href="../classic/?sample" target="_blank" rel="noopener">PDF example</a>
+          <button class="example-link" type="button" data-command="example">PDF example</button>
           <button type="button" data-command="save" aria-label="Save document">
             Save a copy</button
           ><button
@@ -78,6 +78,7 @@
         </div>
       </section>
       <main id="workspace" aria-label="Document workspace">
+        <p id="sample-note" hidden>Dorje Chang Tungma by Bengar Jampal Zangpo. Tibetan text from <a href="https://www.lotsawahouse.org/tibetan-masters/bengar-jampal-zangpo/invoking-the-blessings" target="_blank" rel="noopener">Lotsawa House</a>, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>. Layout adapted for MakePecha; edits to this copy are yours.</p>
         <div id="pages"></div>
         <section id="closed-document" hidden aria-labelledby="closed-document-title">
           <h1 id="closed-document-title">Ready for your next document</h1>
@@ -177,9 +178,16 @@
     </dialog>
     <input type="file" id="inline-image-file" hidden accept="image/png,image/jpeg,image/gif,image/bmp,.png,.jpg,.jpeg,.jpe,.jif,.gif,.bmp" />
     <input type="file" id="layout-template-file" hidden accept=".pxt,.pecha-layout,.json" />
-    <input type="file" id="open-file" hidden accept=".pxp,.pxc,.pxa,.pxt,.dct,.rtf,.pecha-web,.pecha-content,.pecha-layout,.pecha-annotations,.json,.txt" />
+    <input type="file" id="open-file" hidden accept=".pdf,.pxp,.pxc,.pxa,.pxt,.dct,.rtf,.pecha-web,.pecha-content,.pecha-layout,.pecha-annotations,.json,.txt" />
     <input type="file" id="page-image-file" hidden accept="image/png,image/jpeg,image/gif,image/bmp,.png,.jpg,.jpeg,.jpe,.jif,.gif,.bmp" />
     <div id="print-pages"></div>
+    <input type="file" id="pdf-file" hidden accept=".pdf,application/pdf">
+    <dialog id="pdf-chooser" class="small-dialog" aria-labelledby="pdf-chooser-title">
+      <h2 id="pdf-chooser-title">Open a PDF</h2><p id="pdf-chooser-note"></p>
+      <form method="dialog" class="confirm-actions"><button value="cancel">Cancel</button><button id="pdf-choose-button" type="button" class="primary">Choose a PDF</button></form>
+    </dialog>
+    <script src="../src/pdfread.js"></script>
+    <script src="../src/sample.js"></script>
     <input type="file" id="rtf-file" hidden accept=".rtf,application/rtf" />
     <script src="../src/images.js"></script>
     <script src="../src/legacy-table.js"></script>

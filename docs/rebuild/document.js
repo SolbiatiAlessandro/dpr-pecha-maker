@@ -47,6 +47,7 @@ export function newDocument() {
     format: "pechamaker-web-desktop",
     version: 1,
     name: "Untitled",
+    source: "",
     html: "<p><br></p>",
     font: "Times New Roman",
     size: 12,
@@ -204,6 +205,7 @@ export function loadDocument(input) {
     }
   }
   merge(d, input);
+  d.source = input.source === "dorje-chang-tungma-lotsawa-house" ? input.source : "";
   Object.assign(d.folio, normalizeFolioPhrase(input.folio));
   d.paper.margins = normalizePaperMargins(input.paper?.margins);
   d.fontCatalog = normalizeFontCatalog(input.fontCatalog);

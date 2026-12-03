@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MakePecha</title><meta name="description" content="Turn a PDF of a Tibetan text into a traditional pecha, ready to print."><link rel="stylesheet" href="./landing/style.css"><link rel="stylesheet" href="./rebuild/feedback.css"></head><body>
+<header class="welcome-header"><a class="welcome-brand" href="./" aria-label="MakePecha home"><span lang="bo">དཔེ་ཆ།</span>MakePecha</a><a href="https://nalandabodhi.org/" target="_blank" rel="noopener">Nalandabodhi ↗</a></header>
+<main class="saffron-hero" id="dropZone">
+  <section class="welcome-intro" aria-labelledby="welcome-title">
+    <h1 id="welcome-title" aria-label="MakePecha">Make<br>Pecha<span aria-hidden="true">↘</span></h1>
+    <p>Drop a PDF of a Tibetan text here. It comes back as a pecha, ready to print.</p>
+    <nav class="welcome-choices" aria-label="Choose how to begin">
+      <button id="choosePdf" class="welcome-action primary" type="button" aria-label="Upload PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M4 14v6h16v-6"/></svg><span>Upload PDF</span></button>
+      <a id="startBlank" class="welcome-action" href="./rebuild/" aria-label="Start a blank pecha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H5v18h14V8l-5-5Zm0 0v5h5M8 14h8m-4-4v8"/></svg><span>Blank pecha</span></a>
+      <a id="tryExample" class="welcome-action" href="./rebuild/?sample" aria-label="See an example"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="1"/><path d="m10 9 5 3-5 3V9Z"/></svg><span>Demo</span></a>
+    </nav>
+    <input id="openFile" type="file" accept=".pdf,application/pdf" hidden>
+    <div id="startStatus" role="status" aria-live="polite"></div>
+  </section>
+  <section class="saffron-paper" aria-label="Pecha example">
+    <p class="eyebrow">From PDF to the printed page</p>
+    <a class="paper-stack" href="./rebuild/?sample" aria-label="Open the Dorje Chang Tungma example"><div class="folio-page"><div class="folio-border"><span class="end-label" lang="bo">དཔེ་ཆ།</span><div class="tibetan" lang="bo"><p>༄༅། །གསོལ་འདེབས་རྡོ་རྗེ་འཆང་ཐུང་མ། །</p></div><span class="end-label" lang="bo">དཔེ་ཆ།</span></div></div><div class="folio-page"><div class="folio-border"><span class="end-label" lang="bo">དཔེ་ཆ།</span><div class="tibetan" lang="bo"><p>རྡོ་རྗེ་འཆང་ཆེན་ཏཻ་ལོ་ནཱ་རོ་དང་། །</p><p>མར་པ་མི་ལ་ཆོས་རྗེ་སྒམ་པོ་པ། །</p><p>དུས་གསུམ་ཤེས་བྱ་ཀུན་མཁྱེན་ཀརྨ་པ། །</p></div><span class="end-label" lang="bo">༢</span></div></div></a>
+    <a class="example-caption" href="./rebuild/?sample">See an example <span aria-hidden="true">↗</span></a>
+  </section>
+</main>
+<footer class="welcome-credit">
+  <p>Built by <a href="https://nalandabodhi.org/" target="_blank" rel="noopener">Nalandabodhi</a>, under the guidance of Dzogchen Ponlop Rinpoche.</p>
+  <p>Made with <span role="img" aria-label="Dharma wheel">☸</span> by Alessandro Solbiati and Yudi Xia · Feedback or requests: alessandro dot solbiati at gmail dot com</p>
+  <p class="source">Example: Dorje Chang Tungma by Bengar Jampal Zangpo · <a href="https://www.lotsawahouse.org/tibetan-masters/bengar-jampal-zangpo/invoking-the-blessings" target="_blank" rel="noopener">Lotsawa House</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a></p>
+</footer>
+<script type="module" src="./landing/app.js"></script><script type="module" src="./rebuild/feedback.js"></script></body></html>

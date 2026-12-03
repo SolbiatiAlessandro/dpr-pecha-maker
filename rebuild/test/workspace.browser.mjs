@@ -32,7 +32,7 @@ const save = async (
   };
 };
 try {
-  await page.goto(base + "?demo");
+  await page.goto(base + "?fixture=formatting");
   await page.evaluate(() => document.fonts.ready);
   assert.equal(await page.locator("#font-size").inputValue(), "20");
   assert.equal(

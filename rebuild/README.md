@@ -1,6 +1,6 @@
 # PechaMaker web workspace
 
-An independently written web workspace and direct editor for the original Windows PechaMaker workflows. The target is functional compatibility in a modern website; Windows visual imitation is no longer a goal. The welcome page is [makepecha.com](https://makepecha.com); the modern studio is at [/rebuild/](https://makepecha.com/rebuild/). The previous PDF example/import studio is preserved under `/classic/`. Full Windows parity remains incomplete.
+An independently written web workspace and direct editor for the original Windows PechaMaker workflows. The target is functional compatibility in a modern website; Windows visual imitation is no longer a goal. The welcome page is [makepecha.com](https://makepecha.com); the modern studio is at [/rebuild/](https://makepecha.com/rebuild/). PDF upload and the original prayer example use this same editor; `/classic/` redirects here. Full Windows parity remains incomplete.
 
 Build production with `python3 tools/build-production.py`; GitHub Pages serves `main:/docs`. Do not run the old `tools/build.py` over production: it builds the preserved classic interface. Keep the assistant, classic assets and [DPR request checklist](DPR-REQUESTS.md) in subsequent releases.
 
@@ -11,7 +11,7 @@ python3 -m http.server 8766 --bind 127.0.0.1
 # Open http://127.0.0.1:8766/rebuild/
 ```
 
-For the synthetic demonstration, choose **Help → Open synthetic example (rebuild)**. Type and select directly inside the pecha. Use the toolbar or **Format → Font**, and **Pecha → Layout Controls**. **File → Save** downloads `.pecha-web` files. **File → Print** uses the browser print dialog, including Save as PDF. Native `.pxp` 0.5/0.6 import and 0.6 export, including bounded 1.0/1.1 PNG images, are available within the compatibility limits below.
+For the original prayer example, choose **Help → Open prayer example**. Test fixtures use `?fixture=formatting`. Type and select directly inside the pecha. Use the toolbar or **Format → Font**, and **Pecha → Layout Controls**. **File → Save** downloads `.pecha-web` files. **File → Print** uses the browser print dialog, including Save as PDF. Native `.pxp` 0.5/0.6 import and 0.6 export, including bounded 1.0/1.1 PNG images, are available within the compatibility limits below.
 
 ```sh
 npm ci --prefix rebuild

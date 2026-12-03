@@ -19,7 +19,7 @@ export const menuHelp = {
   exportNativeDocument:'Export an image-free native .pxp with text, annotations, automatic marks and global layout. Keep a full web save too.',
   importRTF:'Import RTF body text with the current document layout.',
   importDCT:'Import TibetDoc text and choose the fonts used for its scripts.',
-  importPDF:'Open the classic studio in another tab to import a PDF.',
+  importPDF:'Read a PDF into editable pages in this editor. Scanned Tibetan pages use local text recognition.',
   print:'Choose sheets, sides and print options, then open the browser print dialog.',
   paper:'Set paper dimensions, margins and orientation for this document.',
   undo:'Undo the most recent document edit.',
