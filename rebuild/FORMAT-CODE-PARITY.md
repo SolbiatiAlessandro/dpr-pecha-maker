@@ -30,7 +30,8 @@ Native export remaps font indices into its generated font table. If the source
 begins without a font command, it makes the implicit initial font explicit once.
 Consequently this is record-order/payload retention, not byte-identical full-file
 preservation. Token IDs survive web saves; native reimport assigns new IDs.
-The retained stream is not yet an editing model or a clipboard format.
+The retained stream supports the bounded insertion below; it is not a general
+editing model or a clipboard format.
 Tests: `test/native-body-source.test.js` and
 `rebuild/test/native-body-records.browser.mjs`.
 
@@ -43,18 +44,37 @@ reports stored points, which can differ from the converted web font size.
 ST, tabs, hard shads, paragraph and page breaks use logical text/BR bookmarks.
 The importer treats CR/LF as one paragraph break, so navigation does too.
 
-Same-position entries can be traversed and reversed without wrapping. Text or
+Same-position entries can be traversed and reversed without wrapping. Unsupported text or
 format changes invalidate the retained stream and use effective-style navigation;
 undo can restore native order. Browsing leaves document, source records, dirty
 state, undo and print output unchanged. A trailing page marker can acquire an
 extra editable paragraph during layout; when that changes the body projection,
 the existing fallback applies rather than inventing source provenance.
 
-These entries identify a source command for navigation only. The visible caret
-cannot yet insert between two source codes at the same text offset. Ordinary
-typing still edits the web document and drops incompatible whole-body records.
-Expose Mode stays disabled until token-aware editing transactions are complete.
+After navigation to a retained style command, supported text insertion uses that
+source boundary, including between same-position codes. Other editing drops
+incompatible whole-body records. Expose Mode stays disabled until the remaining
+token-aware transactions are complete.
 Test: `rebuild/test/native-format-navigation.browser.mjs`.
+
+## Bounded insertion before a retained style code
+
+Find Next/Previous can select a retained style command as an insertion boundary.
+A collapsed `insertText` of at most256 UTF-16 units is encoded atomically in the
+already-active single-byte source font. It uses preceding formatting, preserves
+all old token IDs/bytes and allocates fresh IDs for new bytes. Repeated printable
+keys retain this boundary. Save/reopen, native export and undo/redo preserve the
+resulting source stream and visible caret. After undo/redo, navigate to a code
+again to establish insertion affinity.
+
+The entire input must decode back to the supplied Unicode in the active font.
+Ambiguous encodings choose the lowest matching byte for new text; old aliases
+remain unchanged. This does not implement TCC/Sambhota keyboard maps, font lifting
+or stack construction. IME, locked keyboard, Typeover, selections, paste, control
+characters, structural-code positions and unrepresentable input use the existing
+editor. Stale or lossy projections cannot reuse the stream. Mouse/caret movement
+clears affinity. Native deletion and exposed-code selection remain unavailable.
+Test: `rebuild/test/native-code-insertion.browser.mjs`.
 
 ## Evidence and limits
 
@@ -121,7 +141,6 @@ Before enabling the menu, verify these workflows together:
   viewport, zoom and printer settings. Static findings and web self-tests alone
   cannot close this gate.
 
-Extend the bounded unchanged-body retention to an editing model with caret
-affinity and deletion. Preserve each token through transactions instead of
+Extend bounded style-code insertion to general caret transactions and deletion. Preserve each token through transactions instead of
 discarding whole-body provenance on edits. Do not enable Expose Mode from the
 effective-style scan.

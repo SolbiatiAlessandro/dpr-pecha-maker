@@ -1,6 +1,6 @@
 import {bodyHTML} from './native-body.js';
 
-// Bounded unchanged-body provenance, not an editable command stream. Never
+// Bounded retained-body provenance; supported transactions revalidate it. Never
 // trust a saved HTML snapshot: re-project the validated records on every use.
 export function normalizeNativeBody(value,doc,sanitize) {
   if(typeof Pxp==='undefined'||typeof LEGACY_TABLE==='undefined')return null;

@@ -2,11 +2,13 @@ import {sanitizeHTML, primaryFont} from './document.js';
 import {nativeGlyphAttribute} from './native-glyphs.js';
 import {styleDetachedText} from './dpr-settings.js';
 import {nativeFormatCodes} from './native-format-codes.js';
+import {nativeTextInsertion} from './native-body-edit.js';
 
 const properties = [['font','FN','Font name'],['size','FS','Font size'],['bold','FB','Bold'],
   ['italic','FI','Italic'],['underline','FU','Underline'],['strike','FO','Strikeout'],['color','FC','Font color']];
 const alignment = {left:'AL',start:'AL',right:'AR',end:'AR',center:'AC',justify:'AF'};
 const compare = (a,b) => a.block-b.block || a.offset-b.offset || (a.breaks||0)-(b.breaks||0);
+const signatureOf=doc=>JSON.stringify([doc.html,doc.font,doc.size,doc.textStyles,doc.volume,doc.nativeBody]);
 
 // Prefer validated retained native order. Other documents use effective web
 // changes; that fallback cannot reconstruct redundant original commands.
@@ -82,16 +84,31 @@ export class FormatNavigation {
   constructor(editor, notify) {
     this.editor=editor;this.notify=notify;this.reset();
     editor.root.addEventListener('pointerdown',()=>this.reset());
+    editor.root.addEventListener('compositionstart',()=>this.reset());
+    editor.root.addEventListener('beforeinput',event=>this.insert(event),true);
     editor.root.addEventListener('beforeinput',()=>this.reset());
     editor.root.addEventListener('keydown',e=>{
       if(['Control','Meta','Shift','Alt'].includes(e.key))return;
+      if(this.cursor?.nativeTokenId&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.length===1)return;
       if(!((e.ctrlKey||e.metaKey)&&['<','>',',','.'].includes(e.key)))this.reset();
     });
   }
   reset(){this.cursor=null;}
+  insert(event) {
+    const e=this.editor,c=this.cursor;
+    if(!c?.nativeTokenId||!event.cancelable||event.inputType!=='insertText'||event.isComposing||e.composing||e.composition||e.rendering||e.lockedKeyboard||e.typeover)return;
+    const selection=e.selection(),doc={...e.doc,html:e.collect()};
+    if(c.doc!==e.doc||c.signature!==signatureOf(doc)||!selection||compare(selection.anchor,selection.focus)!==0||compare(selection.focus,c.mark)!==0)return;
+    const next=nativeTextInsertion(doc,c.nativeTokenId,event.data);if(!next)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    e.beforeChange?.(selection);
+    e.doc.html=next.html;e.doc.nativeBody=next.nativeBody;
+    e.render(e.doc,{anchor:next.mark,focus:next.mark});e.onChange();
+    this.cursor={signature:signatureOf(e.doc),index:next.index,mark:next.mark,events:next.events,doc:e.doc,nativeTokenId:c.nativeTokenId};
+  }
   move(direction) {
     const e=this.editor,selection=e.selection()||e.savedSelection;
-    const doc={...e.doc,html:e.collect()},signature=JSON.stringify([doc.html,doc.font,doc.size,doc.textStyles,doc.volume,doc.nativeBody]);
+    const doc={...e.doc,html:e.collect()},signature=signatureOf(doc);
     const cached=this.cursor?.signature===signature&&this.cursor.doc===e.doc;
     const events=cached?this.cursor.events:formatCodes(doc);
     if(!events.length){this.reset();this.notify('No formatting changes or break codes in this document.');return;}

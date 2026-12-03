@@ -441,9 +441,12 @@ changes sharing one position are visited individually. Navigation does not wrap
 or alter content, save state, undo or print output. Automatic pagination adds
 no codes. It works in ordinary and Wrap views too.
 
-This is a canonical scan of the web document. Redundant original stream codes,
-their order at a shared offset, unretained stack records, editing between separate
-native codes and Expose Mode remain open. Native runtime comparison is still required.
+Compatible retained native bodies use original command order and distinct shared-offset
+positions. Supported Unicode typing before a selected retained style command uses
+preceding formatting and preserves old records. Other bodies use a canonical scan.
+General code deletion/selection, native keyboard mapping and Expose Mode remain open.
+See [the format-code contract](FORMAT-CODE-PARITY.md) for insertion limits.
+Native runtime comparison is still required.
 Run `node rebuild/test/format-codes.browser.mjs`.
 
 Options → Rinchen Pung Shad Conversion now exposes all four choices through a
@@ -1363,10 +1366,29 @@ FN status shows font/charset and native FS shows stored points; converted web
 font sizes can differ. Structural stops retain logical bookmarks across empty
 paragraphs, CR/LF pairs, hard pages, pagination and Wrap to Window.
 
-Editing or invalid provenance returns to the existing effective-style/ST scan;
+Unsupported editing or invalid provenance returns to the existing effective-style/ST scan;
 undo can restore source-order navigation. Browsing does not change saves, native
 exports, undo, dirty state or print content. A trailing-page placeholder that
-changes the body projection also uses the fallback. This does not implement
-insertion between same-position native codes or Expose Mode editing; Windows
-runtime comparison remains open. Test:
+changes the body projection also uses the fallback. Expose Mode editing and
+Windows runtime comparison remain open. Test:
 `BASE_URL=... node rebuild/test/native-format-navigation.browser.mjs`.
+
+
+### Insert before a retained style command
+
+After Find Next/Previous Format Code selects a retained style command, supported
+Unicode typing inserts immediately before that source record using the preceding
+formatting. This includes the boundary between two commands at one visible
+position. Old token IDs, payloads and aliases remain intact; new text receives
+fresh tokens encoded in the active source font. Repeated printable keys, web
+save/reopen, PXC/PXP export and undo/redo have browser coverage, including Tibetan
+combining marks, Cyrillic, pagination, Wrap and PDF.
+
+This is bounded to collapsed insertText transactions of at most256 UTF-16 units
+that round-trip in the active single-byte font. Other input uses the existing
+editor. It does not implement native keyboard maps, font switches or stack
+construction, selection replacement, deletion, IME, locked keyboard, Typeover,
+paste or structural-code insertion. Moving the caret clears source affinity;
+after undo/redo, navigate to a code again. Expose Mode stays unavailable.
+See [the contract](FORMAT-CODE-PARITY.md) and
+`BASE_URL=... node rebuild/test/native-code-insertion.browser.mjs`.
