@@ -89,6 +89,7 @@ const setDoc = (d) => {
   updateStatus();
 };
 $('#pages').addEventListener('textboundariesremoved',e=>status(`${e.detail} text boundary removed with the selection. Undo restores it.`));
+$('#pages').addEventListener('clipboardmessage',e=>status(e.detail));
 const printOptions = new PrintOptions(() => doc, editor);
 const dctDialog = new DCTDialog();
 const pdfImport = new PDFImport();

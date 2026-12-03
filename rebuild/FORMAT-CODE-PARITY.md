@@ -332,3 +332,14 @@ Extend the bounded transactions to unsupported boundaries and pending/empty-body
 format initialization; verify native RTF clipboard and exposed-selection affinity. Preserve
 the identity of surviving records and use reversible transactions. Do not enable
 Expose Mode from the effective-style scan.
+
+## Web RTF clipboard input
+
+The modern body editor now accepts supported text from an RTF-only paste event
+(`text/rtf` or `application/rtf`). It reuses the file reader and rich selection
+replacement; it does not feed RTF's plain alternative to native byte insertion.
+Mapped legacy glyph runs retain their bounded source metadata, while whole-body
+native record retention falls back after rich replacement. Reader warnings and
+unsupported-picture rejection are visible. Browser event tests establish web
+behavior only. Original serializer `406040`, OS clipboard format delivery, original
+RTF round trips and Windows rendering remain unverified.

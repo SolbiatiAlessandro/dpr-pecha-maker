@@ -1,4 +1,5 @@
 import {fitEndLabels,copyEndLabels} from './end-labels.js';
+import {importRTF} from './rtf-import.js';
 import {sliceNativeGlyphClipboard} from './native-glyphs.js';
 import {positionPageNumber,copyPageNumber} from './page-number.js';
 import {layoutRinchen} from './rinchen-layout.js';
@@ -332,6 +333,34 @@ export class VisualEditor {
       }
       const html = e.clipboardData.getData("text/html"),
         plain = e.clipboardData.getData("text/plain");
+      const rtf = e.clipboardData.getData('text/rtf') || e.clipboardData.getData('application/rtf');
+      if (!html && rtf && !e.clipboardData.files?.length) {
+        const tell = message => root.dispatchEvent(new CustomEvent('clipboardmessage', {detail:message}));
+        try {
+          // Parse before checkpointing or changing the selected text. An invalid
+          // rich representation must not silently replace it with plain text.
+          const parsed = importRTF(rtf, this.doc), source = document.createElement('div');
+          if (parsed.doc.inlineImages.length) throw Error('RTF clipboard pictures are not supported. Open the RTF file to import them.');
+          source.innerHTML = parsed.doc.html;
+          if (!source.textContent && !source.querySelector('[data-hard-break]')) {
+            tell('The RTF clipboard contains no text.'); return;
+          }
+          const selection = this.logicalSelection().selection;
+          if (!selection?.anchor || !selection.focus) return;
+          const paragraphs = [...root.querySelectorAll('.page-editor > p')].filter(p=>!p.dataset.continuation || p.dataset.hardBreak);
+          const edgeStyles = [selection.anchor.block, selection.focus.block].map(block=>{
+            if (!paragraphs[block]) throw Error('Select text inside a paragraph and paste again.');
+            const style = getComputedStyle(paragraphs[block]);
+            return Object.fromEntries(['fontFamily','fontSize','fontWeight','fontStyle','textDecoration','color'].map(key=>[key,style[key]]));
+          });
+          this.beforeChange?.();
+          this.replaceAcrossPages({html:parsed.doc.html, force:true, inheritStyle:false, edgeStyles});
+          tell(['Pasted RTF text.', ...parsed.warnings].join(' '));
+        } catch (error) {
+          tell('RTF paste cancelled. ' + error.message);
+        }
+        return;
+      }
       if (!html && !e.clipboardData.files?.length && plain && this.nativeTextEdit?.(plain)) return;
       const safeHTML = html ? this.textOnlyPaste(html) : '';
       if (this.spansPages() || safeHTML.includes('data-hard-shad="true"')) {
@@ -762,13 +791,21 @@ export class VisualEditor {
     this.render(this.doc, restored); this.paintSelection(); this.onChange();
     return true;
   }
-  replaceAcrossPages({ text = "", html, soft = false, notify = true, force = false, hardShad = false, textStyle = null, inheritStyle = true }) {
+  replaceAcrossPages({ text = "", html, soft = false, notify = true, force = false, hardShad = false, textStyle = null, inheritStyle = true, edgeStyles = null }) {
     if (!force && !this.spansPages()) return false;
     const { host, selection: s } = this.logicalSelection();
     if (!s?.anchor || !s.focus) return false;
     const originals = [...host.children], first = originals[s.anchor.block], last = originals[s.focus.block];
     const prefix = fragmentBetween(first, null, s.anchor, true);
     const suffix = fragmentBetween(last, s.focus, null, true);
+    // Imported paragraph defaults belong to the pasted text. Materialize the
+    // receiving edge typography before moving those survivors into new blocks.
+    if (edgeStyles) [prefix,suffix].forEach((fragment,i)=>{
+      if (!fragment.childNodes.length) return;
+      const span=document.createElement('span');Object.assign(span.style,edgeStyles[i]);
+      span.append(...fragment.childNodes);fragment.append(span);
+      fragment.style.textDecoration='none';
+    });
     // A decoration on P propagates through descendants even when a child says
     // "none". Keep it on the surrounding text when fixed-font typing opts out.
     if (!inheritStyle) for (const fragment of [prefix,suffix]) {

@@ -1502,3 +1502,20 @@ cases cover encoding, IDs, undo, plain menu/event Paste, native exports, Tibetan
 PDF and pagination. Windows runtime/clipboard/print parity remains unverified.
 See [the contract](FORMAT-CODE-PARITY.md) and
 `BASE_URL=... node rebuild/test/selection-replacement.browser.mjs`.
+
+### RTF clipboard text
+
+When a body paste event contains RTF but no HTML or MakePecha rich packet, the
+editor imports supported RTF text at the selection. Both `text/rtf` and
+`application/rtf` are accepted. Unicode, mapped Tibetan glyph choices, font/size,
+color/emphasis, tabs, soft lines, paragraphs and hard page breaks use the existing
+RTF reader. Surrounding text keeps its typography; one Undo restores the selection
+and content. The receiving document layout, annotations and assets stay intact.
+
+Invalid or unmapped RTF and RTF pictures reject before changing the selection;
+use File → Import RTF for supported pictures. Empty RTF does not delete text.
+Reader warnings appear in the status bar. HTML and private rich packets retain
+precedence; plain paste and the Paste menu retain their existing behavior. The
+browser/OS must expose an RTF MIME type in the paste event: this does not claim
+Windows clipboard delivery, original byte-identical RTF, or native runtime parity.
+Run `node rebuild/test/rtf-clipboard.browser.mjs`.

@@ -110,3 +110,9 @@ New IDs exceed the original maximum. Empty post-deletion source, ambiguous or
 structural boundaries, rich paste and unsupported modes keep their existing paths.
 See [selection-replacement.browser.mjs](test/selection-replacement.browser.mjs).
 Original Windows verification remains OPEN.
+
+RTF clipboard addition: body Ctrl/⌘V accepts supported RTF text when no HTML/private
+rich packet is present. Status reports reader warnings or atomic rejection. Tests
+cover selection/caret, typography at surviving edges, history, Tibetan sources,
+paragraphs/page breaks and print. RTF picture paste, rich Paste-menu reading and
+Windows OS delivery remain open; no original-runtime gate is closed.
