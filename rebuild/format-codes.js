@@ -2,7 +2,7 @@ import {sanitizeHTML, primaryFont} from './document.js';
 import {nativeGlyphAttribute} from './native-glyphs.js';
 import {styleDetachedText} from './dpr-settings.js';
 import {nativeFormatCodes} from './native-format-codes.js';
-import {nativeTextInsertion} from './native-body-edit.js';
+import {nativeTextInsertion,nativeTextDeletion} from './native-body-edit.js';
 
 const properties = [['font','FN','Font name'],['size','FS','Font size'],['bold','FB','Bold'],
   ['italic','FI','Italic'],['underline','FU','Underline'],['strike','FO','Strikeout'],['color','FC','Font color']];
@@ -85,21 +85,21 @@ export class FormatNavigation {
     this.editor=editor;this.notify=notify;this.reset();
     editor.root.addEventListener('pointerdown',()=>this.reset());
     editor.root.addEventListener('compositionstart',()=>this.reset());
-    editor.root.addEventListener('beforeinput',event=>this.insert(event),true);
+    editor.root.addEventListener('beforeinput',event=>this.transact(event),true);
     editor.root.addEventListener('beforeinput',()=>this.reset());
     editor.root.addEventListener('keydown',e=>{
       if(['Control','Meta','Shift','Alt'].includes(e.key))return;
-      if(this.cursor?.nativeTokenId&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.length===1)return;
+      if(this.cursor?.nativeTokenId&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key.length===1||['Backspace','Delete'].includes(e.key)))return;
       if(!((e.ctrlKey||e.metaKey)&&['<','>',',','.'].includes(e.key)))this.reset();
     });
   }
   reset(){this.cursor=null;}
-  insert(event) {
+  transact(event) {
     const e=this.editor,c=this.cursor;
-    if(!c?.nativeTokenId||!event.cancelable||event.inputType!=='insertText'||event.isComposing||e.composing||e.composition||e.rendering||e.lockedKeyboard||e.typeover)return;
+    if(!c?.nativeTokenId||!event.cancelable||!['insertText','deleteContentBackward','deleteContentForward'].includes(event.inputType)||event.isComposing||e.composing||e.composition||e.rendering||e.lockedKeyboard||e.typeover)return;
     const selection=e.selection(),doc={...e.doc,html:e.collect()};
     if(c.doc!==e.doc||c.signature!==signatureOf(doc)||!selection||compare(selection.anchor,selection.focus)!==0||compare(selection.focus,c.mark)!==0)return;
-    const next=nativeTextInsertion(doc,c.nativeTokenId,event.data);if(!next)return;
+    const next=event.inputType==='insertText'?nativeTextInsertion(doc,c.nativeTokenId,event.data):nativeTextDeletion(doc,c.nativeTokenId,event.inputType==='deleteContentBackward'?-1:1);if(!next)return;
     event.preventDefault();event.stopImmediatePropagation();
     e.beforeChange?.(selection);
     e.doc.html=next.html;e.doc.nativeBody=next.nativeBody;

@@ -1392,3 +1392,19 @@ paste or structural-code insertion. Moving the caret clears source affinity;
 after undo/redo, navigate to a code again. Expose Mode stays unavailable.
 See [the contract](FORMAT-CODE-PARITY.md) and
 `BASE_URL=... node rebuild/test/native-code-insertion.browser.mjs`.
+
+
+### Delete text at a retained style-code boundary
+
+After Find Next/Previous Format Code, Backspace/Delete can remove the adjacent
+whole text grapheme while retaining all persistent native formatting commands.
+Whole source bytes and ST records are removed; surviving aliases and IDs remain.
+Repeated deletion and supported typing retain the selected command boundary.
+Undo/redo, web save/reopen, PXC/PXP export, pagination and PDF have browser coverage.
+
+This follows the web editor's whole-grapheme policy and is not proof of native
+keyboard equivalence. Mid-grapheme positions, partial multi-grapheme source glyphs,
+paragraph/tab/shad boundaries, selections and other unsupported operations use
+the ordinary editor. No formatting code is deleted; Expose Mode stays disabled.
+See [the contract](FORMAT-CODE-PARITY.md) and
+`BASE_URL=... node rebuild/test/native-code-deletion.browser.mjs`.

@@ -30,7 +30,7 @@ Native export remaps font indices into its generated font table. If the source
 begins without a font command, it makes the implicit initial font explicit once.
 Consequently this is record-order/payload retention, not byte-identical full-file
 preservation. Token IDs survive web saves; native reimport assigns new IDs.
-The retained stream supports the bounded insertion below; it is not a general
+The retained stream supports the bounded insertion and deletion below; it is not a general
 editing model or a clipboard format.
 Tests: `test/native-body-source.test.js` and
 `rebuild/test/native-body-records.browser.mjs`.
@@ -73,8 +73,26 @@ remain unchanged. This does not implement TCC/Sambhota keyboard maps, font lifti
 or stack construction. IME, locked keyboard, Typeover, selections, paste, control
 characters, structural-code positions and unrepresentable input use the existing
 editor. Stale or lossy projections cannot reuse the stream. Mouse/caret movement
-clears affinity. Native deletion and exposed-code selection remain unavailable.
+clears affinity. Exposed-code deletion and selection remain unavailable.
 Test: `rebuild/test/native-code-insertion.browser.mjs`.
+
+## Bounded normal-mode deletion
+
+At a retained style-code boundary, Backspace/Delete removes the adjacent whole
+Unicode grapheme when it aligns with complete source glyph records. Persistent
+formatting records are skipped and retained, including redundant commands and
+commands inside the grapheme. Direct bytes and ST records can be removed;
+surviving IDs, payloads, font switches and aliases stay intact. Repeated deletion
+and supported insertion keep source affinity. Undo/redo restores source and caret.
+
+This preserves the existing web editor's grapheme policy. The bounded native
+instruction evidence below establishes byte/record skipping, not equivalence of
+all native grapheme behavior. A multi-grapheme source glyph cannot be partially
+removed through this transaction. Mid-grapheme caret positions, structural
+boundaries, selections, word deletion, composing/locked/Typeover modes and stale
+or lossy projections use the existing editor. Formatting codes themselves are
+never deleted here. Expose Mode and original Windows verification remain open.
+Test: `rebuild/test/native-code-deletion.browser.mjs`.
 
 ## Evidence and limits
 

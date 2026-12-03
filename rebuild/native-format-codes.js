@@ -1,7 +1,7 @@
 import {normalizeNativeBody} from './native-body-records.js';
 
 // Map retained source commands to the existing logical DOM bookmarks. This is
-// navigation affinity only: ordinary editing still uses the visual document.
+// source affinity for supported transactions; other edits use the visual document.
 export function nativeFormatCodes(doc,sanitize) {
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitize);
   if(!source)return null;

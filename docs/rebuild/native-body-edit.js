@@ -32,6 +32,13 @@ export function nativeTextInsertion(doc,tokenId,text) {
   if(id+encoded.length>9999999999)return null;
   const inserted=encoded.map(byte=>({id:'n'+(++id),bytes:[byte]}));
   const candidate={...source,tokens:[...source.tokens.slice(0,at),...inserted,...source.tokens.slice(at)]};
+  return projectTransaction(doc,candidate,tokenId);
+}
+
+// Shared transaction projection: the source, rendered body and navigation
+// bookmark must agree before any editor state changes.
+function projectTransaction(doc,candidate,tokenId) {
+  const source=candidate;
   const parsed=Pxp.nativeBodySource(candidate,LEGACY_TABLE);if(!parsed)return null;
   try {
     const html=sanitizeHTML(bodyHTML({body:parsed.bytes,fonts:parsed.fonts,fontCharsets:parsed.fontCharsets},{size:source.size},new Set(),{lines:[]}));
@@ -40,4 +47,35 @@ export function nativeTextInsertion(doc,tokenId,text) {
     if(index===undefined||index<0)return null;
     return {html,nativeBody:valid,events,index,mark:events[index].mark};
   }catch{return null;}
+}
+
+
+// Normal-mode deletion retains formatting commands. Only whole graphemes that
+// also align with complete source glyph records are eligible. Structural
+// boundaries and ambiguous/mid-glyph positions use the ordinary editor.
+export function nativeTextDeletion(doc,tokenId,direction) {
+  if(![-1,1].includes(direction)||typeof Intl.Segmenter!=='function')return null;
+  const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
+  const at=source.tokens.findIndex(t=>t.id===tokenId),target=source.tokens[at]?.bytes;
+  if(!target||target[0]!==17||target[1]===72)return null;
+  const fonts=Object.fromEntries(source.fonts.map((f,i)=>[i,f.name]));
+  const charsets=Object.fromEntries(source.fonts.map((f,i)=>[i,f.charset]));
+  const cache=new Map();let font=0,run=[],plain='',caret=null;
+  for(let i=0;i<source.tokens.length;i++){
+    const t=source.tokens[i],[c,op,a,b]=t.bytes;
+    if(i===at)caret=plain.length;
+    if(c===17&&op!==72){if(op===32)font=a;continue;}
+    if(c!==20&&c<32){if(caret!==null)break;run=[];plain='';continue;}
+    const glyphFont=c===20?a:font,byte=c===20?b:c,key=glyphFont+':'+byte;
+    if(!cache.has(key))cache.set(key,Pxp.decodeStream(Uint8Array.of(byte),fonts,LEGACY_TABLE,glyphFont,charsets).ev.filter(e=>e.t==='text').map(e=>e.s).join(''));
+    const text=cache.get(key);if(!text)return null;
+    run.push({id:t.id,start:plain.length,end:plain.length+text.length});plain+=text;
+  }
+  if(caret===null)return null;
+  const parts=[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(plain)];
+  const part=parts.find(p=>direction<0?p.index+p.segment.length===caret:p.index===caret);if(!part)return null;
+  const start=part.index,end=start+part.segment.length,remove=run.filter(t=>t.start>=start&&t.end<=end);
+  if(!remove.length||remove[0].start!==start||remove.at(-1).end!==end)return null;
+  const ids=new Set(remove.map(t=>t.id));
+  return projectTransaction(doc,{...source,tokens:source.tokens.filter(t=>!ids.has(t.id))},tokenId);
 }
