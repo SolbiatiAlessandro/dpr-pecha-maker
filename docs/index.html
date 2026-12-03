@@ -4612,6 +4612,26 @@ const Pxp = (() => {
 
   const {isSambhotaFont} = typeof module !== 'undefined' ? require('./legacy-fonts') : LegacyFonts;
 
+  // A bounded description of mapped glyphs, never an arbitrary native stream.
+  // Stack entries are [leading pad, active family, charset, glyph, trailing pad].
+  // Re-decode on every use: document/clipboard metadata is untrusted input.
+  function nativeGlyphSource(value, table) {
+    if (!value || value.v!==1 || !Array.isArray(value.glyphs) || !value.glyphs.length || value.glyphs.length>4096 ||
+        Object.keys(value).some(k=>!['v','font','charset','glyphs'].includes(k))) return null;
+    const byte=n=>Number.isInteger(n)&&n>=0&&n<=255;
+    const family=n=>typeof n==='string'&&/^[\x20-\x7e]{1,31}$/.test(n)&&legacyFontName(n,table)!==null;
+    if(!family(value.font)||!byte(value.charset))return null;
+    const mapping=table[legacyFontName(value.font,table)],glyphs=[];let text='';
+    for(const g of value.glyphs){
+      const stack=Array.isArray(g),b=stack?g[3]:g;
+      if(!byte(b)||b<32||stack&&(g.length!==5||!byte(g[0])||!family(g[1])||!byte(g[2])||!byte(g[4])))return null;
+      const s=mapping[b]??(b===32?' ':null);
+      if(typeof s!=='string'||!s||/[\x00-\x1f\x7f-\x9f\u2028\u2029�]/.test(s))return null;
+      text+=s;glyphs.push(stack?[...g]:g);
+    }
+    return {text,source:{v:1,font:value.font,charset:value.charset,glyphs}};
+  }
+
   function indexOf(b, needle, from = 0) {
     outer: for (let i = from; i <= b.length - needle.length; i++) {
       for (let j = 0; j < needle.length; j++) if (b[i + j] !== needle.charCodeAt(j)) continue outer;
@@ -4715,12 +4735,19 @@ const Pxp = (() => {
     }
     return nativeEncodingCache=encodings;
   }
-  function decodeStream(bytes, fonts, table, startFont = 0, fontCharsets = {}) {
+  function decodeStream(bytes, fonts, table, startFont = 0, fontCharsets = {}, options = {}) {
     const ev = [];
     let font = startFont, buf = '', bufFont = startFont;
     const unknown = {}, warnings = new Set();
-    const flush = () => { if (buf) { ev.push({ t: 'text', s: buf, font: bufFont }); buf = ''; } };
-    const append = (text, id) => { if (id !== bufFont) flush(); bufFont = id; buf += text; };
+    let glyphs=[];
+    const flush = () => { if (buf) { const source=glyphs.length?nativeGlyphSource({v:1,font:fonts[bufFont],charset:fontCharsets[bufFont]??0,glyphs},table):null;
+      ev.push({ t: 'text', s: buf, font: bufFont,...(source?.text===buf?{nativeSource:source.source}:{}) }); buf = '';glyphs=[]; } };
+    const append = (text, id, glyph=null) => {
+      if(!options.preserveGlyphs)glyph=null;
+      if(glyph!==null&&!nativeGlyphSource({v:1,font:fonts[id],charset:fontCharsets[id]??0,glyphs:[glyph]},table))glyph=null;
+      if (id !== bufFont || !!glyphs.length!==(glyph!==null) || glyphs.length===4096) flush();
+      bufFont = id; buf += text;if(glyph!==null)glyphs.push(glyph);
+    };
     const map = (fontId, c) => {
       if (!Object.hasOwn(fonts,fontId) || !fonts[fontId]) {
         const key = `missing font ${fontId}:${c}`;
@@ -4789,7 +4816,7 @@ const Pxp = (() => {
         i += 5;
       } else if (c === 0x14 && bytes[i + 5] === 0x14) {
         flushBytes();
-        append(map(bytes[i + 2], bytes[i + 3]), bytes[i + 2]);
+        append(map(bytes[i + 2], bytes[i + 3]), bytes[i + 2], [bytes[i+1],fonts[font],fontCharsets[font]??0,bytes[i+3],bytes[i+4]]);
         i += 5;
       } else if (c === 0x13 && i + 5 < bytes.length) {
         flushBytes(); flush(); ev.push({t:'image',index:bytes[i+3]+256*bytes[i+4]}); i+=5;
@@ -4806,7 +4833,7 @@ const Pxp = (() => {
       } else {
         if (Object.hasOwn(fonts,font) && fonts[font] && multibyteLabels[fontCharsets[font]] && legacyFontName(fonts[font],table)===null && !isSambhotaFont(fonts[font])) {
           pending.push(c); if (pending.length >= 16384) flushBytes(false);
-        } else append(map(font, c), font);
+        } else append(map(font, c), font, c);
       }
     }
     flushBytes(); flush();
@@ -5364,9 +5391,9 @@ const Pxp = (() => {
       for (const c of text) { if (!cp.has(c)) throw new Error('A font name cannot be represented in Windows-1252.'); bytes.push(cp.get(c)); }
       return bytes;
     };
-    const fontId = (name,charset=0) => {
+    const fontId = (name,charset=0,preserve=false) => {
       if (isSambhotaFont(name) && legacyFontName(name,table)===null) throw new Error('Native Sambhota font '+name+' has no Unicode mapping. Choose a supported font before exporting.');
-      if (['Jomolhari','Noto Serif Tibetan'].includes(name) || (legacyFontName(name,table)!==null)) {
+      if (!preserve && (['Jomolhari','Noto Serif Tibetan'].includes(name) || (legacyFontName(name,table)!==null))) {
         name = 'Times New Roman'; warnings.add('Tibetan text uses native TCC font slots; select a compatible TCC family in Windows. Latin text in a Tibetan web font uses Times New Roman. Exact glyph shapes are unverified.');
       }
       const nameBytes=ansi(name);
@@ -5396,6 +5423,23 @@ const Pxp = (() => {
         if (rgb?.length!==3 || rgb.some(n=>!Number.isFinite(n))) throw new Error(label+': invalid text color.');
         if(body)command({l:0x32,r:0x33,c:0x34,j:0x35}[run.style.align] || 0x35,127);
         command(0x22,...rgb);command(0x23,f.weight>400?1:0);command(0x24,f.italic?1:0);command(0x25,f.underline?1:0);command(0x26,f.strike?1:0);
+        const retained=nativeGlyphSource(run.nativeSource,table);
+        if(retained?.text===text&&name==='Jomolhari'){
+          const source=retained.source,id=fontId(source.font,source.charset,true);
+          for(const g of source.glyphs){
+            const stack=Array.isArray(g);
+            command(0x20,stack?fontId(g[1],g[2],true):id);
+            if(body){
+              const size=Math.round(f.size/TIB_SCALE);
+              if(size<1||size>255)throw new Error(label+': a text size is outside the native 1–255 point range.');
+              if(size!==f.size/TIB_SCALE)warnings.add('Body text sizes are rounded to whole native points; Tibetan sizes use the import conversion ratio.');
+              command(0x21,127,size,0);
+            }
+            if(stack)bytes.push(20,g[0],id,g[3],g[4],20);else bytes.push(g);
+          }
+          warnings.add('Unchanged mapped native text retains its source font, charset and glyph records. Web display still uses Unicode replacement fonts; compare appearance in Windows.');
+          continue;
+        }
         for(let at=0;at<text.length;){
           const c=String.fromCodePoint(text.codePointAt(at));let id=latin,byte;
           const match=(tib.get(text[at]) || []).find(m=>text.startsWith(m.text,at));
@@ -5498,7 +5542,7 @@ const Pxp = (() => {
   const writeAnnotations=(doc,Engine,table)=>writeNative(doc,Engine,table);
   const writeContent=(doc,Engine,table,measure,imageScope)=>writeNative(doc,Engine,table,'pxc',measure,imageScope);
   const writeDocument=(doc,Engine,table,measure)=>writeNative(doc,Engine,table,'pxp',measure);
-  return { parse, readImages, decodeStream, eventsToText, toDoc, load, writeTemplate, writeAnnotations, writeContent, writeDocument, legacyFontName, isSambhotaFont };
+  return { parse, readImages, decodeStream, eventsToText, toDoc, load, writeTemplate, writeAnnotations, writeContent, writeDocument, legacyFontName, isSambhotaFont, nativeGlyphSource };
 })();
 if (typeof module !== 'undefined') module.exports = Pxp;
 

@@ -331,7 +331,8 @@ export class VisualEditor {
       const hasImage=range && [...root.querySelectorAll('[data-inline-image]')].some(n=>range.intersectsNode(n));
       const hasHardShad = range && [...root.querySelectorAll('[data-hard-shad]')].some(n => range.intersectsNode(n));
       const hasProjection=range && [...root.querySelectorAll('[data-rinchen-display]')].some(n=>range.intersectsNode(n));
-      if (!this.spansPages() && !hasImage && !hasHardShad && !hasProjection) return;
+      const hasNative=range && [...root.querySelectorAll('[data-native-glyphs]')].some(n=>range.intersectsNode(n));
+      if (!this.spansPages() && !hasImage && !hasHardShad && !hasProjection && !hasNative) return;
       const { host, selection: s } = this.logicalSelection();
       if (!s?.anchor || !s.focus) return;
       const selected = [...host.children].slice(s.anchor.block, s.focus.block + 1)
@@ -339,7 +340,7 @@ export class VisualEditor {
           i === list.length - 1 ? s.focus : null));
       if(hasProjection)for(const p of selected){p.style.fontFamily ||= this.doc.font;p.style.fontSize ||= this.doc.size+'pt';}
       const html=selected.map(p=>p.outerHTML).join('');
-      if (hasImage) {
+      if (hasImage || hasNative) {
         const records=normalizePageImages({...this.doc,html,pageImages:[]});
         e.clipboardData.setData(inlineClipboardType,JSON.stringify({html,imageAssets:records.imageAssets,inlineImages:records.inlineImages}));
       }
@@ -635,6 +636,7 @@ export class VisualEditor {
     const host=document.createElement("div");host.innerHTML=sanitizeHTML(html);
     materializeSectionBreaks(host);
     for(const image of host.querySelectorAll("[data-inline-image]"))image.remove();
+    for(const span of host.querySelectorAll('[data-native-glyphs]'))span.removeAttribute('data-native-glyphs');
     return host.innerHTML;
   }
   removeHardReturns() {

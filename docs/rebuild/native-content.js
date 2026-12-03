@@ -49,7 +49,7 @@ function bodyHTML(parsed,current,warnings,images){
     const b=parsed.body[i];
     if([17,19,20].includes(b)){if(i+5>=parsed.body.length||parsed.body[i+5]!==b)throw Error('Truncated native PXC format record.');if(b===19&&(parsed.body[i+1]!==127||parsed.body[i+2]!==127))throw Error('Unsupported native inline-image marker.');i+=5;}
   }
-  const decoded=Pxp.decodeStream(parsed.body,parsed.fonts,LEGACY_TABLE,0,parsed.fontCharsets);
+  const decoded=Pxp.decodeStream(parsed.body,parsed.fonts,LEGACY_TABLE,0,parsed.fontCharsets,{preserveGlyphs:true});
   decoded.warnings.forEach(w=>warnings.add(w));
   const root=document.createElement('div');let p=null,last=null,font=0,size=null,align='left',blank=false;
   const state={fontWeight:'400',fontStyle:'normal',textDecoration:'none',color:'#000000'},decor={underline:false,strike:false};
@@ -68,14 +68,15 @@ function bodyHTML(parsed,current,warnings,images){
   // would paint through subsequent runs even after a native off code.
   function block(){if(!p){p=document.createElement('p');Object.assign(p.style,style(font),{textAlign:align,textDecoration:'none'});root.append(p);last=null;blank=false;}return p;}
   function finish(){if(p&&!p.childNodes.length){p.style.textDecoration=state.textDecoration;p.append(document.createElement('br'));}p=null;last=null;}
-  function emit(text,id,hard=false){
+  function emit(text,id,hard=false,source=null){
     if(!text)return;const css=style(id),key=JSON.stringify(css),parent=block();
     if(hard){const span=document.createElement('span');Object.assign(span.style,css);span.dataset.hardShad='true';span.textContent='།';parent.append(span);last=null;return;}
+    if(source){const span=document.createElement('span');Object.assign(span.style,css);span.dataset.nativeGlyphs=JSON.stringify(source);span.textContent=text;parent.append(span);last=null;return;}
     if(last?.key===key)last.node.firstChild.appendData(text);
     else{const span=document.createElement('span');Object.assign(span.style,css);span.textContent=text;parent.append(span);last={key,node:span};}
   }
   for(const e of decoded.ev){
-    if(e.t==='text')emit(e.s,e.font);
+    if(e.t==='text')emit(e.s,e.font,false,e.nativeSource);
     else if(e.t==='hardShad')emit('།',e.font,true);
     else if(e.t==='image'){
       if(!images.lines[e.index])throw Error('Unresolved native inline-image reference.');

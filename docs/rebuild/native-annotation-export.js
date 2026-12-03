@@ -5,6 +5,7 @@ import {savedYiGo} from './yi-go.js';
 import {annotationFile,applyAnnotationFile} from './annotation-file.js';
 import {annotationSets,annotationPositions} from './annotations.js';
 import {readNativeAnnotations} from './native-annotations.js';
+import {nativeGlyphAttribute} from './native-glyphs.js';
 
 // Both partial formats use rendered runs, never a legacy markup interpretation.
 export const writeNativeAnnotations = doc => writeNativePart(doc,false);
@@ -39,12 +40,30 @@ function writeNativePart(doc,content,imageScope={}) {
     function text(value,element) {
       if(!value)return;
       const style=styleFor(element),previous=result.at(-1);
-      if(previous?.k==='text'&&JSON.stringify(previous.style)===JSON.stringify(style))previous.s+=value;
+      if(previous?.k==='text'&&!previous.nativeSource&&JSON.stringify(previous.style)===JSON.stringify(style))previous.s+=value;
       else result.push({k:'text',s:value,style});
     }
     function walk(node) {
       if(node.nodeType===Node.TEXT_NODE){text(node.data,node.parentElement);return;}
       if(node.nodeType!==Node.ELEMENT_NODE)return;
+      if(node.hasAttribute('data-native-glyphs')){
+        const attr=nativeGlyphAttribute(node.dataset.nativeGlyphs,node.textContent);
+        if(attr&&!node.querySelector('br,[data-inline-image],[data-hard-shad]')){
+          const source=JSON.parse(attr),segments=[],kept=[],walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);let textNode,end=0,at=0,valid=true;
+          while((textNode=walker.nextNode()))if(textNode.length){const style=styleFor(textNode.parentElement);segments.push({start:end,end:end+=textNode.length,style,key:JSON.stringify(style)});}
+          for(const glyph of source.glyphs){
+            const text=Pxp.nativeGlyphSource({...source,glyphs:[glyph]},LEGACY_TABLE).text;
+            const parts=segments.filter(p=>p.start<at+text.length&&p.end>at),first=parts[0];at+=text.length;
+            // Styles may split between whole glyphs. A multi-codepoint glyph
+            // spanning different styles, or a changed family, must re-encode.
+            if(!first||primaryFont(first.style.family)!=='Jomolhari'||parts.some(p=>p.key!==first.key)){valid=false;break;}
+            const prev=kept.at(-1);
+            if(prev&&JSON.stringify(prev.style)===first.key){prev.s+=text;prev.nativeSource.glyphs.push(glyph);}
+            else kept.push({k:'text',s:text,style:first.style,nativeSource:{...source,glyphs:[glyph]}});
+          }
+          if(valid){result.push(...kept);return;}
+        }
+      }
       if(node.hasAttribute('data-inline-image')){if(body)result.push({k:'image',id:node.dataset.inlineImage});return;}
       if(body&&node.hasAttribute('data-hard-shad')){text('\uE00D',node);return;}
       if(node.tagName==='BR'){text(body?'\n':' ',node.parentElement);return;}
@@ -102,6 +121,7 @@ function writeNativePart(doc,content,imageScope={}) {
       warnings.add('Paragraph breaks are exported as hard returns. Per-text labels, starts and reusable style definitions are omitted; named styles are materialized as text formatting.');
     }
     const options=imageScope.documentImages?{...imageScope,numberFont:doc.number.font}:imageScope;
+    warnings.add('Edited, restyled, pasted or previously saved text without intact native source records is re-encoded from Unicode. Keep the original native file to retain those glyph choices.');
     const result=content?Pxp.writeContent(legacy,adapter,LEGACY_TABLE,null,options):Pxp.writeAnnotations(legacy,adapter,LEGACY_TABLE);
     // PXA precision changes must still fit the receiving layout.
     if(!content)readNativeAnnotations(result.bytes,doc);

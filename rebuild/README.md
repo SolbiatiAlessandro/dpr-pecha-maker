@@ -1204,3 +1204,28 @@ Native export rejects those unmapped font names. Existing Dedris/Ededris maps
 are unchanged. Tests: `node test/native-sambhota-unmapped.test.js` and
 `node rebuild/test/native-sambhota.browser.mjs`. See KEYBOARD-PARITY.md for
 bounded font-resolution/stream evidence and remaining keyboard/runtime work.
+
+### Retaining imported native glyph choices
+
+Modern native PXP/PXC/PXA imports retain validated source records for supported
+legacy text runs: font family and charset, byte choices (including aliases), and
+direct versus ST form with its active family and padding. Native export remaps
+these families through its new font table instead of selecting a Unicode alias.
+The browser still displays converted Unicode in Jomolhari. Source record equality
+does not establish original glyph shape, metrics, keyboard context or runtime parity.
+
+Full/content/annotation web files, recovery, unchanged pagination, whole-run rich
+copy, formatting at glyph boundaries, and undo retain the records. Current text
+must re-decode exactly from a bounded list of permitted mapped glyphs. Changed
+text or family invalidates the affected source run; formatting that splits one
+multi-codepoint glyph also falls back to Unicode encoding. A text edit can discard
+choices for other glyphs in the same run. Partial copy, unsupported active ST
+families, RTF/classic imports, palette input and old saves without source records
+are not covered. External HTML strips the records; the internal rich clipboard
+revalidates them. No arbitrary native format commands or font assets are stored.
+
+Body sizes retain the existing 0.75 conversion ratio and native whole-point
+rounding; note/yi-go/fixed-phrase size policies are unchanged. Exact native typing,
+font availability, shaping and print comparison remain open. Tests:
+`node test/native-glyph-source.test.js` and
+`BASE_URL=... node rebuild/test/native-glyph-source.browser.mjs`.

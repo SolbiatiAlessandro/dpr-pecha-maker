@@ -1,4 +1,5 @@
 import {newRinchen, normalizeRinchen} from './rinchen-settings.js';
+import {nativeGlyphAttribute,joinNativeGlyphFragments} from './native-glyphs.js';
 import {newTextStyles,normalizeTextStyles,newVolume,normalizeVolume,sectionAt,textPage} from './dpr-settings.js';
 import {anchorPattern,validateSectionAnchors} from './text-sections.js';
 import { newDzogThik, normalizeDzogThik } from "./dzog-thik.js";
@@ -97,6 +98,7 @@ export function sanitizeHTML(html) {
   // nested user formatting. Display font/class metadata must never be saved.
   for (const span of source.querySelectorAll('span[data-rinchen-display]'))
     span.replaceWith(...span.childNodes);
+  joinNativeGlyphFragments(source);
   const allowed = new Set([
     "P",
     "DIV",
@@ -145,6 +147,11 @@ export function sanitizeHTML(html) {
       "textAlign",
     ])
       if (style[key] && !/url|var\(/i.test(style[key])) keep[key] = style[key];
+    let sourceFamily='';
+    if(node.hasAttribute('data-native-glyphs'))for(let p=node;p;p=p.parentElement)if(p.style?.fontFamily){sourceFamily=primaryFont(p.style.fontFamily);break;}
+    const nativeGlyphs = node.tagName === 'SPAN' && sourceFamily==='Jomolhari' &&
+      [...node.querySelectorAll('[style]')].every(n=>!n.style.fontFamily||primaryFont(n.style.fontFamily)==='Jomolhari') &&
+      nativeGlyphAttribute(node.getAttribute('data-native-glyphs'),node.textContent);
     const hardShad = node.tagName === "SPAN" && node.getAttribute("data-hard-shad") === "true" && node.textContent === "།";
     const hard = node.getAttribute("data-hard-break");
     const sectionStart = ['P','DIV'].includes(node.tagName) && hard === 'true' && node.getAttribute('data-section-start');
@@ -154,6 +161,7 @@ export function sanitizeHTML(html) {
     if (hard === "true") node.dataset.hardBreak = "true";
     if (sectionStart && anchorPattern.test(sectionStart)) node.dataset.sectionStart=sectionStart;
     if (hardShad) node.dataset.hardShad = "true";
+    if (nativeGlyphs) node.dataset.nativeGlyphs = nativeGlyphs;
     if (['main','commentary','heading'].includes(textStyle)) node.dataset.textStyle=textStyle;
   }
   const blocks = [];

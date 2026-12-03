@@ -1,3 +1,4 @@
+import {nativeClipboardHTML} from './native-glyphs.js';
 import { clone, validate } from './document.js';
 import { annotationSets, annotationPositions, annotationHTML, normalizeAnnotations } from './annotations.js';
 export class AnnotationDialog {
@@ -25,7 +26,7 @@ export class AnnotationDialog {
         entry.addEventListener('beforeinput',e=>{if(!e.inputType.startsWith('delete')&&!['historyUndo','historyRedo'].includes(e.inputType))e.preventDefault();});
         entry.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});
         entry.addEventListener('drop',e=>e.preventDefault());
-        entry.addEventListener('paste',e=>{e.preventDefault();const data=e.clipboardData;let html=data.getData('text/html');if(!html){const t=document.createElement('span');t.textContent=data.getData('text/plain');html=t.outerHTML;}document.execCommand('insertHTML',false,annotationHTML(html));});
+        entry.addEventListener('paste',e=>{e.preventDefault();const data=e.clipboardData;let html=nativeClipboardHTML(data);if(!html){const t=document.createElement('span');t.textContent=data.getData('text/plain');html=t.outerHTML;}document.execCommand('insertHTML',false,annotationHTML(html));});
       }
       this.form.elements[`${pos}.size`].oninput=e=>{if(e.target.validity.valid)for(const entry of section.querySelectorAll('.annotation-entry'))entry.style.fontSize=e.target.value+'pt';};
     }

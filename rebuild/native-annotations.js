@@ -78,25 +78,26 @@ export function readNativeRichText(bytes,parsed,current,warnings=new Set(),yigo=
       if(bytes[i]===19)throw Error('Images in native annotations are not supported.');
       if([17,20].includes(bytes[i])){if(i+5>=bytes.length||bytes[i+5]!==bytes[i])throw Error('Truncated native annotation format record.');i+=5;}
     }
-    const decoded=Pxp.decodeStream(bytes,parsed.fonts,LEGACY_TABLE,0,parsed.fontCharsets);
+    const decoded=Pxp.decodeStream(bytes,parsed.fonts,LEGACY_TABLE,0,parsed.fontCharsets,{preserveGlyphs:true});
     for(const w of decoded.warnings)warnings.add(w);
     if(Object.keys(decoded.unknown).length)warnings.add('Unconverted annotation glyphs are shown as �; check against the original.');
     const root=document.createElement('div');let state={bold:false,italic:false,underline:false,strike:false,color:'#000000'},pending='',last=null;
     const flush=()=>{if(!pending)return;const span=document.createElement('span');Object.assign(span.style,last);span.textContent=pending;root.append(span);pending='';};
-    function emit(text,id){
+    function emit(text,id,source=null){
       const name=parsed.fonts[id]||(!text.trim()?current.font:null);if(!name)throw Error('Unresolved native annotation font reference.');
       const legacy=Pxp.legacyFontName(name,LEGACY_TABLE)!==null;
       if (!legacy && Pxp.isSambhotaFont(name)) throw Error('Native Sambhota font '+name+' has no Unicode mapping. The current document is unchanged.');
       let family=legacy?'Jomolhari':name;
       if(/[;{}<>\x00-\x1f\x7f-\x9f]|url\s*\(|var\s*\(/i.test(family)){family='Times New Roman';warnings.add('An invalid native font name uses the serif fallback.');}
       const style={fontFamily:JSON.stringify(family),fontWeight:state.bold?'700':'400',fontStyle:state.italic?'italic':'normal',textDecoration:[state.underline?'underline':'',state.strike?'line-through':''].filter(Boolean).join(' ')||'none',color:state.color};
+      if(source){flush();const span=document.createElement('span');Object.assign(span.style,style);span.dataset.nativeGlyphs=JSON.stringify(source);span.textContent=text;root.append(span);last=null;return;}
       if(JSON.stringify(style)!==JSON.stringify(last)){flush();last=style;}
       if(/[\r\n\t\u2028\u2029]/.test(text))warnings.add('Tabs and line breaks in annotations are flattened to spaces.');
       pending+=text.replace(/[\r\n\t\u2028\u2029]/g,' ');
     }
     let font=0;
     for(const event of decoded.ev){
-      if(event.t==='text')emit(event.s,event.font);
+      if(event.t==='text')emit(event.s,event.font,event.nativeSource);
       else if(event.t==='hardShad'){emit('།',event.font);warnings.add('Hard Shad controls in annotations use their Unicode shad character.');}
       else if(event.t==='image')throw Error('Images in native annotations are not supported.');
       else if(event.t==='hr'||event.t==='page'){emit(' ',font);warnings.add('Line and page breaks in annotations are flattened to spaces.');}

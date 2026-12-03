@@ -1,3 +1,4 @@
+import {nativeClipboardHTML} from './native-glyphs.js';
 import { paperMargins } from "./paper.js";
 import { clone, validate } from "./document.js";
 import {annotationHTML} from './annotations.js';
@@ -221,7 +222,7 @@ export class Dialogs {
       e.preventDefault();
       const text = document.createElement('span');
       text.style.fontFamily = this.draft.font;
-      const html = e.clipboardData.getData('text/html');
+      const html = nativeClipboardHTML(e.clipboardData);
       if (html) text.innerHTML = annotationHTML(html);
       else text.textContent = e.clipboardData.getData('text/plain');
       document.execCommand('insertHTML', false, normalizeFolioPhrase({rhinoHtml:text.outerHTML}).rhinoHtml);

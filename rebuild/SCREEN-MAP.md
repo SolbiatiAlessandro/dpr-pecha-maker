@@ -57,3 +57,11 @@ Reference baseline: the installed PechaMaker 2.0 guide, original 2.9 menu/dialog
 - Native verification: capture the 36 procedures in a controlled Windows environment and compare editing, file interchange and printed output. Record font versions, OS/theme, DPI/display scale, viewport/zoom and printer/driver settings.
 
 Do not mark a workflow complete when only its web tests pass or when a remaining behavior is unavailable. Missing and unverified features both keep the clone incomplete.
+
+Imported native glyph identity now has a bounded web implementation: unchanged
+mapped runs preserve source family/charset, alternate bytes and direct/ST records
+through modern saves and native re-export. Text edits invalidate the affected run;
+formatting may divide records only at whole glyph boundaries. RTF/classic/palette
+provenance, partial-run preservation after text edits, native glyph appearance and
+Windows editing/printing remain open. See README's source-record scope and tests.
+This is web round-trip evidence; no original Windows verification gate is closed.
