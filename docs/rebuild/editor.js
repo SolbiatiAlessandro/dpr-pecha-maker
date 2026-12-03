@@ -332,6 +332,7 @@ export class VisualEditor {
       }
       const html = e.clipboardData.getData("text/html"),
         plain = e.clipboardData.getData("text/plain");
+      if (!html && !e.clipboardData.files?.length && plain && this.nativeTextEdit?.(plain)) return;
       const safeHTML = html ? this.textOnlyPaste(html) : '';
       if (this.spansPages() || safeHTML.includes('data-hard-shad="true"')) {
         this.beforeChange?.();
@@ -356,11 +357,12 @@ export class VisualEditor {
     for (const type of ["copy", "cut"]) root.addEventListener(type, (e) => {
       if (!e.clipboardData) return;
       const range=getSelection().rangeCount ? getSelection().getRangeAt(0) : null;
+      if (!range || range.collapsed) return;
       const hasImage=range && [...root.querySelectorAll('[data-inline-image]')].some(n=>range.intersectsNode(n));
       const hasHardShad = range && [...root.querySelectorAll('[data-hard-shad]')].some(n => range.intersectsNode(n));
       const hasProjection=range && [...root.querySelectorAll('[data-rinchen-display]')].some(n=>range.intersectsNode(n));
       const hasNative=range && [...root.querySelectorAll('[data-native-glyphs]')].some(n=>range.intersectsNode(n));
-      if (!this.spansPages() && !hasImage && !hasHardShad && !hasProjection && !hasNative) return;
+      if (!this.spansPages() && !hasImage && !hasHardShad && !hasProjection && !hasNative && !this.doc.nativeBody) return;
       const { host, selection: s } = this.logicalSelection();
       if (!s?.anchor || !s.focus) return;
       const selected = [...host.children].slice(s.anchor.block, s.focus.block + 1)
@@ -379,6 +381,7 @@ export class VisualEditor {
       }).join("\n"));
       e.preventDefault();
       if (type === "cut") {
+        if (this.nativeTextEdit?.('')) return;
         this.beforeChange?.();
         this.replaceAcrossPages({ text: "", force: true });
       }

@@ -1439,3 +1439,18 @@ Selections through commands, ambiguous endpoints, partial glyphs, paragraph
 boundaries, clipboard operations and unsupported modes/input retain the existing
 editor path. Expose Mode and native command-selection behavior remain open.
 Test: `BASE_URL=... node rebuild/test/native-range.browser.mjs`.
+
+
+### Preserve native records through Cut and plain-text paste
+
+Eligible Cut selections now copy their rich/plain content before removing the
+native interval, retaining surrounding records and supporting one-step undo.
+Plain-text paste events and Edit → Paste reuse the supported native caret/range
+transactions. The Paste menu rejects a delayed result if the document was replaced
+or edited while clipboard access was pending.
+
+The existing single-line/256UTF16 and source-boundary limits apply. Rich HTML,
+internal image/glyph packets, multiline or unrepresentable text and unsupported
+ranges retain their current paths. Copy does not change the document. No native
+command-stream clipboard format or OS/Windows clipboard equivalence is claimed.
+Test: `BASE_URL=... node rebuild/test/native-clipboard.browser.mjs`.

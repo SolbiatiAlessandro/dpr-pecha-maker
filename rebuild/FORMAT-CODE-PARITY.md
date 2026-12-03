@@ -127,11 +127,30 @@ records retain their IDs, aliases and payloads. Reversed selections and selectio
 across automatic page splits use the same transaction and undo restores selection.
 
 This deliberately excludes command-selection semantics. Ambiguous endpoints,
-partial glyph/grapheme slices, multi-paragraph ranges, unsupported text, Cut/Paste,
+partial glyph/grapheme slices, multi-paragraph ranges, unsupported text, rich Paste,
 IME, locked keyboard and Typeover use existing paths. Replacement input remains
 bounded to256 UTF-16 units. The source map is revalidated against rendered text;
 stale metadata never authorizes reuse. No Expose Mode or native runtime claim.
 Test: `rebuild/test/native-range.browser.mjs`.
+
+## Cut and plain-text paste
+
+The editor serializes selected rich/plain clipboard data before an eligible Cut
+uses the validated range transaction. The surviving whole-body stream is retained;
+Copy leaves content/history unchanged. Western native runs use the same serializer,
+and collapsed Copy/Cut does not replace clipboard data. Existing rich glyph packets
+remain available; this does not introduce a native command-stream clipboard format.
+
+A paste event carrying only plain text can use supported caret/range insertion.
+HTML, internal rich packets and image files continue through their existing paths.
+The Paste menu uses the same plain-text transaction and checks document identity
+and body content after awaiting clipboard access; a replacement or edited document
+is left untouched and asks the user to paste again. One-line/256UTF16/font and
+source-boundary limits remain. Unsupported input is handled by the existing editor.
+
+Browser event/menu tests do not establish cross-application OS clipboard behavior
+or Windows equivalence. Command-aware clipboard, general rich native stream paste
+and Expose Mode remain open. Test: `rebuild/test/native-clipboard.browser.mjs`.
 
 ## Evidence and limits
 

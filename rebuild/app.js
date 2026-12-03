@@ -615,9 +615,11 @@ async function execute(command) {
     },
     paste: async () => {
       try {
-        const selection = editor.selection() || editor.savedSelection;
+        const selection = editor.selection() || editor.savedSelection, original=doc, html=editor.collect();
         const text = await navigator.clipboard.readText();
+        if(!documentOpen||doc!==original||editor.collect()!==html){status('The document changed; paste again.');return;}
         editor.restore(selection);
+        if(formatNavigation.replaceText(text))return;
         checkpoint();
         if (!editor.replaceAcrossPages({ text })) document.execCommand("insertText", false, text);
       } catch {

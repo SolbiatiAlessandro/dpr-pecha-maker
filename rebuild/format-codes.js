@@ -83,6 +83,7 @@ export function formatCodes(doc) {
 export class FormatNavigation {
   constructor(editor, notify) {
     this.editor=editor;this.notify=notify;this.reset();
+    editor.nativeTextEdit=text=>this.replaceText(text);
     editor.root.addEventListener('pointerdown',()=>this.reset());
     editor.root.addEventListener('compositionstart',()=>this.reset());
     editor.root.addEventListener('beforeinput',event=>this.transact(event),true);
@@ -94,25 +95,36 @@ export class FormatNavigation {
     });
   }
   reset(){this.cursor=null;}
-  transact(event) {
+  prepare(inputType,text) {
     const e=this.editor,c=this.cursor;
-    if(!e.doc.nativeBody||!event.cancelable||!['insertText','deleteContentBackward','deleteContentForward'].includes(event.inputType)||event.isComposing||e.composing||e.composition||e.rendering||e.lockedKeyboard||e.typeover)return;
+    if(!e.doc.nativeBody||e.composing||e.composition||e.rendering||e.lockedKeyboard||e.typeover)return null;
     const selection=e.selection();
     if(!selection)return;
     const doc={...e.doc,html:e.collect()};let next;
     if(compare(selection.anchor,selection.focus)!==0){
-      next=nativeTextReplacement(doc,selection.anchor,selection.focus,event.inputType==='insertText'?event.data:'');
+      next=nativeTextReplacement(doc,selection.anchor,selection.focus,inputType==='insertText'?text:'');
     }else{
       const tokenId=c?.nativeTokenId&&c.doc===e.doc&&c.signature===signatureOf(doc)&&compare(selection.focus,c.mark)===0?c.nativeTokenId:nativeCaretBoundary(doc,selection.focus,sanitizeHTML);
       if(!tokenId)return;
-      next=event.inputType==='insertText'?nativeTextInsertion(doc,tokenId,event.data):nativeTextDeletion(doc,tokenId,event.inputType==='deleteContentBackward'?-1:1);
+      next=inputType==='insertText'?nativeTextInsertion(doc,tokenId,text):nativeTextDeletion(doc,tokenId,inputType==='deleteContentBackward'?-1:1);
     }
-    if(!next)return;
-    event.preventDefault();event.stopImmediatePropagation();
+    return next?{next,selection}:null;
+  }
+  commit({next,selection}) {
+    const e=this.editor;
     e.beforeChange?.(selection);
     e.doc.html=next.html;e.doc.nativeBody=next.nativeBody;
     e.render(e.doc,{anchor:next.mark,focus:next.mark});e.onChange();
     this.cursor={signature:signatureOf(e.doc),index:next.index,mark:next.mark,events:next.events,doc:e.doc,nativeTokenId:next.nativeTokenId};
+  }
+  replaceText(text) {
+    const change=this.prepare('insertText',text);if(!change)return false;
+    this.commit(change);return true;
+  }
+  transact(event) {
+    if(!event.cancelable||event.isComposing||!['insertText','deleteContentBackward','deleteContentForward'].includes(event.inputType))return;
+    const change=this.prepare(event.inputType,event.data);if(!change)return;
+    event.preventDefault();event.stopImmediatePropagation();this.commit(change);
   }
   move(direction) {
     const e=this.editor,selection=e.selection()||e.savedSelection;
