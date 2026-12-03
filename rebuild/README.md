@@ -1454,3 +1454,14 @@ internal image/glyph packets, multiline or unrepresentable text and unsupported
 ranges retain their current paths. Copy does not change the document. No native
 command-stream clipboard format or OS/Windows clipboard equivalence is claimed.
 Test: `BASE_URL=... node rebuild/test/native-clipboard.browser.mjs`.
+
+### Native selection and clipboard contract
+
+Targeted original-instruction checks now distinguish interior selection deletion
+with document-wide style cleanup from EOF truncation. They also establish a
+bounded legacy `CF_TEXT` conversion path; static analysis identifies RTF as the
+rich clipboard representation. The [format-code contract](FORMAT-CODE-PARITY.md)
+records 188 selection checks and 22 text-conversion checks, their seeded/stubbed
+environment, and the remaining implementation work. These are research findings;
+command-containing selections and original Windows clipboard verification remain
+open. Expose Mode is still unavailable.

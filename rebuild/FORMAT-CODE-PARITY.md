@@ -187,6 +187,54 @@ commands. Nor do the branches validate framing before deleting. Import must
 continue validating records; do not reproduce unchecked native memory behavior.
 Image resource cleanup and malformed/truncated input remain separate questions.
 
+## Selected deletion and clipboard findings
+
+Further bounded analysis of the same executable distinguishes selection deletion
+from the single-record Delete/Backspace branches above. **188 checks pass** across
+80 scenario groups: 11 expected-result fixtures in both selection directions and
+both Expose flag states, plus 36 command-pair fixtures compared across those four
+variants. The latter establish direction/mode invariance, not independent
+expected-output coverage. The experiment runs the original `412710` routine,
+`412510`/`412280` cleanup and memory moves. Selection endpoints, font count and
+an image-free document are seeded; the menu updater at `410a50` is stubbed.
+No Windows clipboard, layout, rendering or input dispatch executes.
+
+| Selection case | Observed instruction behavior | Implementation consequence |
+| --- | --- | --- |
+| Interior range containing text and persistent formatting | Removes text, ST and tab records; initially retains persistent commands, then runs cleanup. | A raw slice deletion would lose formatting affecting surviving text. |
+| Interior cleanup | Scans the whole document for font, size, color and emphasis codes. Tested redundant font records can disappear outside the selected range; adjacent same-property commands can collapse to the last value. | Preserve surviving token IDs, but model cleanup as part of the same reversible transaction. Do not promise every unselected command survives. |
+| Selection reaches EOF | Truncates the body at the lower endpoint, including selected formatting, and bypasses the interior style cleanup. | EOF needs its own branch; a universal “retain selected styles” rule is incorrect. |
+| Reversed selection / Expose flag | Tested results and final caret match in both directions and flag states. | This routine alone does not establish exposed-selection UI semantics. Verify the actual Windows dispatch and endpoint affinity. |
+
+For example, an interior selection containing `B, FN(same font), C` leaves the
+surrounding text joined and removes the redundant font during cleanup. A selected
+font change to a different font remains and affects the suffix. Selecting that
+same change through EOF removes it. A separate fixture shows cleanup removing a
+redundant font command before the selection and adjusting the caret accordingly.
+These are synthetic fixtures, not captured user documents.
+
+The Copy/Cut routine at `412c50` statically registers **Rich Text Format**, calls
+the serializer at `406040`, and separately publishes `CF_TEXT`. Its Cut branch
+calls selection deletion only after at least one publication succeeds. This is
+not evidence of a private native-record clipboard format, nor a byte-identical
+round trip through RTF. The serializer and Windows clipboard calls were not
+executed in this experiment.
+
+**22 additional bounded checks pass** for the original `CF_TEXT` conversion loop
+after allocation and before publication. Tested persistent format records are
+stripped; ST becomes its stored glyph byte, tabs become byte9, LF becomes CR/LF,
+and the tested page byte is retained. The source buffer stays unchanged. This is
+legacy byte text, not Unicode text suitable for a modern browser clipboard.
+Hard-shad font resolution, image cleanup, malformed records, allocation failures
+and inter-application paste remain unverified. Keep the web's Unicode and rich
+HTML clipboard paths; do not substitute these legacy bytes for Unicode.
+
+Command-containing web ranges still use the ordinary editor fallback. No Expose
+editing, native cleanup transaction or Windows clipboard compatibility is enabled
+by these findings. Next implement and test a bounded selected-deletion transaction
+with cleanup and EOF handling, then investigate RTF selection serialization and
+actual native clipboard round trips. Original runtime verification remains open.
+
 ## Required representation and acceptance
 
 Use an ordered logical stream with stable token identity and validated original
@@ -217,6 +265,7 @@ Before enabling the menu, verify these workflows together:
   viewport, zoom and printer settings. Static findings and web self-tests alone
   cannot close this gate.
 
-Extend bounded style-code insertion to general caret transactions and deletion. Preserve each token through transactions instead of
-discarding whole-body provenance on edits. Do not enable Expose Mode from the
-effective-style scan.
+Extend the bounded caret/range transactions to command-containing selections,
+accounting for the selected-deletion cleanup and EOF distinction above. Preserve
+the identity of surviving records and use reversible transactions. Do not enable
+Expose Mode from the effective-style scan.
