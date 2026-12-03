@@ -394,3 +394,30 @@ text through that source font. Full deletion, any style/ST/tab record, nondefaul
 implicit size or pending browser formatting keeps fallback. An arbitrary native
 selection's current/pending state cannot be inferred from rendered HTML, so the
 other branches are documented evidence only. Original runtime gates remain open.
+
+
+## RTF body-fragment output and web clipboard alternatives
+
+49 bounded checks execute the original `406344..40676c` body-dispatch branches.
+The fixture supplies a preallocated output buffer and substitutes the allocation
+helper and CRT `sprintf`; this verifies branch choices/control arguments, not the
+full original serializer. Observed output includes FN `\fN`, FS `\fs(2*N)`, indexed
+FC `\cfN`, emphasis on/off, left/right/center alignment, tab, paragraph and page
+controls. Ordinary high bytes remain legacy bytes; backslash/braces are escaped.
+An ST temporarily selects its glyph font and restores the preceding font when
+different. Original opcode53 emits `\qd`, whereas the web writer uses standard
+`\qj`; runtime interpretation of the original output remains unverified.
+
+Header/font/color-table construction, initial selection-state extraction, image
+serialization, allocation/errors and OS publication are outside this fixture.
+No original runtime gate closes. The private binary and extracted code stay out
+of the repository.
+
+Web Copy/Cut now adds the existing Unicode RTF writer's output for the logical body
+selection. This retains supported visible formatting and selected PNG geometry;
+it does not claim byte identity with the original legacy-font RTF. HTML/plain text
+and applicable internal packets remain available. RTF omission/warnings are
+reported; successful alternatives precede Cut deletion. Synthetic clipboard tests,
+web RTF-only paste and independent macOS RTF text reading are separate evidence
+from Windows clipboard delivery and rendering. Annotation-field RTF output and
+rich Paste-menu reading remain open.

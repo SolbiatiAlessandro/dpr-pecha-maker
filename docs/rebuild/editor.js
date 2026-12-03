@@ -1,9 +1,10 @@
 import {fitEndLabels,copyEndLabels} from './end-labels.js';
 import {importRTF} from './rtf-import.js';
+import {exportRTF} from './rtf-export.js';
 import {sliceNativeGlyphClipboard} from './native-glyphs.js';
 import {positionPageNumber,copyPageNumber} from './page-number.js';
 import {layoutRinchen} from './rinchen-layout.js';
-import {sectionAt,textPage,stylePaper} from './dpr-settings.js';
+import {sectionAt,textPage,stylePaper,styleDetachedText} from './dpr-settings.js';
 import {anchoredVolume,beginSectionLayout,activateSection,endSectionLayout,reconcileSectionAnchors,materializeSectionBreaks} from './text-sections.js';
 import {rinchenContext} from './rinchen-settings.js';
 import { applyRinchenPositions } from "./rinchen-display.js";
@@ -399,36 +400,44 @@ export class VisualEditor {
       );
     });
     for (const type of ["copy", "cut"]) root.addEventListener(type, (e) => {
-      if (!e.clipboardData) return;
+      if (!e.clipboardData || this.composition || this.rendering) return;
       const range=getSelection().rangeCount ? getSelection().getRangeAt(0) : null;
       if (!range || range.collapsed) return;
       const hasImage=range && [...root.querySelectorAll('[data-inline-image]')].some(n=>range.intersectsNode(n));
-      const hasHardShad = range && [...root.querySelectorAll('[data-hard-shad]')].some(n => range.intersectsNode(n));
-      const hasProjection=range && [...root.querySelectorAll('[data-rinchen-display]')].some(n=>range.intersectsNode(n));
       const hasNative=range && [...root.querySelectorAll('[data-native-glyphs]')].some(n=>range.intersectsNode(n));
-      if (!this.spansPages() && !hasImage && !hasHardShad && !hasProjection && !hasNative && !this.doc.nativeBody) return;
       const { host, selection: s } = this.logicalSelection();
       if (!s?.anchor || !s.focus) return;
+      styleDetachedText(host,this.doc);
       const selected = [...host.children].slice(s.anchor.block, s.focus.block + 1)
         .map((p, i, list) => fragmentBetween(p, i === 0 ? s.anchor : null,
           i === list.length - 1 ? s.focus : null,true));
-      if(hasProjection)for(const p of selected){p.style.fontFamily ||= this.doc.font;p.style.fontSize ||= this.doc.size+'pt';}
+      for(const p of selected){p.style.fontFamily ||= this.doc.font;p.style.fontSize ||= this.doc.size+'pt';}
       const html=selected.map(p=>p.outerHTML).join('');
       if (hasImage || hasNative) {
         const records=normalizePageImages({...this.doc,html,pageImages:[]});
         e.clipboardData.setData(inlineClipboardType,JSON.stringify({html,imageAssets:records.imageAssets,inlineImages:records.inlineImages}));
       }
       e.clipboardData.setData("text/html", html);
+      let rtfNotice='';
+      try {
+        const result=exportRTF({...this.doc,html});
+        e.clipboardData.setData('text/rtf',result.rtf);
+        if(result.warnings.length)rtfNotice='RTF clipboard: '+result.warnings.join(' ');
+      } catch(error) {
+        rtfNotice='RTF clipboard unavailable; HTML and plain text copied. '+error.message;
+      }
       e.clipboardData.setData("text/plain", selected.map((p) => {
         p.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
         return p.textContent;
       }).join("\n"));
       e.preventDefault();
       if (type === "cut") {
-        if (this.nativeTextEdit?.('')) return;
-        this.beforeChange?.();
-        this.replaceAcrossPages({ text: "", force: true });
+        if (!this.nativeTextEdit?.('')) {
+          this.beforeChange?.();
+          this.replaceAcrossPages({ text: "", force: true });
+        }
       }
+      if(rtfNotice)root.dispatchEvent(new CustomEvent('clipboardmessage',{detail:rtfNotice}));
     });
     // Focus can leave a contenteditable before its queued selectionchange
     // fires. Capture now, while the native document range is still available.

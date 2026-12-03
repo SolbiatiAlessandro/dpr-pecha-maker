@@ -1559,3 +1559,25 @@ Run `test/empty-replacement.browser.mjs` from the rebuild directory. 75 seeded
 original-instruction checks establish byte initialization and selection dispatch;
 13 browser cases establish web behavior. Neither verifies original Windows UI,
 keyboard conversion, clipboard delivery, rendering or printer output.
+
+
+### RTF alternatives for body Copy and Cut
+
+Body selections now supply Unicode `text/rtf` alongside HTML and plain text,
+including ordinary selections within one page. The existing RTF writer preserves
+supported fonts, sizes, emphasis, colors, paragraphs, soft/page breaks and selected
+PNG geometry. It exports logical text without automatic folios, annotations or
+ornaments; automatic pagination adds no RTF breaks. HTML alternatives materialize
+inherited document typography and named text styles. Internal glyph/image packets
+retain their existing separate policies.
+
+Copy leaves document content and history unchanged. Cut publishes its alternatives
+before one undoable deletion. If RTF generation or that MIME write fails, HTML and
+plain text remain available and status explains the omission; writer warnings are
+also shown. Collapsed/unrelated selections and active composition stay with the
+browser. Annotation-dialog fields and the plain-only Paste menu remain separate.
+
+Run `test/rtf-copy.browser.mjs` from the rebuild directory. Synthetic ClipboardEvent
+checks and independent macOS RTF text reading verify web output, not delivery of
+RTF through the operating-system clipboard. Original Windows clipboard and full
+serializer equivalence remain unverified.

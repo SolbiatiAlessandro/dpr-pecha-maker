@@ -132,3 +132,10 @@ implicit 12pt formatting can be replaced by supported typing/plain Paste without
 losing native records. Explicit FN/FS initialize the result; undo restores the
 original source/selection. Rich or pending formatting and empty deletion retain
 fallback. Test: empty-replacement.browser.mjs. Windows runtime remains OPEN.
+
+
+RTF Copy/Cut addition: body selections publish Unicode RTF, HTML and plain text;
+selected PNGs and supported formatting reuse the RTF writer. Ordinary single-page
+selections now share logical selection serialization and undoable Cut. Status
+reports omitted/lossy RTF; HTML defaults are explicit. Test: rtf-copy.browser.mjs.
+Annotation fields, rich Paste-menu access and OS/Windows clipboard remain open.
