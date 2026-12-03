@@ -47,8 +47,8 @@ await test('a same-position second bold record remains a distinct insertion boun
 await test('unsupported input falls back atomically without reusing old bytes or switching source fonts',async p=>{
  const {doc:d}=await setup(p);assert.equal(await model(p,d,'n12','ཀ😀'),null);assert.equal(await model(p,d,'n12','\n'),null);assert.equal(await model(p,d,'n12','X'.repeat(257)),null);await at(p,2);await p.keyboard.insertText('ཀ😀');const s=await save(p);assert(!s.nativeBody);assert((await text(p)).startsWith('ཀ😀'));assert.equal((await text(p)).split('😀').length-1,1);
 });
-await test('moving the caret or selecting text clears source affinity and uses ordinary editing',async p=>{
- const {doc:d}=await setup(p);await at(p,2);await p.keyboard.press('ArrowRight');await p.keyboard.insertText('ཀ');assert(!(await save(p)).nativeBody);await load(p,d);await at(p,2);await p.keyboard.press('Shift+ArrowRight');await p.keyboard.insertText('ཀ');assert(!(await save(p)).nativeBody);
+await test('moving to a unique caret re-resolves source affinity while selected replacement falls back',async p=>{
+ const {doc:d}=await setup(p);await at(p,2);await p.keyboard.press('ArrowRight');await p.keyboard.insertText('ཀ');const moved=await save(p);assert(moved.nativeBody);assert.deepEqual(moved.nativeBody.tokens.filter(t=>d.nativeBody.tokens.some(o=>o.id===t.id)),d.nativeBody.tokens);await load(p,d);await at(p,2);await p.keyboard.press('Shift+ArrowRight');await p.keyboard.insertText('ཀ');assert(!(await save(p)).nativeBody);
 });
 await test('structural positions stale metadata and lossy new projections cannot use source insertion',async p=>{
  const {doc:d}=await setup(p);for(const id of ['missing','n26','n41'])assert.equal(await model(p,d,id,'ཀ'),null);assert.equal(await model(p,{...d,html:'<p>CHANGED</p>'},'n12','ཀ'),null);

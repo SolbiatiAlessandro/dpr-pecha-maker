@@ -64,8 +64,8 @@ A collapsed `insertText` of at most256 UTF-16 units is encoded atomically in the
 already-active single-byte source font. It uses preceding formatting, preserves
 all old token IDs/bytes and allocates fresh IDs for new bytes. Repeated printable
 keys retain this boundary. Save/reopen, native export and undo/redo preserve the
-resulting source stream and visible caret. After undo/redo, navigate to a code
-again to establish insertion affinity.
+resulting source stream and visible caret. After undo/redo, ambiguous style positions need code navigation again; unique
+ordinary-text positions can resolve directly.
 
 The entire input must decode back to the supplied Unicode in the active font.
 Ambiguous encodings choose the lowest matching byte for new text; old aliases
@@ -93,6 +93,24 @@ boundaries, selections, word deletion, composing/locked/Typeover modes and stale
 or lossy projections use the existing editor. Formatting codes themselves are
 never deleted here. Expose Mode and original Windows verification remain open.
 Test: `rebuild/test/native-code-deletion.browser.mjs`.
+
+## Ordinary caret transactions
+
+The source map includes boundaries before ordinary glyph records and an explicit
+end-of-stream bookmark. A collapsed visible caret can use bounded insertion or
+whole-grapheme deletion when exactly one source boundary matches its logical
+paragraph/text offset. Pointer and keyboard movement re-resolve that boundary.
+Forward deletion follows the surviving token when its original anchor is removed.
+Repeated edits and Find Next/Previous share the map without restarting navigation
+at the beginning of the document.
+
+No source order is guessed at a visible offset shared by multiple records.
+Those positions need explicit Find Format Code affinity or use ordinary editing.
+ST/structural targets, mid-glyph offsets, selections, unsupported input and
+incompatible projections retain their existing fallback. EOF is eligible only
+after a text-bearing record. Native keyboard maps, code selection/clipboard and
+Expose Mode remain unavailable; Windows/runtime/print comparison remains open.
+Test: `rebuild/test/native-caret.browser.mjs`.
 
 ## Evidence and limits
 

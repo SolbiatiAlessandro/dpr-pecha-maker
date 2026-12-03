@@ -1,7 +1,7 @@
 import {sanitizeHTML} from './document.js';
 import {bodyHTML} from './native-body.js';
 import {normalizeNativeBody} from './native-body-records.js';
-import {nativeFormatCodes} from './native-format-codes.js';
+import {nativeSourceMap} from './native-format-codes.js';
 
 const alphabets=new Map();
 function alphabet(font) {
@@ -17,14 +17,13 @@ function alphabet(font) {
   alphabets.set(key,result);return result;
 }
 
-// An atomic insertion before a retained style command. Encode only text that
+// An atomic insertion at a retained source boundary. Encode only text that
 // round-trips in the already-active font; do not guess native keyboard maps,
 // introduce font switches, or partially commit an unrepresentable string.
 export function nativeTextInsertion(doc,tokenId,text) {
   if(typeof text!=='string'||!text.length||text.length>256||/[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(text))return null;
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
-  const at=source.tokens.findIndex(t=>t.id===tokenId),target=source.tokens[at]?.bytes;
-  if(!target||target[0]!==17||target[1]===72)return null;
+  const at=boundaryIndex(source,tokenId);if(at<0)return null;
   let font=0;for(const t of source.tokens.slice(0,at))if(t.bytes[0]===17&&t.bytes[1]===32)font=t.bytes[2];
   const words=alphabet(source.fonts[font]),encoded=[];let rest=text;
   while(rest){const match=words.find(([s])=>rest.startsWith(s));if(!match)return null;encoded.push(match[1]);rest=rest.slice(match[0].length);}
@@ -43,9 +42,9 @@ function projectTransaction(doc,candidate,tokenId) {
   try {
     const html=sanitizeHTML(bodyHTML({body:parsed.bytes,fonts:parsed.fonts,fontCharsets:parsed.fontCharsets},{size:source.size},new Set(),{lines:[]}));
     const next={...doc,html,nativeBody:candidate},valid=normalizeNativeBody(candidate,next,sanitizeHTML);if(!valid)return null;
-    const events=nativeFormatCodes(next,sanitizeHTML),index=events?.findIndex(e=>e.nativeTokenId===tokenId);
-    if(index===undefined||index<0)return null;
-    return {html,nativeBody:valid,events,index,mark:events[index].mark};
+    const map=nativeSourceMap(next,sanitizeHTML),position=map?.positions.find(p=>p.nativeTokenId===tokenId);
+    if(!position)return null;
+    return {html,nativeBody:valid,events:map.events,index:map.events.findIndex(e=>e.nativeTokenId===tokenId),mark:position.mark,nativeTokenId:tokenId};
   }catch{return null;}
 }
 
@@ -56,8 +55,7 @@ function projectTransaction(doc,candidate,tokenId) {
 export function nativeTextDeletion(doc,tokenId,direction) {
   if(![-1,1].includes(direction)||typeof Intl.Segmenter!=='function')return null;
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
-  const at=source.tokens.findIndex(t=>t.id===tokenId),target=source.tokens[at]?.bytes;
-  if(!target||target[0]!==17||target[1]===72)return null;
+  const at=boundaryIndex(source,tokenId);if(at<0)return null;
   const fonts=Object.fromEntries(source.fonts.map((f,i)=>[i,f.name]));
   const charsets=Object.fromEntries(source.fonts.map((f,i)=>[i,f.charset]));
   const cache=new Map();let font=0,run=[],plain='',caret=null;
@@ -71,11 +69,20 @@ export function nativeTextDeletion(doc,tokenId,direction) {
     const text=cache.get(key);if(!text)return null;
     run.push({id:t.id,start:plain.length,end:plain.length+text.length});plain+=text;
   }
+  if(at===source.tokens.length)caret=plain.length;
   if(caret===null)return null;
   const parts=[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(plain)];
   const part=parts.find(p=>direction<0?p.index+p.segment.length===caret:p.index===caret);if(!part)return null;
   const start=part.index,end=start+part.segment.length,remove=run.filter(t=>t.start>=start&&t.end<=end);
   if(!remove.length||remove[0].start!==start||remove.at(-1).end!==end)return null;
   const ids=new Set(remove.map(t=>t.id));
-  return projectTransaction(doc,{...source,tokens:source.tokens.filter(t=>!ids.has(t.id))},tokenId);
+  const tokens=source.tokens.filter(t=>!ids.has(t.id)),nextAt=at-source.tokens.slice(0,at).filter(t=>ids.has(t.id)).length;
+  return projectTransaction(doc,{...source,tokens},tokens[nextAt]?.id??'end');
+}
+
+
+function boundaryIndex(source,tokenId) {
+  if(tokenId==='end')return source.tokens.at(-1)?.bytes[0]>=32||source.tokens.at(-1)?.bytes[0]===20?source.tokens.length:-1;
+  const at=source.tokens.findIndex(t=>t.id===tokenId),target=source.tokens[at]?.bytes;
+  return target&&(target[0]>=32||target[0]===17&&target[1]!==72)?at:-1;
 }

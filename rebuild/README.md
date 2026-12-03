@@ -1408,3 +1408,19 @@ paragraph/tab/shad boundaries, selections and other unsupported operations use
 the ordinary editor. No formatting code is deleted; Expose Mode stays disabled.
 See [the contract](FORMAT-CODE-PARITY.md) and
 `BASE_URL=... node rebuild/test/native-code-deletion.browser.mjs`.
+
+
+### Preserve source records during ordinary caret edits
+
+Supported typing and Backspace/Delete now retain native records inside ordinary
+text runs and at the end of a text-bearing stream without first using Find Format
+Code. The visible caret must identify exactly one whole source boundary. Later
+paragraphs, source font changes, Tibetan combining text, pagination, Wrap,
+undo/redo, save/reopen and PXC/PXP export have browser coverage.
+
+Offsets shared by several native commands remain ambiguous and use the existing
+editor unless Find Format Code supplies explicit affinity. Mid-glyph offsets,
+structural/ST targets, selections and unsupported input also fall back. No native
+keyboard mapping or exposed-code editing is enabled. Original Windows behavior
+and print equivalence still require verification. Test:
+`BASE_URL=... node rebuild/test/native-caret.browser.mjs`.

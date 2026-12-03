@@ -1,7 +1,7 @@
 import {sanitizeHTML, primaryFont} from './document.js';
 import {nativeGlyphAttribute} from './native-glyphs.js';
 import {styleDetachedText} from './dpr-settings.js';
-import {nativeFormatCodes} from './native-format-codes.js';
+import {nativeFormatCodes,nativeCaretBoundary} from './native-format-codes.js';
 import {nativeTextInsertion,nativeTextDeletion} from './native-body-edit.js';
 
 const properties = [['font','FN','Font name'],['size','FS','Font size'],['bold','FB','Bold'],
@@ -96,20 +96,23 @@ export class FormatNavigation {
   reset(){this.cursor=null;}
   transact(event) {
     const e=this.editor,c=this.cursor;
-    if(!c?.nativeTokenId||!event.cancelable||!['insertText','deleteContentBackward','deleteContentForward'].includes(event.inputType)||event.isComposing||e.composing||e.composition||e.rendering||e.lockedKeyboard||e.typeover)return;
-    const selection=e.selection(),doc={...e.doc,html:e.collect()};
-    if(c.doc!==e.doc||c.signature!==signatureOf(doc)||!selection||compare(selection.anchor,selection.focus)!==0||compare(selection.focus,c.mark)!==0)return;
-    const next=event.inputType==='insertText'?nativeTextInsertion(doc,c.nativeTokenId,event.data):nativeTextDeletion(doc,c.nativeTokenId,event.inputType==='deleteContentBackward'?-1:1);if(!next)return;
+    if(!e.doc.nativeBody||!event.cancelable||!['insertText','deleteContentBackward','deleteContentForward'].includes(event.inputType)||event.isComposing||e.composing||e.composition||e.rendering||e.lockedKeyboard||e.typeover)return;
+    const selection=e.selection();
+    if(!selection||compare(selection.anchor,selection.focus)!==0)return;
+    const doc={...e.doc,html:e.collect()};
+    const tokenId=c?.nativeTokenId&&c.doc===e.doc&&c.signature===signatureOf(doc)&&compare(selection.focus,c.mark)===0?c.nativeTokenId:nativeCaretBoundary(doc,selection.focus,sanitizeHTML);
+    if(!tokenId)return;
+    const next=event.inputType==='insertText'?nativeTextInsertion(doc,tokenId,event.data):nativeTextDeletion(doc,tokenId,event.inputType==='deleteContentBackward'?-1:1);if(!next)return;
     event.preventDefault();event.stopImmediatePropagation();
     e.beforeChange?.(selection);
     e.doc.html=next.html;e.doc.nativeBody=next.nativeBody;
     e.render(e.doc,{anchor:next.mark,focus:next.mark});e.onChange();
-    this.cursor={signature:signatureOf(e.doc),index:next.index,mark:next.mark,events:next.events,doc:e.doc,nativeTokenId:c.nativeTokenId};
+    this.cursor={signature:signatureOf(e.doc),index:next.index,mark:next.mark,events:next.events,doc:e.doc,nativeTokenId:next.nativeTokenId};
   }
   move(direction) {
     const e=this.editor,selection=e.selection()||e.savedSelection;
     const doc={...e.doc,html:e.collect()},signature=signatureOf(doc);
-    const cached=this.cursor?.signature===signature&&this.cursor.doc===e.doc;
+    const cached=this.cursor?.signature===signature&&this.cursor.doc===e.doc&&this.cursor.index>=0;
     const events=cached?this.cursor.events:formatCodes(doc);
     if(!events.length){this.reset();this.notify('No formatting changes or break codes in this document.');return;}
     const caret=selection?(direction>0?selection.focus:selection.anchor):{block:0,offset:0,breaks:0};

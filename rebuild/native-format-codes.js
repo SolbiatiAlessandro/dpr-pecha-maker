@@ -2,12 +2,12 @@ import {normalizeNativeBody} from './native-body-records.js';
 
 // Map retained source commands to the existing logical DOM bookmarks. This is
 // source affinity for supported transactions; other edits use the visual document.
-export function nativeFormatCodes(doc,sanitize) {
+export function nativeSourceMap(doc,sanitize) {
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitize);
   if(!source)return null;
   const fonts=Object.fromEntries(source.fonts.map((f,i)=>[i,f.name]));
   const charsets=Object.fromEntries(source.fonts.map((f,i)=>[i,f.charset]));
-  const events=[],blocks=[],glyphs=new Map();let current=null,font=0,blank=false;
+  const events=[],positions=[],blocks=[],glyphs=new Map();let current=null,font=0,blank=false;
   const open=()=>{if(!current){current={length:0,page:false};blocks.push(current);blank=false;}return current;};
   const mark=()=>({block:current?blocks.length-1:blocks.length,offset:current?.length||0,breaks:0});
   const add=(token,code,label,value,at=mark())=>events.push({code,label,value,mark:at,nativeTokenId:token.id});
@@ -18,6 +18,7 @@ export function nativeFormatCodes(doc,sanitize) {
   }
   for(let i=0;i<source.tokens.length;i++){
     const token=source.tokens[i],[c,op,a,b,d]=token.bytes;
+    positions.push({nativeTokenId:token.id,mark:mark(),editable:c>=32});
     if(c===17){
       if(op===32){font=a;add(token,'FN','Native font name',`${fonts[a]} · charset ${charsets[a]}`);}
       else if(op===33)add(token,'FS','Native font size',b+256*d);
@@ -39,10 +40,25 @@ export function nativeFormatCodes(doc,sanitize) {
     }else open().length+=textLength(font,c);
   }
   if(blank||!blocks.length)open();
+  positions.push({nativeTokenId:'end',mark:mark(),editable:source.tokens.at(-1)?.bytes[0]>=32||source.tokens.at(-1)?.bytes[0]===20});
   // Codes after a final page marker have no following text host. Anchor them
   // after its placeholder BR; retain their separate source IDs and order.
-  for(const event of events)if(event.mark.block>=blocks.length){
+  for(const event of [...events,...positions])if(event.mark.block>=blocks.length){
     const last=blocks.at(-1);event.mark={block:blocks.length-1,offset:last.length,breaks:last.length?0:1};
   }
-  return events;
+  return {events,positions};
+}
+
+
+export function nativeFormatCodes(doc,sanitize) {
+  return nativeSourceMap(doc,sanitize)?.events??null;
+}
+
+// A visible caret does not distinguish multiple original codes at one offset.
+// Infer only one ordinary-text/EOF boundary; Find Format Code supplies explicit
+// affinity for ambiguous style positions.
+export function nativeCaretBoundary(doc,mark,sanitize) {
+  const positions=nativeSourceMap(doc,sanitize)?.positions;if(!positions)return null;
+  const matches=positions.filter(p=>p.mark.block===mark.block&&p.mark.offset===mark.offset&&(p.mark.breaks||0)===(mark.breaks||0));
+  return matches.length===1&&matches[0].editable?matches[0].nativeTokenId:null;
 }
