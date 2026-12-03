@@ -76,8 +76,8 @@ await test('whole ST and tab records inside the selection are removed together',
 await test('partial grapheme and ambiguous style endpoints remain ineligible',async p=>{
  const {doc:d}=await setup(p,[...font(0),...fs24,33,33,vowel,...bold,33]);assert.equal(await replacement(p,d,m(1),m(2),''),null);assert.equal(await replacement(p,d,m(0),m(1),''),null);assert.equal(await replacement(p,d,m(1),m(3),''),null);
 });
-await test('command-spanning typing and plain paste keep existing replacement fallback',async p=>{
- const {doc:d}=await setup(p,[...font(2),...fs24,65,66,...bold,67,68,69]);assert.equal(await replacement(p,d,m(1),m(4),'X'),null);await select(p,1,4);await clip(p,'paste',{'text/plain':'X'});assert(!(await save(p)).nativeBody);assert.equal(await text(p),'AXE');
+await test('command-spanning typing and plain paste now retain a native replacement transaction',async p=>{
+ const {doc:d}=await setup(p,[...font(2),...fs24,65,66,...bold,67,68,69]);assert(await replacement(p,d,m(1),m(4),'X'));await select(p,1,4);await clip(p,'paste',{'text/plain':'X'});assert((await save(p)).nativeBody);assert.equal(await text(p),'AXE');
 });
 await test('whole Tibetan grapheme deletion preserves the surviving combining vowel in PDF',async p=>{
  await setup(p,[...font(0),...fs24,33,vowel,33,33,vowel,33]);await select(p,2,5);await p.keyboard.press('Delete');const s=await save(p);assert(s.nativeBody);assert.equal(await text(p),'ཀིཀ');await p.pdf({path:new URL('cleanup-combining.pdf',out).pathname,preferCSSPageSize:true,printBackground:true});

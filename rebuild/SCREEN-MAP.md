@@ -100,6 +100,13 @@ Selected native Delete/Backspace/Cut now supports bounded command-containing
 ranges with global font/size/color/emphasis cleanup for interior selections and
 truncation for EOF. Undo restores removed source records and selection. Surviving
 IDs/payloads remain stable. Unique same-paragraph glyph/grapheme endpoints are
-required; nonempty command-spanning replacement/paste and exposed selection remain
-open. See [selection-cleanup.browser.mjs](test/selection-cleanup.browser.mjs) and
+required; rich paste and exposed selection remain open. Eligible command-spanning
+typing/plain paste composes this cleanup with active-font insertion. See [selection-cleanup.browser.mjs](test/selection-cleanup.browser.mjs) and
 [the contract](FORMAT-CODE-PARITY.md). Original Windows verification remains OPEN.
+
+Native selected replacement now preserves surviving commands and glyph IDs through
+one atomic typing/plain-paste transaction, including cleanup outside the range.
+New IDs exceed the original maximum. Empty post-deletion source, ambiguous or
+structural boundaries, rich paste and unsupported modes keep their existing paths.
+See [selection-replacement.browser.mjs](test/selection-replacement.browser.mjs).
+Original Windows verification remains OPEN.

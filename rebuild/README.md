@@ -1430,13 +1430,13 @@ and print equivalence still require verification. Test:
 
 Typing over a selected text range preserves surrounding native records
 when its endpoints identify whole source glyph/grapheme boundaries in one logical
-paragraph and the interval contains no formatting or structural commands. Whole
-ST glyphs can be included. New text uses the active source font with fresh IDs;
-old aliases and commands outside the range stay intact. Backward selections,
+paragraph. Text, whole ST glyphs, tabs and persistent commands can be included.
+The selected-deletion cleanup/EOF policy runs before encoding new text in the
+font active at the resulting source boundary. Surviving IDs and aliases stay intact. Backward selections,
 automatic page splits, undo/redo, save/reopen and native export have browser tests.
 
-Selections through commands, ambiguous endpoints, partial glyphs, paragraph
-boundaries and unsupported modes/input retain the existing
+Ambiguous endpoints, partial glyphs, hard structural/paragraph boundaries, rich
+paste and unsupported modes/input retain the existing
 editor path. Expose Mode and native command-selection behavior remain open.
 Test: `BASE_URL=... node rebuild/test/native-range.browser.mjs`.
 
@@ -1478,8 +1478,27 @@ have browser checks. The token model matches1,263 bounded original-instruction
 cases; this does not establish Windows runtime parity.
 
 Endpoints still need unique whole glyph/grapheme boundaries in one paragraph.
-Command-containing typing/paste, ambiguous or structural endpoints, unsupported
-modes and empty resulting source streams use the existing editor. Expose Mode
+Rich paste, ambiguous or structural endpoints, unsupported modes and source
+streams emptied by deletion use the existing editor. Eligible typing/plain paste
+uses the replacement transaction below. Expose Mode
 remains unavailable. See [the contract](FORMAT-CODE-PARITY.md),
 `test/native-selection.test.mjs` and
 `BASE_URL=... node rebuild/test/selection-cleanup.browser.mjs`.
+
+### Replace native selections across formatting commands
+
+Typing and plain Paste now compose selected deletion/cleanup with source-encoded
+insertion, including command-containing intervals. The replacement uses the font
+before the resulting source boundary while surviving commands keep their effect
+on the suffix. Cleanup can remove redundant commands outside the selection.
+Fresh IDs exceed the original maximum; one undo restores all text, commands and
+selection. Unsupported input fails atomically into the existing editor path.
+
+The same paragraph, unambiguous whole glyph/grapheme endpoints, active single-byte
+font and256UTF16 limits remain. Empty post-deletion source, pending formatting,
+rich paste, multiline input and unsupported modes retain existing paths.160bounded
+native dispatch/insertion cases support the no-pending-format sequence;16browser
+cases cover encoding, IDs, undo, plain menu/event Paste, native exports, Tibetan
+PDF and pagination. Windows runtime/clipboard/print parity remains unverified.
+See [the contract](FORMAT-CODE-PARITY.md) and
+`BASE_URL=... node rebuild/test/selection-replacement.browser.mjs`.

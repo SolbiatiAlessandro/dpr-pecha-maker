@@ -117,21 +117,29 @@ Test: `rebuild/test/native-caret.browser.mjs`.
 
 ## Bounded selected-text replacement
 
-A selection can retain whole-body source records when both visible endpoints
-identify unique ordinary source boundaries in the same logical paragraph and
-align with grapheme boundaries. The interval may contain complete text bytes and
-ST glyph records, but no formatting commands, tabs, shads, returns or page codes.
-Typing replaces it atomically in the active single-byte font. New records receive
-IDs beyond the original maximum; surrounding records retain their IDs, aliases
-and payloads. Selected deletion uses the cleanup policy below. Reversed selections and selections
-across automatic page splits use the same transaction and undo restores selection.
+Selections with unique ordinary source endpoints in one logical paragraph can
+retain their native stream when both endpoints align with whole graphemes. The
+interval can contain text, whole ST glyphs, tabs and supported persistent commands.
+Typing or plain-text Paste first computes selected deletion and its cleanup/EOF
+policy, then encodes the replacement in the font active before the surviving
+source boundary. Selected commands can continue to affect the suffix; replacement
+text uses preceding formatting. There is one validation and one undo transaction.
 
-Replacement with new text deliberately excludes command-containing intervals. Ambiguous endpoints,
-partial glyph/grapheme slices, multi-paragraph ranges, unsupported text, rich Paste,
-IME, locked keyboard and Typeover use existing paths. Replacement input remains
-bounded to256 UTF-16 units. The source map is revalidated against rendered text;
-stale metadata never authorizes reuse. No Expose Mode or native runtime claim.
-Test: `rebuild/test/native-range.browser.mjs`.
+All replacement text must round-trip in that already-active single-byte font and
+fit within256 UTF-16 units. Fresh IDs exceed the original maximum, including when
+cleanup removed the highest old ID. Surviving IDs and payloads remain unchanged.
+If encoding or projection fails, no cleanup or partial insertion is committed.
+Save/reopen, native export, reversed selections and automatic page splits use the
+same validated source model.
+
+Ambiguous endpoints, partial source glyphs/graphemes, multi-paragraph or hard
+shad/page-break intervals, rich paste, unsupported input/modes and a source emptied
+by the deletion use the existing editor. IME, locked keyboard and Typeover remain
+separate. Browser formatting invalidates incompatible source metadata before
+replacement. Empty-body native format initialization and pending-format synthesis
+are not implemented by this transaction. Expose Mode and Windows parity remain open.
+Tests: `rebuild/test/native-range.browser.mjs` and
+`rebuild/test/selection-replacement.browser.mjs`.
 
 ## Cut and plain-text paste
 
@@ -258,12 +266,37 @@ not original Windows runtime verification.
 The web retains its Unicode grapheme policy and does not infer ambiguous visible
 endpoints. Multi-paragraph ranges, hard shads/page breaks inside the selection,
 partial glyph/grapheme slices, unsupported modes, empty resulting source streams
-and incompatible projections use the existing editor. Replacement with nonempty
-text or rich/plain paste across commands still uses the existing fallback;
-collapsed deletion keeps its separate bounded policy. Expose Mode, native keyboard
+and incompatible projections use the existing editor. Eligible nonempty text
+replacement and plain paste compose this deletion with insertion as described
+above; rich paste and collapsed deletion keep their separate policies. Expose Mode, native keyboard
 maps, RTF/OS clipboard round trips and original rendering/printing remain open.
 Tests: `test/native-selection.test.mjs` and
 `rebuild/test/selection-cleanup.browser.mjs`.
+
+## Replacement input evidence and limits
+
+Static inspection of `WM_CHAR` at `41d762` shows selection deletion at `41d770`
+before the printable-input path calls formatting preparation at `41da13`.
+Plain legacy clipboard input similarly calls deletion at `4133f9`, then preparation
+at `4133fe`. The preparation routine `412890` can synthesize font/size/emphasis/color
+records when its pending-state flag is set; an empty body has a separate initial
+formatting path. Neither is equivalent to blindly concatenating visible text.
+
+**160 new bounded cases pass** through the original selected `WM_CHAR` dispatch,
+formatting preparation with the pending flag `525038=0`, then original insertion
+routine `411cf0` with preencoded bytes and preallocated capacity. Forward/backward
+ranges, interior/EOF deletion, persistent commands, stacks/tabs, and short/long
+insertions match the composed web byte output and final caret. The menu updater
+is stubbed as above. The keyboard converter, live Windows messages, OS clipboard,
+allocation/error paths, pending-format synthesis and empty-body initialization are
+not exercised. This evidence supports the bounded sequence, not all native typing
+semantics or Unicode encoding choices.
+
+Web tests cover its active-font encoding and atomic rejection, selection undo,
+fresh IDs after cleanup, native round trips, subsequent typing, menu/event plain
+paste, Tibetan combining text and cross-page PDF numbering. Cases requiring an
+empty source after deletion fall back explicitly instead of claiming native format
+initialization. Original Windows runtime comparison remains required.
 
 ## Required representation and acceptance
 
@@ -295,7 +328,7 @@ Before enabling the menu, verify these workflows together:
   viewport, zoom and printer settings. Static findings and web self-tests alone
   cannot close this gate.
 
-Extend selected deletion to unsupported boundaries and replacement input, and
-verify native RTF clipboard semantics and exposed-selection affinity. Preserve
+Extend the bounded transactions to unsupported boundaries and pending/empty-body
+format initialization; verify native RTF clipboard and exposed-selection affinity. Preserve
 the identity of surviving records and use reversible transactions. Do not enable
 Expose Mode from the effective-style scan.
