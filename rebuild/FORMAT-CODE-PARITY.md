@@ -229,11 +229,15 @@ Hard-shad font resolution, image cleanup, malformed records, allocation failures
 and inter-application paste remain unverified. Keep the web's Unicode and rich
 HTML clipboard paths; do not substitute these legacy bytes for Unicode.
 
-Command-containing web ranges still use the ordinary editor fallback. No Expose
+Command-containing web ranges still use the ordinary editor fallback. The current
+text-only native range transaction also preserves surrounding records without
+running this document-wide cleanup. Thus even a text-only deletion can differ
+from the original when redundant commands exist elsewhere in the body. No Expose
 editing, native cleanup transaction or Windows clipboard compatibility is enabled
-by these findings. Next implement and test a bounded selected-deletion transaction
-with cleanup and EOF handling, then investigate RTF selection serialization and
-actual native clipboard round trips. Original runtime verification remains open.
+by these findings. Next implement and test bounded selected deletion, including
+existing text-only ranges, with cleanup and EOF handling; then investigate RTF
+selection serialization and actual native clipboard round trips. Original runtime
+verification remains open.
 
 ## Required representation and acceptance
 
