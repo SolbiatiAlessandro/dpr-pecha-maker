@@ -115,6 +115,24 @@ after a text-bearing record. Native keyboard maps, code selection/clipboard and
 Expose Mode remain unavailable; Windows/runtime/print comparison remains open.
 Test: `rebuild/test/native-caret.browser.mjs`.
 
+## Bounded selected-text replacement
+
+A selection can retain whole-body source records when both visible endpoints
+identify unique ordinary source boundaries in the same logical paragraph and
+align with grapheme boundaries. The interval may contain complete text bytes and
+ST glyph records, but no formatting commands, tabs, shads, returns or page codes.
+Typing replaces it atomically in the active single-byte font; Backspace/Delete
+removes it. New records receive IDs beyond the original maximum. All surrounding
+records retain their IDs, aliases and payloads. Reversed selections and selections
+across automatic page splits use the same transaction and undo restores selection.
+
+This deliberately excludes command-selection semantics. Ambiguous endpoints,
+partial glyph/grapheme slices, multi-paragraph ranges, unsupported text, Cut/Paste,
+IME, locked keyboard and Typeover use existing paths. Replacement input remains
+bounded to256 UTF-16 units. The source map is revalidated against rendered text;
+stale metadata never authorizes reuse. No Expose Mode or native runtime claim.
+Test: `rebuild/test/native-range.browser.mjs`.
+
 ## Evidence and limits
 
 The original PechaMaker 2.9 guide, section 5.3.6, documents individual code stops,

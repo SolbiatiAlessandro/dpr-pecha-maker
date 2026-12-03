@@ -2,7 +2,7 @@ import {sanitizeHTML, primaryFont} from './document.js';
 import {nativeGlyphAttribute} from './native-glyphs.js';
 import {styleDetachedText} from './dpr-settings.js';
 import {nativeFormatCodes,nativeCaretBoundary} from './native-format-codes.js';
-import {nativeTextInsertion,nativeTextDeletion} from './native-body-edit.js';
+import {nativeTextInsertion,nativeTextDeletion,nativeTextReplacement} from './native-body-edit.js';
 
 const properties = [['font','FN','Font name'],['size','FS','Font size'],['bold','FB','Bold'],
   ['italic','FI','Italic'],['underline','FU','Underline'],['strike','FO','Strikeout'],['color','FC','Font color']];
@@ -98,11 +98,16 @@ export class FormatNavigation {
     const e=this.editor,c=this.cursor;
     if(!e.doc.nativeBody||!event.cancelable||!['insertText','deleteContentBackward','deleteContentForward'].includes(event.inputType)||event.isComposing||e.composing||e.composition||e.rendering||e.lockedKeyboard||e.typeover)return;
     const selection=e.selection();
-    if(!selection||compare(selection.anchor,selection.focus)!==0)return;
-    const doc={...e.doc,html:e.collect()};
-    const tokenId=c?.nativeTokenId&&c.doc===e.doc&&c.signature===signatureOf(doc)&&compare(selection.focus,c.mark)===0?c.nativeTokenId:nativeCaretBoundary(doc,selection.focus,sanitizeHTML);
-    if(!tokenId)return;
-    const next=event.inputType==='insertText'?nativeTextInsertion(doc,tokenId,event.data):nativeTextDeletion(doc,tokenId,event.inputType==='deleteContentBackward'?-1:1);if(!next)return;
+    if(!selection)return;
+    const doc={...e.doc,html:e.collect()};let next;
+    if(compare(selection.anchor,selection.focus)!==0){
+      next=nativeTextReplacement(doc,selection.anchor,selection.focus,event.inputType==='insertText'?event.data:'');
+    }else{
+      const tokenId=c?.nativeTokenId&&c.doc===e.doc&&c.signature===signatureOf(doc)&&compare(selection.focus,c.mark)===0?c.nativeTokenId:nativeCaretBoundary(doc,selection.focus,sanitizeHTML);
+      if(!tokenId)return;
+      next=event.inputType==='insertText'?nativeTextInsertion(doc,tokenId,event.data):nativeTextDeletion(doc,tokenId,event.inputType==='deleteContentBackward'?-1:1);
+    }
+    if(!next)return;
     event.preventDefault();event.stopImmediatePropagation();
     e.beforeChange?.(selection);
     e.doc.html=next.html;e.doc.nativeBody=next.nativeBody;

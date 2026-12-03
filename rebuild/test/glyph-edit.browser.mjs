@@ -29,8 +29,8 @@ async function onlyRun(p,d,gs){const s={...source,glyphs:gs},text=P.nativeGlyphS
 try{
 await test('selected replacement retains exact prefix and suffix records, with new text encoded independently',async p=>{
  const d=await setup(p);await select(p,5,7,true);await p.keyboard.insertText('ཀ');const after=await save(p);
- assert.deepEqual(await actual(p,after),[...expected([33]),['TibetanMachine',0,33],...expected(glyphs.slice(3)),...tail]);
- assert.deepEqual((await sources(p,after.html)).map(x=>x.source.glyphs),[[33],glyphs.slice(3),[33,33]]);
+ assert.deepEqual(await actual(p,after),[...expected([33]),['TibetanMachine',2,33],...expected(glyphs.slice(3)),...tail]);
+ assert(after.nativeBody);assert.deepEqual((await sources(p,after.html)).map(x=>x.source.glyphs),[[33,33,...glyphs.slice(3)],[33,33]]);
  await undo(p);assert.equal((await save(p)).html,d.html);await redo(p);assert.equal((await save(p)).html,after.html);
  await load(p,after);assert.equal((await save(p)).html,after.html);const a=await exported(p,after,'pxp');assert.deepEqual(scan(a.body,a),await actual(p,after));
 });

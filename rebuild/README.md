@@ -1424,3 +1424,18 @@ structural/ST targets, selections and unsupported input also fall back. No nativ
 keyboard mapping or exposed-code editing is enabled. Original Windows behavior
 and print equivalence still require verification. Test:
 `BASE_URL=... node rebuild/test/native-caret.browser.mjs`.
+
+
+### Retain native records around selected-text replacement
+
+Typing or deleting a selected text range now preserves surrounding native records
+when its endpoints identify whole source glyph/grapheme boundaries in one logical
+paragraph and the interval contains no formatting or structural commands. Whole
+ST glyphs can be included. New text uses the active source font with fresh IDs;
+old aliases and commands outside the range stay intact. Backward selections,
+automatic page splits, undo/redo, save/reopen and native export have browser tests.
+
+Selections through commands, ambiguous endpoints, partial glyphs, paragraph
+boundaries, clipboard operations and unsupported modes/input retain the existing
+editor path. Expose Mode and native command-selection behavior remain open.
+Test: `BASE_URL=... node rebuild/test/native-range.browser.mjs`.

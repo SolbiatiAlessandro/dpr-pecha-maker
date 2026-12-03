@@ -1,7 +1,7 @@
 import {sanitizeHTML} from './document.js';
 import {bodyHTML} from './native-body.js';
 import {normalizeNativeBody} from './native-body-records.js';
-import {nativeSourceMap} from './native-format-codes.js';
+import {nativeSourceMap,nativeCaretBoundary} from './native-format-codes.js';
 
 const alphabets=new Map();
 function alphabet(font) {
@@ -24,12 +24,7 @@ export function nativeTextInsertion(doc,tokenId,text) {
   if(typeof text!=='string'||!text.length||text.length>256||/[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(text))return null;
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
   const at=boundaryIndex(source,tokenId);if(at<0)return null;
-  let font=0;for(const t of source.tokens.slice(0,at))if(t.bytes[0]===17&&t.bytes[1]===32)font=t.bytes[2];
-  const words=alphabet(source.fonts[font]),encoded=[];let rest=text;
-  while(rest){const match=words.find(([s])=>rest.startsWith(s));if(!match)return null;encoded.push(match[1]);rest=rest.slice(match[0].length);}
-  let id=source.tokens.reduce((max,t)=>Math.max(max,Number(t.id.slice(1))),0);
-  if(id+encoded.length>9999999999)return null;
-  const inserted=encoded.map(byte=>({id:'n'+(++id),bytes:[byte]}));
+  const inserted=encodeInsertion(source,at,text);if(!inserted)return null;
   const candidate={...source,tokens:[...source.tokens.slice(0,at),...inserted,...source.tokens.slice(at)]};
   return projectTransaction(doc,candidate,tokenId);
 }
@@ -85,4 +80,34 @@ function boundaryIndex(source,tokenId) {
   if(tokenId==='end')return source.tokens.at(-1)?.bytes[0]>=32||source.tokens.at(-1)?.bytes[0]===20?source.tokens.length:-1;
   const at=source.tokens.findIndex(t=>t.id===tokenId),target=source.tokens[at]?.bytes;
   return target&&(target[0]>=32||target[0]===17&&target[1]!==72)?at:-1;
+}
+
+
+function encodeInsertion(source,at,text) {
+  let font=0;for(const t of source.tokens.slice(0,at))if(t.bytes[0]===17&&t.bytes[1]===32)font=t.bytes[2];
+  const words=alphabet(source.fonts[font]),encoded=[];let rest=text;
+  while(rest){const match=words.find(([s])=>rest.startsWith(s));if(!match)return null;encoded.push(match[1]);rest=rest.slice(match[0].length);}
+  let id=source.tokens.reduce((max,t)=>Math.max(max,Number(t.id.slice(1))),0);
+  if(id+encoded.length>9999999999)return null;
+  return encoded.map(byte=>({id:'n'+(++id),bytes:[byte]}));
+}
+
+// Replace one unambiguous text-only source interval. Never infer which style
+// commands belong to a selection; those and structural boundaries fall back.
+export function nativeTextReplacement(doc,anchor,focus,text) {
+  if(typeof text!=='string'||text.length>256||/[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(text)||typeof Intl.Segmenter!=='function')return null;
+  if(!anchor||!focus||anchor.block!==focus.block||anchor.offset===focus.offset)return null;
+  const [start,end]=anchor.offset<focus.offset?[anchor,focus]:[focus,anchor];
+  const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
+  const startId=nativeCaretBoundary(doc,start,sanitizeHTML),endId=nativeCaretBoundary(doc,end,sanitizeHTML);
+  if(!startId||!endId)return null;
+  const from=boundaryIndex(source,startId),to=boundaryIndex(source,endId);
+  if(from<0||to<=from||source.tokens.slice(from,to).some(t=>t.bytes[0]<32&&t.bytes[0]!==20))return null;
+  const host=document.createElement('div');host.innerHTML=doc.html;
+  const paragraph=host.children[start.block]?.textContent;if(paragraph===undefined)return null;
+  const boundaries=new Set([0,paragraph.length,...[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(paragraph)].map(p=>p.index)]);
+  if(!boundaries.has(start.offset)||!boundaries.has(end.offset))return null;
+  const inserted=encodeInsertion(source,from,text);if(!inserted)return null;
+  const tokens=[...source.tokens.slice(0,from),...inserted,...source.tokens.slice(to)];
+  return projectTransaction(doc,{...source,tokens},endId);
 }
