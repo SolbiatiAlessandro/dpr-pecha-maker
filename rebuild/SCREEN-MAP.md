@@ -95,3 +95,11 @@ Combining joins discard touching source records to preserve one shaping run.
 Ordinary collapsed browser edits, field-local deletion and mid-glyph retained
 fragments remain outside this scope. See [glyph-edit.browser.mjs](test/glyph-edit.browser.mjs).
 Original Windows behavior remains unverified; all36 gates remain open.
+
+Selected native Delete/Backspace/Cut now supports bounded command-containing
+ranges with global font/size/color/emphasis cleanup for interior selections and
+truncation for EOF. Undo restores removed source records and selection. Surviving
+IDs/payloads remain stable. Unique same-paragraph glyph/grapheme endpoints are
+required; nonempty command-spanning replacement/paste and exposed selection remain
+open. See [selection-cleanup.browser.mjs](test/selection-cleanup.browser.mjs) and
+[the contract](FORMAT-CODE-PARITY.md). Original Windows verification remains OPEN.

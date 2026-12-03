@@ -1428,7 +1428,7 @@ and print equivalence still require verification. Test:
 
 ### Retain native records around selected-text replacement
 
-Typing or deleting a selected text range now preserves surrounding native records
+Typing over a selected text range preserves surrounding native records
 when its endpoints identify whole source glyph/grapheme boundaries in one logical
 paragraph and the interval contains no formatting or structural commands. Whole
 ST glyphs can be included. New text uses the active source font with fresh IDs;
@@ -1436,7 +1436,7 @@ old aliases and commands outside the range stay intact. Backward selections,
 automatic page splits, undo/redo, save/reopen and native export have browser tests.
 
 Selections through commands, ambiguous endpoints, partial glyphs, paragraph
-boundaries, clipboard operations and unsupported modes/input retain the existing
+boundaries and unsupported modes/input retain the existing
 editor path. Expose Mode and native command-selection behavior remain open.
 Test: `BASE_URL=... node rebuild/test/native-range.browser.mjs`.
 
@@ -1444,7 +1444,8 @@ Test: `BASE_URL=... node rebuild/test/native-range.browser.mjs`.
 ### Preserve native records through Cut and plain-text paste
 
 Eligible Cut selections now copy their rich/plain content before removing the
-native interval, retaining surrounding records and supporting one-step undo.
+native interval, applying the selected-deletion cleanup described below and
+supporting one-step undo.
 Plain-text paste events and Edit → Paste reuse the supported native caret/range
 transactions. The Paste menu rejects a delayed result if the document was replaced
 or edited while clipboard access was pending.
@@ -1462,6 +1463,23 @@ with document-wide style cleanup from EOF truncation. They also establish a
 bounded legacy `CF_TEXT` conversion path; static analysis identifies RTF as the
 rich clipboard representation. The [format-code contract](FORMAT-CODE-PARITY.md)
 records 188 selection checks and 22 text-conversion checks, their seeded/stubbed
-environment, and the remaining implementation work. These are research findings;
-command-containing selections and original Windows clipboard verification remain
-open. Expose Mode is still unavailable.
+environment, and the remaining verification work. The selected-deletion subset
+below uses those findings; original Windows clipboard verification remains open. Expose Mode is still unavailable.
+
+### Delete selected native text with style cleanup
+
+Eligible Delete, Backspace and Cut now handle intervals containing persistent
+style commands, whole ST glyphs and tabs. Interior deletion applies native-style
+cleanup across the body, including redundant commands outside the selection;
+EOF deletion truncates without cleanup. Surviving source IDs/payloads remain
+stable, and one undo restores all removed text/commands plus the selection.
+Typing after deletion, save/reopen, native export and paginated Tibetan print
+have browser checks. The token model matches1,263 bounded original-instruction
+cases; this does not establish Windows runtime parity.
+
+Endpoints still need unique whole glyph/grapheme boundaries in one paragraph.
+Command-containing typing/paste, ambiguous or structural endpoints, unsupported
+modes and empty resulting source streams use the existing editor. Expose Mode
+remains unavailable. See [the contract](FORMAT-CODE-PARITY.md),
+`test/native-selection.test.mjs` and
+`BASE_URL=... node rebuild/test/selection-cleanup.browser.mjs`.

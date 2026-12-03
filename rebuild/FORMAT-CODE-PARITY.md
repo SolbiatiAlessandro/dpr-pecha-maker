@@ -121,12 +121,12 @@ A selection can retain whole-body source records when both visible endpoints
 identify unique ordinary source boundaries in the same logical paragraph and
 align with grapheme boundaries. The interval may contain complete text bytes and
 ST glyph records, but no formatting commands, tabs, shads, returns or page codes.
-Typing replaces it atomically in the active single-byte font; Backspace/Delete
-removes it. New records receive IDs beyond the original maximum. All surrounding
-records retain their IDs, aliases and payloads. Reversed selections and selections
+Typing replaces it atomically in the active single-byte font. New records receive
+IDs beyond the original maximum; surrounding records retain their IDs, aliases
+and payloads. Selected deletion uses the cleanup policy below. Reversed selections and selections
 across automatic page splits use the same transaction and undo restores selection.
 
-This deliberately excludes command-selection semantics. Ambiguous endpoints,
+Replacement with new text deliberately excludes command-containing intervals. Ambiguous endpoints,
 partial glyph/grapheme slices, multi-paragraph ranges, unsupported text, rich Paste,
 IME, locked keyboard and Typeover use existing paths. Replacement input remains
 bounded to256 UTF-16 units. The source map is revalidated against rendered text;
@@ -136,7 +136,8 @@ Test: `rebuild/test/native-range.browser.mjs`.
 ## Cut and plain-text paste
 
 The editor serializes selected rich/plain clipboard data before an eligible Cut
-uses the validated range transaction. The surviving whole-body stream is retained;
+uses the validated selected-deletion transaction, including eligible command
+intervals and style cleanup. The surviving whole-body stream is retained;
 Copy leaves content/history unchanged. Western native runs use the same serializer,
 and collapsed Copy/Cut does not replace clipboard data. Existing rich glyph packets
 remain available; this does not introduce a native command-stream clipboard format.
@@ -149,8 +150,8 @@ is left untouched and asks the user to paste again. One-line/256UTF16/font and
 source-boundary limits remain. Unsupported input is handled by the existing editor.
 
 Browser event/menu tests do not establish cross-application OS clipboard behavior
-or Windows equivalence. Command-aware clipboard, general rich native stream paste
-and Expose Mode remain open. Test: `rebuild/test/native-clipboard.browser.mjs`.
+or Windows equivalence. General rich source-stream paste, native RTF clipboard
+interoperability and Expose Mode remain open. Test: `rebuild/test/native-clipboard.browser.mjs`.
 
 ## Evidence and limits
 
@@ -229,15 +230,40 @@ Hard-shad font resolution, image cleanup, malformed records, allocation failures
 and inter-application paste remain unverified. Keep the web's Unicode and rich
 HTML clipboard paths; do not substitute these legacy bytes for Unicode.
 
-Command-containing web ranges still use the ordinary editor fallback. The current
-text-only native range transaction also preserves surrounding records without
-running this document-wide cleanup. Thus even a text-only deletion can differ
-from the original when redundant commands exist elsewhere in the body. No Expose
-editing, native cleanup transaction or Windows clipboard compatibility is enabled
-by these findings. Next implement and test bounded selected deletion, including
-existing text-only ranges, with cleanup and EOF handling; then investigate RTF
-selection serialization and actual native clipboard round trips. Original runtime
-verification remains open.
+## Implemented selected deletion and cleanup
+
+Eligible Delete, Backspace and Cut now use the selected-deletion policy for both
+text-only intervals and intervals containing supported persistent style commands,
+whole ST glyphs and tabs. The endpoints must still identify unique ordinary source
+boundaries in one logical paragraph and align with whole graphemes. An interior
+range removes its text/ST/tab records, retains persistent commands, then runs the
+font/size/color/emphasis cleanup across the whole retained body. Removing redundant
+commands before the selection moves the source caret with its surviving records.
+Selections through EOF truncate the interval, including styles, without cleanup.
+
+Surviving IDs and exact payloads remain unchanged. Cleanup compares all three
+payload bytes, including padding, and follows the native distinction between
+content and LF/page markers. Cut creates rich/plain clipboard data before this
+mutation. Undo/redo restores the whole original/resulting stream and selection or
+caret in one step. Typing immediately afterward uses the retained source boundary;
+save/reopen and native export reuse the revalidated result.
+
+The pure token model matches **1,263 new synthetic original-instruction cases**,
+including byte output and final caret, using the same bounded private harness and
+menu-updater stub described above. Public tests add14 hand-expected model fixtures
+and14 browser scenarios for integration, source identity, undo, native exports,
+Tibetan/ST/tab text, pagination, numbering, PDF and mobile display. This is still
+not original Windows runtime verification.
+
+The web retains its Unicode grapheme policy and does not infer ambiguous visible
+endpoints. Multi-paragraph ranges, hard shads/page breaks inside the selection,
+partial glyph/grapheme slices, unsupported modes, empty resulting source streams
+and incompatible projections use the existing editor. Replacement with nonempty
+text or rich/plain paste across commands still uses the existing fallback;
+collapsed deletion keeps its separate bounded policy. Expose Mode, native keyboard
+maps, RTF/OS clipboard round trips and original rendering/printing remain open.
+Tests: `test/native-selection.test.mjs` and
+`rebuild/test/selection-cleanup.browser.mjs`.
 
 ## Required representation and acceptance
 
@@ -269,7 +295,7 @@ Before enabling the menu, verify these workflows together:
   viewport, zoom and printer settings. Static findings and web self-tests alone
   cannot close this gate.
 
-Extend the bounded caret/range transactions to command-containing selections,
-accounting for the selected-deletion cleanup and EOF distinction above. Preserve
+Extend selected deletion to unsupported boundaries and replacement input, and
+verify native RTF clipboard semantics and exposed-selection affinity. Preserve
 the identity of surviving records and use reversible transactions. Do not enable
 Expose Mode from the effective-style scan.
