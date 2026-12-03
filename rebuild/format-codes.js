@@ -1,4 +1,5 @@
 import {sanitizeHTML, primaryFont} from './document.js';
+import {nativeGlyphAttribute} from './native-glyphs.js';
 import {styleDetachedText} from './dpr-settings.js';
 
 const properties = [['font','FN','Font name'],['size','FS','Font size'],['bold','FB','Bold'],
@@ -20,7 +21,7 @@ export function formatCodes(doc) {
     return {font:primaryFont(s.fontFamily),size:Math.round(parseFloat(s.fontSize)*750)/1000,
       bold:+s.fontWeight>=600,italic:/italic|oblique/.test(s.fontStyle),underline,strike,color:s.color};
   }
-  const events=[];let previous=style(host),align='AL',mark;
+  const events=[];let previous=style(host),align='AL',mark,stacks;
   const add=(code,label,value)=>events.push({code,label,value,mark:{...mark}});
   function changes(element) {
     const next=style(element);
@@ -32,6 +33,8 @@ export function formatCodes(doc) {
       if(!node.length)return;
       changes(node.parentElement);
       for(let i=0;i<node.length;i++) {
+        const stack=stacks.get(mark.offset+':'+mark.breaks);
+        if(stack)add('ST','Stack character',stack);
         if(node.data[i]==='\t')add('HT','Tab');
         else if(/[\n\r\u2028\u2029]/.test(node.data[i]))add('HR','Line break');
         mark.offset++;
@@ -46,7 +49,19 @@ export function formatCodes(doc) {
   }
   try {
     [...host.children].forEach((p,block,all)=>{
-      mark={block,offset:0,breaks:0};
+      mark={block,offset:0,breaks:0};stacks=new Map();
+      // Only retained, validated native ST records create stack-code stops.
+      // A Unicode stack or an ordinary subfont byte is not evidence of ST.
+      for(const span of p.querySelectorAll('span[data-native-glyphs]')){
+        if(span.querySelector('br,[data-inline-image],[data-hard-shad],[data-native-glyphs]'))continue;
+        const attr=nativeGlyphAttribute(span.dataset.nativeGlyphs,span.textContent);if(!attr)continue;
+        const source=JSON.parse(attr),prefix=document.createRange();prefix.selectNodeContents(p);prefix.setEndBefore(span);
+        let offset=prefix.toString().length;const breaks=prefix.cloneContents().querySelectorAll('br').length;
+        for(const glyph of source.glyphs){
+          if(Array.isArray(glyph))stacks.set(offset+':'+breaks,`${source.font} · byte ${glyph[3]}`);
+          offset+=Pxp.nativeGlyphSource({...source,glyphs:[glyph]},LEGACY_TABLE).text.length;
+        }
+      }
       if(p.dataset.sectionStart){add('HP','Text boundary');return;}
       if(p.dataset.hardBreak){add('HP','Page break');return;}
       const next=alignment[getComputedStyle(p).textAlign]||'AL';

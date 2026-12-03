@@ -442,8 +442,8 @@ or alter content, save state, undo or print output. Automatic pagination adds
 no codes. It works in ordinary and Wrap views too.
 
 This is a canonical scan of the web document. Redundant original stream codes,
-their order at a shared offset, TCC stack codes, editing between separate native
-codes and Expose Mode remain open. Native runtime comparison is still required.
+their order at a shared offset, unretained stack records, editing between separate
+native codes and Expose Mode remain open. Native runtime comparison is still required.
 Run `node rebuild/test/format-codes.browser.mjs`.
 
 Options → Rinchen Pung Shad Conversion now exposes all four choices through a
@@ -1314,3 +1314,21 @@ Ordinary collapsed-caret browser edits, field-local deletion, mixed/long RTF and
 RTF-export byte identity remain outside this scope. Original native keyboard and
 Windows behavior remain unverified. Test:
 `BASE_URL=... node rebuild/test/glyph-edit.browser.mjs`.
+
+
+### Navigate retained stack records
+
+Find Next/Previous Format Code also visits validated native ST records retained
+through import, web saves and internal copies. Status shows ST, the source glyph
+font and byte. Ordinary Unicode stacks, direct subfont glyphs and RTF byte runs
+do not create ST stops just because they look the same. The scan uses logical
+UTF-16 offsets and BR positions, so multi-codepoint glyphs, nested styles and
+automatic page splits retain the correct caret destination.
+
+This remains a canonical web scan: effective style changes come before a stack
+at the same text position. Redundant original commands and original same-offset
+order are not reconstructed. Metadata intersecting structural atoms or nested
+source records is not used for stack stops. Navigation does not enable Expose
+Mode or change text, source records, dirty state, undo or print output. Original
+Windows navigation and exposed-code editing remain unverified. Tests:
+`BASE_URL=... node rebuild/test/stack-navigation.browser.mjs`.
