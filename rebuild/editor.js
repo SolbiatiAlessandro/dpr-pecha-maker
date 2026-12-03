@@ -1,4 +1,5 @@
 import {fitEndLabels,copyEndLabels} from './end-labels.js';
+import {sliceNativeGlyphClipboard} from './native-glyphs.js';
 import {positionPageNumber,copyPageNumber} from './page-number.js';
 import {layoutRinchen} from './rinchen-layout.js';
 import {sectionAt,textPage,stylePaper} from './dpr-settings.js';
@@ -174,8 +175,9 @@ function fragmentAt(p, start, end) {
 }
 // Editing ranges include BR positions; pagination's text-only slices above
 // intentionally use a separate boundary policy. Trim a clone to retain runs.
-function fragmentBetween(p, start, end) {
+function fragmentBetween(p, start, end, clipboard=false) {
   const copy = p.cloneNode(true), r = document.createRange();
+  if(clipboard)sliceNativeGlyphClipboard(copy,start?.offset??0,end?.offset??p.textContent.length);
   if (end) {
     r.setStart(...point(copy, end.offset, end.breaks));
     r.setEnd(copy, copy.childNodes.length); trimFragmentRange(r, copy, "start");
@@ -337,7 +339,7 @@ export class VisualEditor {
       if (!s?.anchor || !s.focus) return;
       const selected = [...host.children].slice(s.anchor.block, s.focus.block + 1)
         .map((p, i, list) => fragmentBetween(p, i === 0 ? s.anchor : null,
-          i === list.length - 1 ? s.focus : null));
+          i === list.length - 1 ? s.focus : null,true));
       if(hasProjection)for(const p of selected){p.style.fontFamily ||= this.doc.font;p.style.fontSize ||= this.doc.size+'pt';}
       const html=selected.map(p=>p.outerHTML).join('');
       if (hasImage || hasNative) {

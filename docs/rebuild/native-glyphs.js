@@ -17,6 +17,18 @@ export function nativeGlyphAttribute(value,text) {
   }catch{return null;}
 }
 
+// Call on a full, detached paragraph clone before trimming its copied text.
+// The source document and its editing/undo records are never mutated here.
+export function sliceNativeGlyphClipboard(root,start,end) {
+  for(const span of root.querySelectorAll('span[data-native-glyphs]')){
+    const attr=nativeGlyphAttribute(span.dataset.nativeGlyphs,span.textContent);
+    const prefix=document.createRange();prefix.selectNodeContents(root);prefix.setEndBefore(span);
+    const offset=prefix.toString().length,length=span.textContent.length;
+    const sliced=attr?Pxp.sliceNativeGlyphSource(JSON.parse(attr),Math.max(0,start-offset),Math.min(length,end-offset),LEGACY_TABLE):null;
+    if(sliced)span.dataset.nativeGlyphs=JSON.stringify(sliced.source);else delete span.dataset.nativeGlyphs;
+  }
+}
+
 // Pagination clones wrappers. Rejoin only consecutive prefix fragments of the
 // same run before validation; two complete identical runs must stay distinct.
 export function joinNativeGlyphFragments(root) {

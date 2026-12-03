@@ -1214,12 +1214,12 @@ these families through its new font table instead of selecting a Unicode alias.
 The browser still displays converted Unicode in Jomolhari. Source record equality
 does not establish original glyph shape, metrics, keyboard context or runtime parity.
 
-Full/content/annotation web files, recovery, unchanged pagination, whole-run rich
+Full/content/annotation web files, recovery, unchanged pagination, whole-glyph rich
 copy, formatting at glyph boundaries, and undo retain the records. Current text
 must re-decode exactly from a bounded list of permitted mapped glyphs. Changed
 text or family invalidates the affected source run; formatting that splits one
 multi-codepoint glyph also falls back to Unicode encoding. A text edit can discard
-choices for other glyphs in the same run. Partial copy, unsupported active ST
+choices for other glyphs in the same run. Selections cutting through source glyphs, unsupported active ST
 families, classic imports, palette input and old saves without source records
 are not covered. External HTML strips the records; the internal rich clipboard
 revalidates them. No arbitrary native format commands or font assets are stored.
@@ -1250,3 +1250,24 @@ RTF export remains Unicode and does not retain legacy byte choices. Original RTF
 font selection, shaping and Windows rendering remain unverified. Tests:
 `node test/rtf-glyph-source.test.js` and
 `BASE_URL=... node rebuild/test/rtf-glyph-source.browser.mjs`.
+
+### Partial rich copy of source glyphs
+
+Body-editor Copy and Cut now slice retained native/RTF source records using the
+selection's exact UTF-16 offsets in the logical document. Identical Unicode text
+can come from different bytes: the selected byte choice, source family/charset
+and direct/ST form are preserved, without searching for a matching substring.
+The operation changes a detached clipboard clone only. Cross-page/backward
+selections, formatting, soft/hard breaks and inline images keep their existing
+clipboard behavior. Internal paste supports body, annotation, yi-go and fixed
+phrase destinations; external HTML still discards source metadata.
+
+Both ends of a retained slice must lie on whole source-glyph boundaries. A
+selection cutting inside one multi-codepoint glyph loses source metadata for
+that copied run and exports from Unicode. Cutting still invalidates affected
+source-document runs under the existing edit policy; undo restores them. This
+does not yet preserve unaffected glyphs within an edited run or add provenance
+to copy originating in annotation fields. Native OS clipboard and original
+Windows selection semantics remain unverified. Tests:
+`node test/native-glyph-slice.test.js` and
+`BASE_URL=... node rebuild/test/glyph-clipboard.browser.mjs`.

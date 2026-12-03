@@ -41,6 +41,19 @@ const Pxp = (() => {
     return {text,source:{v:1,font:value.font,charset:value.charset,glyphs}};
   }
 
+  // Selection offsets are UTF-16 text positions, never a search for matching
+  // Unicode. Equal characters may have different native bytes. Reject a cut
+  // inside a multi-codepoint glyph rather than assigning it a partial record.
+  function sliceNativeGlyphSource(value, start, end, table) {
+    const decoded=nativeGlyphSource(value,table);
+    if(!decoded||!Number.isInteger(start)||!Number.isInteger(end)||start<0||end>decoded.text.length||start>=end)return null;
+    const source=decoded.source,mapping=table[legacyFontName(source.font,table)],boundaries=[0];
+    for(const g of source.glyphs){const b=Array.isArray(g)?g[3]:g;boundaries.push(boundaries.at(-1)+(mapping[b]??' ').length);}
+    const from=boundaries.indexOf(start),to=boundaries.indexOf(end);
+    if(from<0||to<0)return null;
+    return {text:decoded.text.slice(start,end),source:{...source,glyphs:source.glyphs.slice(from,to)}};
+  }
+
   function indexOf(b, needle, from = 0) {
     outer: for (let i = from; i <= b.length - needle.length; i++) {
       for (let j = 0; j < needle.length; j++) if (b[i + j] !== needle.charCodeAt(j)) continue outer;
@@ -951,6 +964,6 @@ const Pxp = (() => {
   const writeAnnotations=(doc,Engine,table)=>writeNative(doc,Engine,table);
   const writeContent=(doc,Engine,table,measure,imageScope)=>writeNative(doc,Engine,table,'pxc',measure,imageScope);
   const writeDocument=(doc,Engine,table,measure)=>writeNative(doc,Engine,table,'pxp',measure);
-  return { parse, readImages, decodeStream, eventsToText, toDoc, load, writeTemplate, writeAnnotations, writeContent, writeDocument, legacyFontName, isSambhotaFont, nativeGlyphSource };
+  return { parse, readImages, decodeStream, eventsToText, toDoc, load, writeTemplate, writeAnnotations, writeContent, writeDocument, legacyFontName, isSambhotaFont, nativeGlyphSource, sliceNativeGlyphSource };
 })();
 if (typeof module !== 'undefined') module.exports = Pxp;

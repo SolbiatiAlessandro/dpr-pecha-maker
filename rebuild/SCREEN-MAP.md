@@ -71,3 +71,10 @@ runs through web saves and native export. Explicit Unicode, mixed runs and runs
 above4096 glyphs are outside this preservation; RTF export stays Unicode. Hidden
 content and skipped fallback bytes never acquire source identity. This is bounded
 web/file evidence, not original RTF rendering or a closed Windows verification gate.
+
+Body-editor partial rich Copy/Cut preserves retained source records when the
+selection ends lie on complete glyph boundaries. Exact logical text offsets keep
+alternate byte choices distinct even for identical Unicode text. Cross-page
+ranges, native/RTF sources, images and annotation destinations have web tests.
+Mid-glyph slices, finer source retention after edits, annotation-origin copy and
+actual native OS clipboard behavior remain open; no Windows gate is closed.
