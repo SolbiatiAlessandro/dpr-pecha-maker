@@ -8,6 +8,7 @@ export function importRTF(bytes, current, name = 'Imported.rtf') {
   if(doc.volume)doc.volume.sections=[];
   let paragraph = null, last = null;
   const warnings = new Set();
+  const sourceFallback='Some RTF glyph choices were not retained: mixed Unicode/byte runs, runs above 4096 glyphs or unsupported source records are re-encoded from Unicode. Keep the original RTF.';
   const align = {l:'left',r:'right',c:'center',j:'justify'};
   function css(style) {
     return {fontFamily:JSON.stringify(style.font),fontSize:style.size+'pt',fontWeight:style.bold?'bold':'normal',
@@ -33,12 +34,23 @@ export function importRTF(bytes, current, name = 'Imported.rtf') {
     }
     if (style.rise) warnings.add('Raised or lowered text was imported on the normal baseline.');
     const key=JSON.stringify(css(style));
+    const decoded=Pxp.nativeGlyphSource(event.nativeSource,LEGACY_TABLE);
+    const source=decoded?.text===event.text?decoded.source:null;
+    if(event.nativeSource&&!source)warnings.add(sourceFallback);
     // Consecutive Unicode escapes must share a text node for Tibetan shaping.
-    if(last?.key===key)last.node.firstChild.appendData(event.text);
-    else {const span=document.createElement('span');Object.assign(span.style,css(style));span.textContent=event.text;p.append(span);last={key,node:span};}
-  });
+    // Keep different mapped families separate even when both display Jomolhari.
+    // Mixing literal Unicode with bytes, or exceeding the source-run bound,
+    // drops provenance for that display run rather than splitting a cluster.
+    if(last?.key===key&&(!last.source||!source||last.source.font===source.font&&last.source.charset===source.charset)){
+      last.node.firstChild.appendData(event.text);
+      if(last.source&&source&&last.source.glyphs.length+source.glyphs.length<=4096){last.source.glyphs.push(...source.glyphs);last.node.dataset.nativeGlyphs=JSON.stringify(last.source);}
+      else{if(last.source||source)warnings.add(sourceFallback);last.source=null;delete last.node.dataset.nativeGlyphs;}
+    }
+    else {const span=document.createElement('span');Object.assign(span.style,css(style));span.textContent=event.text;if(source)span.dataset.nativeGlyphs=JSON.stringify(source);p.append(span);last={key,node:span,source};}
+  },{preserveGlyphs:true});
   if (parsed.unmappedFonts.length) throw Error('RTF Sambhota fonts have no Unicode mapping: '+parsed.unmappedFonts.join(', ')+'. Import was cancelled; the current document is unchanged.');
   parsed.warnings.forEach(w=>warnings.add(w));
+  if(root.querySelector('[data-native-glyphs]'))warnings.add('Mapped RTF byte runs retain source glyph choices for web saves and native export. Mixed Unicode/byte runs and edited runs may be re-encoded; RTF export still uses Unicode. Compare original font appearance separately.');
   if (parsed.warnings.some(w=>/cropping/i.test(w))) throw Error('Cropped RTF pictures are not supported yet. Import was cancelled; the current document is unchanged.');
   doc.imageAssets = doc.imageAssets.filter(a=>a.id===doc.yiGo.image?.asset);
   doc.inlineImages=[];doc.pageImages=[];

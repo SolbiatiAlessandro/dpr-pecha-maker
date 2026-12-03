@@ -1220,7 +1220,7 @@ must re-decode exactly from a bounded list of permitted mapped glyphs. Changed
 text or family invalidates the affected source run; formatting that splits one
 multi-codepoint glyph also falls back to Unicode encoding. A text edit can discard
 choices for other glyphs in the same run. Partial copy, unsupported active ST
-families, RTF/classic imports, palette input and old saves without source records
+families, classic imports, palette input and old saves without source records
 are not covered. External HTML strips the records; the internal rich clipboard
 revalidates them. No arbitrary native format commands or font assets are stored.
 
@@ -1229,3 +1229,24 @@ rounding; note/yi-go/fixed-phrase size policies are unchanged. Exact native typi
 font availability, shaping and print comparison remain open. Tests:
 `node test/native-glyph-source.test.js` and
 `BASE_URL=... node rebuild/test/native-glyph-source.browser.mjs`.
+
+### Legacy RTF glyph choices
+
+Modern RTF import also retains mapped font family, explicit charset and byte
+choices for visible legacy byte runs, including raw bytes and hex/literal escapes.
+The shared parser's optional structured events carry the bytes; ordinary classic
+markup and default events are unchanged. Unicode escapes, skipped fallback bytes,
+hidden content and ignored destinations do not acquire byte identity.
+
+Unchanged runs survive full/content/recovery saves, normal glyph formatting and
+native PXP/PXC/PXA export, including text pasted into native annotation slots.
+Different mapped families stay distinct even when their Unicode display matches.
+To keep combining text in a single shaping run, mixing explicit Unicode and legacy
+bytes in the same display run discards that run's source record. Runs above4096
+glyphs and invalid source records also fall back, with an import warning. Text
+edits have the same run-level invalidation as native imports.
+
+RTF export remains Unicode and does not retain legacy byte choices. Original RTF
+font selection, shaping and Windows rendering remain unverified. Tests:
+`node test/rtf-glyph-source.test.js` and
+`BASE_URL=... node rebuild/test/rtf-glyph-source.browser.mjs`.

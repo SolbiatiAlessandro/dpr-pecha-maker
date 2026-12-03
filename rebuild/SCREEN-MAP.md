@@ -61,7 +61,13 @@ Do not mark a workflow complete when only its web tests pass or when a remaining
 Imported native glyph identity now has a bounded web implementation: unchanged
 mapped runs preserve source family/charset, alternate bytes and direct/ST records
 through modern saves and native re-export. Text edits invalidate the affected run;
-formatting may divide records only at whole glyph boundaries. RTF/classic/palette
+formatting may divide records only at whole glyph boundaries. Classic/palette
 provenance, partial-run preservation after text edits, native glyph appearance and
 Windows editing/printing remain open. See README's source-record scope and tests.
 This is web round-trip evidence; no original Windows verification gate is closed.
+
+Modern RTF imports now preserve source glyph choices for unchanged mapped byte
+runs through web saves and native export. Explicit Unicode, mixed runs and runs
+above4096 glyphs are outside this preservation; RTF export stays Unicode. Hidden
+content and skipped fallback bytes never acquire source identity. This is bounded
+web/file evidence, not original RTF rendering or a closed Windows verification gate.

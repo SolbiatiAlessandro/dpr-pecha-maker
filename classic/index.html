@@ -3953,7 +3953,7 @@ const Rtf = (() => {
     }).replace(/\r\n?|\n|\u2028|\t/g,' ');
     return copySelection({...doc,font:slot.font||doc.font,textSize:18,assets:[],images:[]},text,0,text.length,Engine,TextFormat);
   }
-  function read(input, Engine, table = {}, current = null, onEvent = null) {
+  function read(input, Engine, table = {}, current = null, onEvent = null, options = {}) {
     const source = typeof input === 'string' ? input : Array.from(input, b => String.fromCharCode(b)).join('');
     if (!/^\s*\{\\rtf1\b/.test(source) || source.length > 24000000) throw new Error('Not a supported RTF file (maximum 24 MB).');
     // Font names are case-insensitive, but legacy byte maps need an exact
@@ -4063,14 +4063,14 @@ const Rtf = (() => {
     }
     // A character may span adjacent hex escapes, raw bytes or an escaped ASCII trail byte.
     // Bound the byte buffer while retaining the decoder's unfinished character between chunks.
-    function byteBuffer(makeDecoder, emit) {
+    function byteBuffer(makeDecoder, emit, limit = 16384) {
       let bytes = [], decoder = null;
       const flush = (final = true) => {
         if (!bytes.length && !decoder) return;
-        decoder ||= makeDecoder(); emit(decoder(bytes,final)); bytes = [];
+        decoder ||= makeDecoder(); emit(decoder(bytes,final),bytes); bytes = [];
         if (final) decoder = null;
       };
-      return {flush,append(b) { bytes.push(b); if (bytes.length >= 16384) flush(false); }};
+      return {flush,append(b) { bytes.push(b); if (bytes.length >= limit) flush(false); }};
     }
     function destination(list) { return list.find(t => t.name)?.name; }
     function visit(list, fn, uc = 1) {
@@ -4153,9 +4153,9 @@ const Rtf = (() => {
         size:state.size * ((legacyName(fonts[state.font])!==null) ? .75 : 1), bold:state.bold, italic:state.italic,
         underline:state.underline, strike:state.strike, color:colors[state.color] || '#000000', align:state.align, rise:state.rise || 0}, ...extra});
     }
-    function emit(text, state, kind = 'text') {
+    function emit(text, state, kind = 'text', extra = {}) {
       if (!text || omitHidden(state)) return;
-      event(kind,state,{text});
+      event(kind,state,{text,...extra});
       emitStyle(state);
       output += text.replace(/[{}]/g, c => c === '{' ? '{lc}' : '{rc}');
     }
@@ -4224,7 +4224,14 @@ const Rtf = (() => {
           }
           return '�';
         }).join('') : byteDecoder(pageFor(state.font,state.codepage),fontCharsets[state.font]);
-      },text=>emit(text,state));
+      },(text,values)=>{
+        // Only actual mapped byte input gets source identity. Unicode escapes,
+        // their skipped fallbacks and ordinary code-page text do not acquire it.
+        // Visual import validates this bounded description against the maps.
+        const source=options.preserveGlyphs&&onEvent&&values.length&&legacyName(fonts[state.font])!==null
+          ? {nativeSource:{v:1,font:fonts[state.font],charset:fontCharsets[state.font]??0,glyphs:[...values]}} : {};
+        emit(text,state,'text',source);
+      },options.preserveGlyphs?4096:16384);
       const appendByte = b => {if (fallback) fallback--; else bytes.append(b);};
       for (const t of list) {
         if (t.group) {
