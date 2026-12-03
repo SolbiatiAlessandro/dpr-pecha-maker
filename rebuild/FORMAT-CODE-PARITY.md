@@ -1,10 +1,11 @@
 # Exposed format-code editing contract
 
 Expose Format Codes remains unavailable. Unchanged supported native bodies now
-retain their ordered records through web saves and native export. The existing
-navigation scan still reports effective styles and retained ST glyph records;
-it does not navigate the retained stream's redundant commands. This document
-specifies the remaining editing gate, not a Windows parity claim.
+retain their ordered records through web saves and native export. Find
+Next/Previous Format Code uses that validated order, including redundant
+commands at the same visible position. Other bodies use the effective-style/ST
+scan. This document specifies the remaining editing gate, not a Windows parity
+claim.
 
 ## Implemented retention boundary
 
@@ -32,6 +33,28 @@ preservation. Token IDs survive web saves; native reimport assigns new IDs.
 The retained stream is not yet an editing model or a clipboard format.
 Tests: `test/native-body-source.test.js` and
 `rebuild/test/native-body-records.browser.mjs`.
+
+## Retained-source navigation
+
+For a still-compatible retained body, each supported formatting command has its
+own navigation entry and native token ID. Explicit resets and repeated commands
+are not collapsed. Native FN status includes the source font/charset; native FS
+reports stored points, which can differ from the converted web font size.
+ST, tabs, hard shads, paragraph and page breaks use logical text/BR bookmarks.
+The importer treats CR/LF as one paragraph break, so navigation does too.
+
+Same-position entries can be traversed and reversed without wrapping. Text or
+format changes invalidate the retained stream and use effective-style navigation;
+undo can restore native order. Browsing leaves document, source records, dirty
+state, undo and print output unchanged. A trailing page marker can acquire an
+extra editable paragraph during layout; when that changes the body projection,
+the existing fallback applies rather than inventing source provenance.
+
+These entries identify a source command for navigation only. The visible caret
+cannot yet insert between two source codes at the same text offset. Ordinary
+typing still edits the web document and drops incompatible whole-body records.
+Expose Mode stays disabled until token-aware editing transactions are complete.
+Test: `rebuild/test/native-format-navigation.browser.mjs`.
 
 ## Evidence and limits
 

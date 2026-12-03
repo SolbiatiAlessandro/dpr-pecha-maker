@@ -1,15 +1,17 @@
 import {sanitizeHTML, primaryFont} from './document.js';
 import {nativeGlyphAttribute} from './native-glyphs.js';
 import {styleDetachedText} from './dpr-settings.js';
+import {nativeFormatCodes} from './native-format-codes.js';
 
 const properties = [['font','FN','Font name'],['size','FS','Font size'],['bold','FB','Bold'],
   ['italic','FI','Italic'],['underline','FU','Underline'],['strike','FO','Strikeout'],['color','FC','Font color']];
 const alignment = {left:'AL',start:'AL',right:'AR',end:'AR',center:'AC',justify:'AF'};
 const compare = (a,b) => a.block-b.block || a.offset-b.offset || (a.breaks||0)-(b.breaks||0);
 
-// These are effective changes in the web document, not a reconstruction of the
-// native stream's redundant codes or their original order at one text offset.
+// Prefer validated retained native order. Other documents use effective web
+// changes; that fallback cannot reconstruct redundant original commands.
 export function formatCodes(doc) {
+  const native=nativeFormatCodes(doc,sanitizeHTML);if(native)return native;
   const host=document.createElement('div');
   host.style.cssText='position:fixed;left:-100000px;visibility:hidden;pointer-events:none;color:black;text-align:left';
   host.style.fontFamily=doc.font;host.style.fontSize=doc.size+'pt';
@@ -89,7 +91,7 @@ export class FormatNavigation {
   reset(){this.cursor=null;}
   move(direction) {
     const e=this.editor,selection=e.selection()||e.savedSelection;
-    const doc={...e.doc,html:e.collect()},signature=JSON.stringify([doc.html,doc.font,doc.size,doc.textStyles]);
+    const doc={...e.doc,html:e.collect()},signature=JSON.stringify([doc.html,doc.font,doc.size,doc.textStyles,doc.volume,doc.nativeBody]);
     const cached=this.cursor?.signature===signature&&this.cursor.doc===e.doc;
     const events=cached?this.cursor.events:formatCodes(doc);
     if(!events.length){this.reset();this.notify('No formatting changes or break codes in this document.');return;}
@@ -101,7 +103,7 @@ export class FormatNavigation {
     else index=events.findLastIndex(event=>compare(event.mark,caret)<=0);
     if(index<0||index>=events.length){this.notify(direction>0?'No next format code.':'No previous format code.');return;}
     const event=events[index];e.restore({anchor:event.mark,focus:event.mark});
-    this.cursor={signature,index,mark:event.mark,events,doc:e.doc};
+    this.cursor={signature,index,mark:event.mark,events,doc:e.doc,nativeTokenId:event.nativeTokenId};
     const node=getSelection().focusNode;
     (node?.nodeType===Node.ELEMENT_NODE?node:node?.parentElement)?.scrollIntoView({block:'nearest',inline:'nearest'});
     const value=event.value===undefined?'':typeof event.value==='boolean'?event.value?' on':' off':': '+event.value+(event.code==='FS'?' pt':'');

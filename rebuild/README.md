@@ -1325,9 +1325,9 @@ do not create ST stops just because they look the same. The scan uses logical
 UTF-16 offsets and BR positions, so multi-codepoint glyphs, nested styles and
 automatic page splits retain the correct caret destination.
 
-This remains a canonical web scan: effective style changes come before a stack
-at the same text position. Redundant original commands and original same-offset
-order are not reconstructed. Metadata intersecting structural atoms or nested
+Without compatible whole-body native records, this remains a canonical web scan:
+effective style changes come before a stack at the same text position, and
+redundant original commands are not reconstructed. Metadata intersecting structural atoms or nested
 source records is not used for stack stops. Navigation does not enable Expose
 Mode or change text, source records, dirty state, undo or print output. Original
 Windows navigation and exposed-code editing remain unverified. Tests:
@@ -1353,3 +1353,20 @@ when necessary. This does not preserve complete native files byte for byte or
 enable exposed-code navigation/editing. Those workflows and original Windows
 runtime verification remain open. Tests: `node test/native-body-source.test.js`
 and `BASE_URL=... node rebuild/test/native-body-records.browser.mjs`.
+
+### Browse retained original format-code order
+
+Find Next/Previous Format Code now uses compatible whole-body records to visit
+every supported source command in order, including explicit resets and repeated
+codes at one text position. Source token IDs distinguish those entries. Native
+FN status shows font/charset and native FS shows stored points; converted web
+font sizes can differ. Structural stops retain logical bookmarks across empty
+paragraphs, CR/LF pairs, hard pages, pagination and Wrap to Window.
+
+Editing or invalid provenance returns to the existing effective-style/ST scan;
+undo can restore source-order navigation. Browsing does not change saves, native
+exports, undo, dirty state or print content. A trailing-page placeholder that
+changes the body projection also uses the fallback. This does not implement
+insertion between same-position native codes or Expose Mode editing; Windows
+runtime comparison remains open. Test:
+`BASE_URL=... node rebuild/test/native-format-navigation.browser.mjs`.
