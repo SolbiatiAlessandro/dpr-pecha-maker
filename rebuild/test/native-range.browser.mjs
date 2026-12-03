@@ -60,8 +60,8 @@ await test('selection containing a whole ST glyph retains every surrounding form
 await test('internal style replacement retains source while ambiguous endpoints remain ineligible',async p=>{
  const {doc:d}=await setup(p,[...font(2),...fs24,65,66,...bold,67,68,69]);assert(await replacement(p,d,m(1),m(4),'X'));await select(p,1,4);await p.keyboard.type('X');assert((await save(p)).nativeBody);assert.equal(await text(p),'AXE');assert.equal(await replacement(p,d,m(0),m(1),'X'),null);
 });
-await test('structural and multi-paragraph ranges reject native replacement and preserve normal editing',async p=>{
- const {doc:d}=await setup(p,[...font(2),...fs24,65,66,11,67,68]);assert.equal(await replacement(p,d,m(1),m(4),'X'),null);const r=await setup(p,[...font(2),...fs24,65,66,67,13,10,68,69,70]);assert.equal(await replacement(p,r.doc,m(1),m(2,1),'X'),null);await select(p,1,2,false,0,1);await p.keyboard.type('X');assert(!(await save(p)).nativeBody);assert.equal(await text(p),'AXF');
+await test('hard shad ranges fall back while eligible paragraph ranges retain native records',async p=>{
+ const {doc:d}=await setup(p,[...font(2),...fs24,65,66,11,67,68]);assert.equal(await replacement(p,d,m(1),m(4),'X'),null);const r=await setup(p,[...font(2),...fs24,65,66,67,13,10,68,69,70]);assert(await replacement(p,r.doc,m(1),m(2,1),'X'));await select(p,1,2,false,0,1);await p.keyboard.type('X');assert((await save(p)).nativeBody);assert.equal(await text(p),'AXF');
 });
 await test('unrepresentable and stale replacements fall back once without old byte replay',async p=>{
  const {doc:d}=await setup(p,[...font(0),...fs24,180,33,33,180]);assert.equal(await replacement(p,d,m(1),m(3),'ཀ😀'),null);assert.equal(await replacement(p,{...d,html:'<p>stale</p>'},m(1),m(3),'ཀ'),null);assert.equal(await replacement(p,d,m(1),m(3),'ཀ'.repeat(257)),null);await select(p,1,3);await p.keyboard.insertText('ཀ😀');assert(!(await save(p)).nativeBody);assert.equal(await text(p),'ཀཀ😀ཀ');

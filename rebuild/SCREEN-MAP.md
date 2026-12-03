@@ -99,7 +99,7 @@ Original Windows behavior remains unverified; all36 gates remain open.
 Selected native Delete/Backspace/Cut now supports bounded command-containing
 ranges with global font/size/color/emphasis cleanup for interior selections and
 truncation for EOF. Undo restores removed source records and selection. Surviving
-IDs/payloads remain stable. Unique same-paragraph glyph/grapheme endpoints are
+IDs/payloads remain stable. Unique glyph/grapheme endpoints in supported paragraphs are
 required; rich paste and exposed selection remain open. Eligible command-spanning
 typing/plain paste composes this cleanup with active-font insertion. See [selection-cleanup.browser.mjs](test/selection-cleanup.browser.mjs) and
 [the contract](FORMAT-CODE-PARITY.md). Original Windows verification remains OPEN.
@@ -120,3 +120,8 @@ Windows OS delivery remain open; no original-runtime gate is closed.
 Supported RTF PNG clipboard pictures retain imported dimensions and baseline,
 with new instance IDs, density-aware asset sharing and one-step undo. Internal
 image paste continues to reset placement defaults. Test: rtf-pictures.browser.mjs.
+
+Native paragraph-range addition: eligible selected edits cross CR/LF/CRLF returns
+while retaining source records, styles, aliases, caret and one-step history.
+Hard-page/hard-shad intervals and ambiguous/partial endpoints retain fallback.
+Test: paragraph-range.browser.mjs. Original Windows selection/printing remains open.

@@ -1477,7 +1477,8 @@ Typing after deletion, save/reopen, native export and paginated Tibetan print
 have browser checks. The token model matches1,263 bounded original-instruction
 cases; this does not establish Windows runtime parity.
 
-Endpoints still need unique whole glyph/grapheme boundaries in one paragraph.
+Endpoints still need unique whole glyph/grapheme boundaries; complete CR/LF returns
+between paragraphs are supported.
 Rich paste, ambiguous or structural endpoints, unsupported modes and source
 streams emptied by deletion use the existing editor. Eligible typing/plain paste
 uses the replacement transaction below. Expose Mode
@@ -1494,7 +1495,7 @@ on the suffix. Cleanup can remove redundant commands outside the selection.
 Fresh IDs exceed the original maximum; one undo restores all text, commands and
 selection. Unsupported input fails atomically into the existing editor path.
 
-The same paragraph, unambiguous whole glyph/grapheme endpoints, active single-byte
+Unambiguous whole glyph/grapheme endpoints, active single-byte
 font and256UTF16 limits remain. Empty post-deletion source, pending formatting,
 rich paste, multiline input and unsupported modes retain existing paths.160bounded
 native dispatch/insertion cases support the no-pending-format sequence;16browser
@@ -1523,3 +1524,19 @@ browser/OS must expose an RTF MIME type in the paste event: this does not claim
 Windows clipboard delivery, original byte-identical RTF, or native runtime parity.
 Run `node rebuild/test/rtf-clipboard.browser.mjs` and
 `node rebuild/test/rtf-pictures.browser.mjs`.
+
+### Native selections across paragraph returns
+
+Eligible selected typing, Delete/Backspace, Cut and plain paste now retain the
+validated native body through CR, LF and CRLF paragraph records. Endpoints must
+still be unique ordinary-text/EOF source positions aligned to whole source glyphs
+and Unicode graphemes. Complete returns and intervening empty paragraphs can be
+removed, joining the retained prefix and suffix. Selected style commands follow
+the existing native cleanup policy; EOF selection uses native truncation.
+
+Hard-page/hard-shad intervals, ambiguous return/code boundaries, partial glyphs,
+unsupported input and pending formatting retain their existing fallback. New text
+still uses the active source font with the256UTF-16 limit; multiline insertion and
+empty-body initialization are separate gaps. Run `test/paragraph-range.browser.mjs`
+from the rebuild directory. Bounded original-byte comparisons and web tests do not
+verify original Windows selection, caret rendering or printer output.

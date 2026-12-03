@@ -98,19 +98,23 @@ function encodeInsertion(source,at,text,idSource=source) {
 // pending browser formatting invalidates provenance before reaching this path.
 export function nativeTextReplacement(doc,anchor,focus,text) {
   if(typeof text!=='string'||text.length>256||/[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(text)||typeof Intl.Segmenter!=='function')return null;
-  if(!anchor||!focus||anchor.block!==focus.block||anchor.offset===focus.offset)return null;
-  const [start,end]=anchor.offset<focus.offset?[anchor,focus]:[focus,anchor];
+  if(!anchor||!focus||anchor.block===focus.block&&anchor.offset===focus.offset)return null;
+  const [start,end]=anchor.block<focus.block||anchor.block===focus.block&&anchor.offset<focus.offset?[anchor,focus]:[focus,anchor];
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
   const startId=nativeCaretBoundary(doc,start,sanitizeHTML),endId=nativeCaretBoundary(doc,end,sanitizeHTML);
   if(!startId||!endId)return null;
   const from=boundaryIndex(source,startId),to=boundaryIndex(source,endId);
   if(from<0||to<=from)return null;
   const selected=source.tokens.slice(from,to);
-  if(selected.some(t=>t.bytes[0]<32&&![9,17,20].includes(t.bytes[0])))return null;
+  // Ordinary endpoints enclose complete CR/LF records (including CRLF pairs).
+  // Hard page and hard-shad intervals still need separate source semantics.
+  if(selected.some(t=>t.bytes[0]<32&&![9,10,13,17,20].includes(t.bytes[0])))return null;
   const host=document.createElement('div');host.innerHTML=doc.html;
-  const paragraph=host.children[start.block]?.textContent;if(paragraph===undefined)return null;
-  const boundaries=new Set([0,paragraph.length,...[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(paragraph)].map(p=>p.index)]);
-  if(!boundaries.has(start.offset)||!boundaries.has(end.offset))return null;
+  for(const point of [start,end]){
+    const paragraph=host.children[point.block]?.textContent;if(paragraph===undefined)return null;
+    const boundaries=new Set([0,paragraph.length,...[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(paragraph)].map(p=>p.index)]);
+    if(!boundaries.has(point.offset))return null;
+  }
   const result=nativeSelectedDeletion(source,from,to);if(!result)return null;
   // Native input initializes an empty body through a separate formatting path.
   // Keep that case on the ordinary editor until its state is represented.

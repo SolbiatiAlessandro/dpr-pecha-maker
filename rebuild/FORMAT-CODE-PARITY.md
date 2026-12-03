@@ -117,9 +117,9 @@ Test: `rebuild/test/native-caret.browser.mjs`.
 
 ## Bounded selected-text replacement
 
-Selections with unique ordinary source endpoints in one logical paragraph can
+Selections with unique ordinary source endpoints across supported paragraphs can
 retain their native stream when both endpoints align with whole graphemes. The
-interval can contain text, whole ST glyphs, tabs and supported persistent commands.
+interval can contain text, whole ST glyphs, tabs, CR/LF returns and supported persistent commands.
 Typing or plain-text Paste first computes selected deletion and its cleanup/EOF
 policy, then encodes the replacement in the font active before the surviving
 source boundary. Selected commands can continue to affect the suffix; replacement
@@ -243,8 +243,8 @@ HTML clipboard paths; do not substitute these legacy bytes for Unicode.
 Eligible Delete, Backspace and Cut now use the selected-deletion policy for both
 text-only intervals and intervals containing supported persistent style commands,
 whole ST glyphs and tabs. The endpoints must still identify unique ordinary source
-boundaries in one logical paragraph and align with whole graphemes. An interior
-range removes its text/ST/tab records, retains persistent commands, then runs the
+boundaries aligned with whole graphemes in their respective paragraphs. An interior
+range removes its text/ST/tab/return records, retains persistent commands, then runs the
 font/size/color/emphasis cleanup across the whole retained body. Removing redundant
 commands before the selection moves the source caret with its surviving records.
 Selections through EOF truncate the interval, including styles, without cleanup.
@@ -264,7 +264,7 @@ Tibetan/ST/tab text, pagination, numbering, PDF and mobile display. This is stil
 not original Windows runtime verification.
 
 The web retains its Unicode grapheme policy and does not infer ambiguous visible
-endpoints. Multi-paragraph ranges, hard shads/page breaks inside the selection,
+endpoints. Hard shads/page breaks inside the selection,
 partial glyph/grapheme slices, unsupported modes, empty resulting source streams
 and incompatible projections use the existing editor. Eligible nonempty text
 replacement and plain paste compose this deletion with insertion as described
@@ -350,3 +350,20 @@ combined image limits are checked before mutation. Unsupported/cropped pictures
 reject the whole paste. The internal image packet retains its separate placement
 reset policy. Web save/native PXP round trips and browser PDFs are tested; these
 are not original serializer or OS clipboard verification.
+
+## Paragraph-spanning selected edits
+
+Selected native transactions now admit CR/LF/CRLF records between unique ordinary
+source endpoints. Grapheme checks run independently in both endpoint paragraphs.
+The same selected-deletion cleanup, retained-style and EOF-truncation policies
+apply; no partial CRLF pair can be selected through the eligible visible endpoints.
+Hard pages and hard shads remain excluded. This does not enable multiline input
+or arbitrary format-code selection.
+
+180 additional bounded original-instruction cases compare output bytes and caret
+with the web deletion/cleanup plus insertion model across one or more returns,
+commands, reversed selections and EOF. The two auxiliary selection globals are
+seeded differently and swap with reversed byte endpoints. Original412710 removes
+CR/LF like ordinary selected bytes;412510/412280 cleanup remains unchanged. The
+fixture executes no Windows messages, rendering, OS clipboard or keyboard mapping;
+UI updater410a50 is stubbed. No native runtime gate is closed.
