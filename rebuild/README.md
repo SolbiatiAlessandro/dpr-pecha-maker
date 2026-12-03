@@ -1536,7 +1536,26 @@ the existing native cleanup policy; EOF selection uses native truncation.
 
 Hard-page/hard-shad intervals, ambiguous return/code boundaries, partial glyphs,
 unsupported input and pending formatting retain their existing fallback. New text
-still uses the active source font with the256UTF-16 limit; multiline insertion and
+still uses the active source font with the 256 UTF-16 limit; multiline insertion and general
 empty-body initialization are separate gaps. Run `test/paragraph-range.browser.mjs`
 from the rebuild directory. Bounded original-byte comparisons and web tests do not
 verify original Windows selection, caret rendering or printer output.
+
+
+### Whole-body native replacement with implicit formatting
+
+Replacing all text in an unstyled retained native body now initializes explicit
+font-zero and 12pt records before inserting supported text. The source may contain
+ordinary bytes and CR/LF returns, and its implicit size must be 12pt. New records
+receive IDs above the original maximum. Typing and plain event/menu Paste share
+this transaction; selection history, subsequent typing and native PXC/PXP exports
+retain the initialized records. Tibetan input still uses the active single-byte
+font and the 256 UTF-16 limit.
+
+Full deletion without insertion, styled/stack/tab bodies, pending formatting,
+unsupported text and ambiguous endpoints keep their existing fallback. This is a
+bounded implementation, not general native empty-body/pending-format support.
+Run `test/empty-replacement.browser.mjs` from the rebuild directory. 75 seeded
+original-instruction checks establish byte initialization and selection dispatch;
+13 browser cases establish web behavior. Neither verifies original Windows UI,
+keyboard conversion, clipboard delivery, rendering or printer output.

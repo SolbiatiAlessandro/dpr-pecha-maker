@@ -82,8 +82,8 @@ await test('successive keyboard characters retain insertion affinity before suff
 await test('ambiguous partial multiline oversized stale and pending-format input keep fallback',async p=>{
  const {doc:d}=await setup(p,[...font(0),...fs24,33,33,vowel,...bold,33]);assert.equal(await replacement(p,d,m(1),m(2),'ཀ'),null);assert.equal(await replacement(p,d,m(0),m(1),'ཀ'),null);assert.equal(await replacement(p,d,m(1),m(4),'ཀ\nཀ'),null);assert.equal(await replacement(p,d,m(1),m(4),'ཀ'.repeat(257)),null);assert.equal(await replacement(p,{...d,html:'<p>stale</p>'},m(1),m(4),'ཀ'),null);await setup(p,[...font(2),...fs24,65,66,...bold,67,68,69]);await select(p,1,4);await p.keyboard.press('Control+b');await p.keyboard.insertText('X');const s=await save(p);assert(!s.nativeBody);
 });
-await test('empty post-deletion source keeps the ordinary editor initialization path',async p=>{
- const {doc:d}=await setup(p,[65,66,67],[{name:'Georgia',charset:0}]);assert(d.nativeBody);assert.equal(await replacement(p,d,m(0),m(3),'XYZ'),null);await select(p,0,3);await p.keyboard.insertText('XYZ');assert.equal(await text(p),'XYZ');assert(!(await save(p)).nativeBody);await menu(p,'Edit','Undo');assert.deepEqual((await save(p)).nativeBody,d.nativeBody);
+await test('unstyled empty post-deletion source initializes native formatting',async p=>{
+ const {doc:d}=await setup(p,[65,66,67],[{name:'Georgia',charset:0}]);assert(d.nativeBody);assert(await replacement(p,d,m(0),m(3),'XYZ'));await select(p,0,3);await p.keyboard.insertText('XYZ');assert.equal(await text(p),'XYZ');assert((await save(p)).nativeBody);await menu(p,'Edit','Undo');assert.deepEqual((await save(p)).nativeBody,d.nativeBody);
 });
 await test('replacement near Tibetan combining marks retains the surviving PDF vowel',async p=>{
  await setup(p,[...font(0),...fs24,33,vowel,33,...bold,33,vowel]);await select(p,2,5);await p.keyboard.insertText('ཀ');const s=await save(p);assert(s.nativeBody);assert.equal(await text(p),'ཀིཀ');await p.pdf({path:new URL('replacement-combining.pdf',out).pathname,preferCSSPageSize:true,printBackground:true});

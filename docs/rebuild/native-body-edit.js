@@ -116,9 +116,18 @@ export function nativeTextReplacement(doc,anchor,focus,text) {
     if(!boundaries.has(point.offset))return null;
   }
   const result=nativeSelectedDeletion(source,from,to);if(!result)return null;
-  // Native input initializes an empty body through a separate formatting path.
-  // Keep that case on the ordinary editor until its state is represented.
-  if(!result.tokens.length)return null;
+  if(!result.tokens.length){
+    // Only an unstyled stream has an unambiguous implicit font/size here.
+    // Original empty-body input writes FN and FS before inserting text. Rich
+    // selections and pending formatting need state this transaction lacks.
+    if(!text||source.size!==12||source.tokens.some(t=>t.bytes[0]<32&&![10,13].includes(t.bytes[0])))return null;
+    const max=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);
+    if(max+2>9999999999)return null;
+    const prefix=[{id:'n'+(max+1),bytes:[17,32,0,127,127,17]},{id:'n'+(max+2),bytes:[17,33,127,12,0,17]}];
+    const after={...source,tokens:prefix},inserted=encodeInsertion(after,2,text);
+    if(!inserted)return null;
+    return projectTransaction(doc,{...after,tokens:[...prefix,...inserted]},'end');
+  }
   const at=result.at,after={...source,tokens:result.tokens};
   // Allocate beyond the original maximum even if cleanup removed that token.
   const inserted=text?encodeInsertion(after,at,text,source):[];if(!inserted)return null;

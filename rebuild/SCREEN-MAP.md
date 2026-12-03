@@ -106,7 +106,7 @@ typing/plain paste composes this cleanup with active-font insertion. See [select
 
 Native selected replacement now preserves surviving commands and glyph IDs through
 one atomic typing/plain-paste transaction, including cleanup outside the range.
-New IDs exceed the original maximum. Empty post-deletion source, ambiguous or
+New IDs exceed the original maximum. Unsupported empty post-deletion source, ambiguous or
 structural boundaries, rich paste and unsupported modes keep their existing paths.
 See [selection-replacement.browser.mjs](test/selection-replacement.browser.mjs).
 Original Windows verification remains OPEN.
@@ -125,3 +125,10 @@ Native paragraph-range addition: eligible selected edits cross CR/LF/CRLF return
 while retaining source records, styles, aliases, caret and one-step history.
 Hard-page/hard-shad intervals and ambiguous/partial endpoints retain fallback.
 Test: paragraph-range.browser.mjs. Original Windows selection/printing remains open.
+
+
+Whole-body replacement addition: ordinary unstyled native text/returns with
+implicit 12pt formatting can be replaced by supported typing/plain Paste without
+losing native records. Explicit FN/FS initialize the result; undo restores the
+original source/selection. Rich or pending formatting and empty deletion retain
+fallback. Test: empty-replacement.browser.mjs. Windows runtime remains OPEN.

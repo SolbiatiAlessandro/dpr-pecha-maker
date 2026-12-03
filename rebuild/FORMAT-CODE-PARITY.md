@@ -367,3 +367,30 @@ seeded differently and swap with reversed byte endpoints. Original412710 removes
 CR/LF like ordinary selected bytes;412510/412280 cleanup remains unchanged. The
 fixture executes no Windows messages, rendering, OS clipboard or keyboard mapping;
 UI updater410a50 is stubbed. No native runtime gate is closed.
+
+
+## Empty-body input initialization
+
+Bounded execution of the original 412890 routine establishes two empty-body
+branches. With no pending formatting it writes FN(current font), then FS(current
+size). With pending formatting it writes FN(pending font), FS(pending size), and
+FC(pending color) only when the color value is nonzero; it also updates the current
+font and size globals. Nonempty/no-pending preparation leaves the body unchanged.
+The shared 411e10 inserter produces six-byte records. FN padding is 127/127; FS has
+127 followed by the little-endian size word. Caret advances over each record.
+
+75 seeded checks cover these branches, varied font/size/color, nonempty controls,
+and whole-text forward/reverse WM_CHAR selection replacement across CR/LF/CRLF.
+The fixture executes original insertion and memmove in preallocated storage; the
+UI updater is stubbed. Current/pending state is supplied by the fixture, not
+observed from Windows. Allocation failures, keyboard conversion, actual layout,
+original clipboard and rendering are unverified. Private executable/disassembly
+and harnesses are not distributed.
+
+The web transaction implements only the no-pending case for an entirely unstyled
+source whose implicit font is zero and size is 12pt. Whole-body supported typing
+or plain Paste writes these explicit records with fresh IDs and then maps the new
+text through that source font. Full deletion, any style/ST/tab record, nondefault
+implicit size or pending browser formatting keeps fallback. An arbitrary native
+selection's current/pending state cannot be inferred from rendered HTML, so the
+other branches are documented evidence only. Original runtime gates remain open.
