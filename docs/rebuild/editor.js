@@ -246,7 +246,10 @@ export class VisualEditor {
     this.lockedFont = {fontFamily:'Jomolhari',fontSize:'20pt',fontWeight:'normal',fontStyle:'normal',textDecoration:'none',color:'#000000'};
     for(const event of ['pointerdown','beforeinput','compositionstart'])root.addEventListener(event,()=>{this.formatSelection=null;});
     root.addEventListener("keydown", (e) => {
-      if(!['Control','Meta','Alt','Shift'].includes(e.key))this.formatSelection=null;
+      // Match the existing app shortcuts: B/U toggle emphasis and T opens Font.
+      // They preserve the logical selection, so retain its validated endpoints.
+      const key=e.key.toLowerCase(),formatShortcut=!this.composing&&!e.isComposing&&e.keyCode!==229&&(e.ctrlKey||e.metaKey)&&(['b','u'].includes(key)||key==='t'&&!e.altKey);
+      if(!['Control','Meta','Alt','Shift'].includes(e.key)&&!formatShortcut)this.formatSelection=null;
       this.queuePageScroll(e);
       this.navigatePages(e);
     });

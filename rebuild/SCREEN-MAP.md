@@ -275,8 +275,17 @@ Repeated selected formatting: valid native size/color/effect edits now retain
 explicit source endpoints for the next formatting action on the same selection.
 Toolbar emphasis and the Font dialog share these transient hints; repeated
 Apply and reopened dialogs preserve source, direction and separate Undo steps.
-Pointer/input/non-modifier-key activity, changed selection/source/document and
+Pointer/input/unrelated-key activity, changed selection/source/document and
 Undo/Redo invalidate hints. Fresh ambiguous selections still fall back; hints
 are not saved in files. Fifteen browser cases and24 original seeded sequences
 (72 format transactions) verify this bounded behavior. Original Windows UI
 selection lifecycle and runtime equivalence remain OPEN.
+
+
+Formatting shortcuts: existing Control/Meta+B/U and Font T routes now preserve
+known formatting endpoints for repeated native edits. The guide/resource-backed
+Ctrl+T command and existing web emphasis routes keep their modifier rules.
+Composition and unrelated keys still invalidate hints. Fourteen browser cases
+cover keyboard input/page dispatch, Undo, native exports and Tibetan print.
+Reserved OS/browser delivery and original Windows accelerator/runtime behavior
+remain separate open verification gates.

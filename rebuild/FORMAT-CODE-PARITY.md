@@ -943,7 +943,8 @@ toolbar emphasis and Font-dialog actions share it. Each real action remains its
 own Undo step, and eligible uniform no-ops preserve saved state/history.
 
 Hints are temporary editor state. They are discarded on root pointer input,
-beforeinput/composition, non-modifier key activity, a changed logical selection,
+beforeinput/composition, non-modifier keys other than the supported formatting
+shortcuts below, a changed logical selection,
 source changes or document replacement. Save/reopen and Undo/Redo retain source
 bytes but do not serialize or revive these hints. Fresh ambiguous boundaries,
 including a new selection at the beginning of formatting commands, keep the
@@ -954,3 +955,28 @@ Fifteen cases in `rebuild/test/format-selection-affinity.browser.mjs` cover
 repeated source bytes, bracket restoration, direction, Apply/Cancel, toolbar
 combinations, no-op history, invalidation, stale hints, EOF, native exports,
 Tibetan pagination/PDF and mobile. Original Windows runtime remains OPEN.
+
+
+### Formatting shortcut endpoint retention (2026-12-04)
+
+The original guide and decoded resources identify Ctrl+T as Font; the existing
+web app routes Control/Meta+B and U to bold/underline and Control/Meta+T to
+Font. Those commands now retain known formatting selection endpoints until
+their own transaction validates them. Previously the root keydown listener
+cleared the hints before the application command ran, causing a repeated
+keyboard format to lose native source. This changes invalidation only; existing
+shortcut routing and modifier behavior remain unchanged.
+
+Composing events, keyCode229 and unrelated keys still discard hints. T with Alt
+remains unhandled by the application, while the existing B/U routes accept Alt
+and Shift. Input/dialog guards, ordinary movement, document/signature checks
+and fresh ambiguous fallback remain in place. The prior 24 original repeated
+sequences support the underlying transactions; they were not rerun or counted
+as new evidence. Original B/U accelerator behavior and Windows/OS key delivery
+are not established by this fix.
+
+Fourteen cases in `rebuild/test/format-shortcuts.browser.mjs` cover repeated
+Control+B/U keyboard input, synthetic Control/Meta+T and Meta/modifier dispatch,
+composition guards, movement invalidation, Cancel/no-op history, direction,
+native exports and Tibetan print/mobile. Browser-reserved shortcuts are tested
+through page dispatch where necessary, not claimed as OS interception.
