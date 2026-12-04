@@ -553,3 +553,31 @@ The clipboard API is mocked; actual OS format delivery remains unverified. This
 integration reuses existing image reference evidence and does not close any
 original Windows runtime gate.
 Test: `rebuild/test/menu-image-paste.browser.mjs`.
+
+## Original RTF output and distributed-alignment fallback
+
+37 further bounded checks execute the original image-free serializer from entry
+through return, including its color collection and floating-point tab conversion.
+Synthetic font records and initial font/size/color/LOGFONT values are supplied;
+allocation, free and CRT formatting are substituted. Checks cover header/font-table
+construction, initial formatting, zero-size omission, the weight threshold,
+unique ordered colors, tabs, paragraph/page controls and all four alignment codes.
+These are CPU experiments, not Windows clipboard or application verification.
+Actual selection-state extraction, images, allocation failures and OS publication
+remain outside these checks.
+
+The original AF code emits `\qd`. Microsoft's RTF specification defines this as
+distributed alignment, distinct from ordinary `\qj` justification.
+See the [RTF specification, paragraph alignment](https://latex2rtf.sourceforge.net/RTF-Spec-1.7.pdf#page=48).
+The reader previously ignored `\qd`, which could retain preceding center or right
+alignment. It now imports it as ordinary justification and explicitly warns that
+last-line spacing may differ. This is a limited fallback, not full distributed
+layout support. Web saves and native exports retain the fallback; RTF output uses
+`\qj`. Exact distributed spacing and original runtime comparison remain open.
+
+The fallback respects group scope, paragraph reset, later alignment commands,
+hidden text and ignored destinations. Visible text following a hidden `\qd`
+still reports the approximation. File import and both RTF clipboard MIME types
+share the reader. Ten browser cases cover these behaviors, menu paste, one-step
+undo/redo, web/native/RTF round trips, Tibetan pagination/PDF and mobile.
+Tests: `test/rtf-distributed.test.js`, `rebuild/test/rtf-distributed.browser.mjs`.

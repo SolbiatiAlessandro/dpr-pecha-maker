@@ -273,6 +273,7 @@ const Rtf = (() => {
     // Optional structured output keeps paragraph boundaries and actual font names
     // available to visual editors without changing the legacy markup result.
     function event(kind, state, extra = {}) {
+      if(state.distributed && !state.hidden) warnings.add('Distributed RTF alignment was imported as ordinary justification; last-line spacing may differ.');
       if (!onEvent) return;
       onEvent({kind, style:{font:(legacyName(fonts[state.font])!==null) ? 'Jomolhari' : fonts[state.font] || 'Times New Roman',
         size:state.size * ((legacyName(fonts[state.font])!==null) ? .75 : 1), bold:state.bold, italic:state.italic,
@@ -395,9 +396,17 @@ const Rtf = (() => {
         else if (name === 'strike') state.strike = n !== 0;
         else if (name === 'v') state.hidden = n !== 0;
         else if (name === 'cf') state.color = n || 0;
-        else if (['ql','qr','qc','qj'].includes(name)) {state.align = name[1];if(!state.hidden){output += '{'+state.align+'}';event('alignment',state);}}
+        else if (['ql','qr','qc','qj'].includes(name)) {state.align = name[1];state.distributed=false;if(!state.hidden){output += '{'+state.align+'}';event('alignment',state);}}
+        // PechaMaker 2.9 emits distributed alignment for its AF command.
+        // Preserve a useful alignment without claiming identical last-line spacing.
+        else if (name === 'qd') {
+          state.align = 'j';state.distributed=true;
+          if(!state.hidden){
+            output += '{j}';event('alignment',state);
+          }
+        }
         else if (name === 'plain') Object.assign(state, {font:defaultFont,size:12,bold:false,italic:false,underline:false,strike:false,hidden:false,color:0,rise:0});
-        else if (name === 'pard') {state.align = 'l';if(!state.hidden){output += '{l}';event('alignment',state);}}
+        else if (name === 'pard') {state.align = 'l';state.distributed=false;if(!state.hidden){output += '{l}';event('alignment',state);}}
         else if (name === 'ansicpg') state.codepage = n;
         else if (name === 'mac') state.codepage = 10000;
         else if (name === 'up' || name === 'dn') state.rise = (name === 'up' ? 1 : -1) * (n ?? 6) / 2;
