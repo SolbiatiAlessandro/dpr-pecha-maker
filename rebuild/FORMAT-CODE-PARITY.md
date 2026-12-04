@@ -421,3 +421,20 @@ reported; successful alternatives precede Cut deletion. Synthetic clipboard test
 web RTF-only paste and independent macOS RTF text reading are separate evidence
 from Windows clipboard delivery and rendering. Annotation-field RTF output and
 rich Paste-menu reading remain open.
+
+
+## Annotation and ornament field RTF output
+
+The shared field clipboard handler now reuses the Unicode RTF writer for the
+selected annotation/yi-go/fixed-phrase fragment. This is a web implementation of
+rich selection transfer; it does not establish the original dialog-specific RTF
+path. The prior49 original body-dispatch checks are reference evidence only and
+were not repeated or extended for fields. Field Copy leaves drafts unchanged;
+Cut retains local undo, and Apply/Cancel retain document transaction boundaries.
+Internal glyph source packets remain separate from visible Unicode RTF output.
+
+14 browser cases cover all27 annotation fields, yi-go and folio phrases, selected
+formatting, RTF-only body paste, native exports, field MIME rejection, warning
+isolation, undo, draft cancellation, mobile and PDF. Independent macOS text reading
+checks Unicode escapes. No Windows runtime gate closes; RTF-only field paste,
+actual OS format delivery and original field serialization remain open.

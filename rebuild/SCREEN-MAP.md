@@ -139,3 +139,10 @@ selected PNGs and supported formatting reuse the RTF writer. Ordinary single-pag
 selections now share logical selection serialization and undoable Cut. Status
 reports omitted/lossy RTF; HTML defaults are explicit. Test: rtf-copy.browser.mjs.
 Annotation fields, rich Paste-menu access and OS/Windows clipboard remain open.
+
+
+Field RTF addition: annotation, text yi-go and fixed folio phrase Copy/Cut publish
+selected Unicode RTF while retaining existing packets, effective field styles,
+local undo and draft Apply/Cancel semantics. Warnings are local to the field and
+excluded from copied/saved text. Test: field-rtf.browser.mjs. RTF-only field input
+and original Windows/OS clipboard delivery remain unverified.

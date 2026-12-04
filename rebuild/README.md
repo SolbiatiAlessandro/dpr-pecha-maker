@@ -1581,3 +1581,22 @@ Run `test/rtf-copy.browser.mjs` from the rebuild directory. Synthetic ClipboardE
 checks and independent macOS RTF text reading verify web output, not delivery of
 RTF through the operating-system clipboard. Original Windows clipboard and full
 serializer equivalence remain unverified.
+
+
+### RTF alternatives from annotation and ornament fields
+
+Copy/Cut in the 27 annotation fields, text yi-go and fixed folio phrase now adds
+Unicode `text/rtf` alongside existing HTML, plain text and native glyph packets.
+The selected fragment carries its effective dialog-field font, size, color and
+emphasis. The RTF export context contains only this fragment; document body,
+other notes and layout settings do not enter the output. Yi-go's later on-page
+size still follows the first body character, independently of its dialog preview.
+
+Cut remains a local browser undo transaction. Cancel discards the draft; Apply/OK
+keeps the existing document history behavior. If the RTF MIME is rejected or the
+writer reports a lossy representation, a field-local status message explains it
+while the other alternatives remain available. Status text is not copied or saved.
+
+Run `test/field-rtf.browser.mjs` from the rebuild directory. Web event tests and
+independent macOS RTF reading verify output only. RTF-only paste into these fields,
+OS clipboard delivery and original Windows field serialization remain open.

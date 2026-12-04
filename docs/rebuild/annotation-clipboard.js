@@ -1,4 +1,5 @@
-import {sanitizeHTML} from './document.js';
+import {sanitizeHTML,newDocument} from './document.js';
+import {exportRTF} from './rtf-export.js';
 import {inlineClipboardType} from './inline-images.js';
 import {sliceNativeGlyphClipboard} from './native-glyphs.js';
 
@@ -21,11 +22,22 @@ function copiedField(entry, range) {
   const p=document.createElement('p'),style=getComputedStyle(entry);
   p.style.fontFamily=style.fontFamily;p.style.fontSize=style.fontSize;
   p.style.color=style.color;p.style.fontWeight=style.fontWeight;p.style.fontStyle=style.fontStyle;
+  p.style.textDecoration=style.textDecorationLine;
   p.innerHTML=copy.innerHTML;
   return sanitizeHTML(p.outerHTML);
 }
 
+function clipboardNotice(entry,message) {
+  let note=entry.nextElementSibling;
+  if(!note?.classList.contains('clipboard-notice')){
+    if(!message)return;
+    note=document.createElement('p');note.className='clipboard-notice';note.setAttribute('role','status');entry.after(note);
+  }
+  note.textContent=message;note.hidden=!message;
+}
+
 export function setupAnnotationClipboard(entry) {
+  entry.addEventListener('focus',()=>clipboardNotice(entry,''));
   for(const type of ['copy','cut'])entry.addEventListener(type,event=>{
     const selection=getSelection();
     if(!event.clipboardData||!entry.isContentEditable||!selection?.rangeCount||selection.isCollapsed)return;
@@ -35,9 +47,18 @@ export function setupAnnotationClipboard(entry) {
     event.clipboardData.setData(inlineClipboardType,JSON.stringify({html,imageAssets:[],inlineImages:[]}));
     event.clipboardData.setData('text/html',html);
     event.clipboardData.setData('text/plain',range.toString());
+    let notice='';
+    try {
+      // The fragment already carries the field's effective typography. Use a
+      // fresh export context so document body/settings cannot enter its RTF.
+      const result=exportRTF({...newDocument(),html});
+      event.clipboardData.setData('text/rtf',result.rtf);
+      if(result.warnings.length)notice='RTF clipboard: '+result.warnings.join(' ');
+    }catch(error){notice='RTF clipboard unavailable; HTML and plain text copied. '+error.message;}
     event.preventDefault();
     // Keep deletion in the field's native undo transaction; Apply/OK commits
     // the draft to the document, while Cancel still discards it.
     if(type==='cut')document.execCommand('delete');
+    clipboardNotice(entry,notice);
   });
 }
