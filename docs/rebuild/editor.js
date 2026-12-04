@@ -7,7 +7,7 @@ import {layoutRinchen} from './rinchen-layout.js';
 import {sectionAt,textPage,stylePaper,styleDetachedText} from './dpr-settings.js';
 import {anchoredVolume,beginSectionLayout,activateSection,endSectionLayout,reconcileSectionAnchors,materializeSectionBreaks} from './text-sections.js';
 import {rinchenContext} from './rinchen-settings.js';
-import { applyRinchenPositions } from "./rinchen-display.js";
+import { logicalFontFamily, applyRinchenPositions } from "./rinchen-display.js";
 import { renderDzogThik, copyDzogThik } from "./dzog-thik.js";
 import { prepareYiGo, positionYiGo, copyYiGo } from "./yi-go.js";
 import { paperMargins } from "./paper.js";
@@ -248,14 +248,14 @@ export class VisualEditor {
     });
     root.addEventListener("compositionstart", () => {
       this.finishComposition(true);
-      const original = { html: this.doc.html, selection: this.selection() || this.savedSelection };
+      const original = { html: this.doc.html, selection: this.selection() || this.savedSelection, pendingFormat: this.pendingFormat };
       // Composition needs editable text in one host, including when a
       // selection contains a non-editable inline atom. Stage a placeholder
       // while retaining the committed model for cancellation, recovery/undo.
       const selection = getSelection(), range = selection.rangeCount ? selection.getRangeAt(0) : null;
       const selectedAtom = range && !selection.isCollapsed &&
         [...root.querySelectorAll(inlineAtom)].some(image => range.intersectsNode(image));
-      if ((this.lockedKeyboard || this.spansPages() || selectedAtom || selectedNativeGlyphs(root)) && this.replaceAcrossPages({ text: "\u200b", notify: false, force: true, ...this.typingFormat() })) {
+      if ((this.lockedKeyboard || this.pendingTypingStyle() || this.spansPages() || selectedAtom || selectedNativeGlyphs(root)) && this.replaceAcrossPages({ text: "\u200b", notify: false, force: true, ...this.typingFormat() })) {
         const end = this.selection().focus;
         this.restore({ anchor: { ...end, offset: end.offset - 1 }, focus: end });
         this.doc.html = original.html;
@@ -294,9 +294,17 @@ export class VisualEditor {
           return;
         }
       }
+      if (this.pendingTypingStyle() && ['insertParagraph','insertLineBreak'].includes(e.inputType)) {
+        const style={...this.pendingTypingStyle()};
+        e.preventDefault();
+        this.replaceAcrossPages({text:'\n',soft:e.inputType==='insertLineBreak',force:true,...this.typingFormat()});
+        this.pendingFormat={doc:this.doc,html:this.doc.html,mark:{...this.selection().focus},style};
+        this.onSelection?.();
+        return;
+      }
       if (this.deleteInlineAtCaret(e)) return;
       if (this.typeoverInput(e)) return;
-      if (this.lockedKeyboard && ['insertText','insertReplacementText'].includes(e.inputType) && e.data) {
+      if ((this.lockedKeyboard || this.pendingTypingStyle()) && ['insertText','insertReplacementText'].includes(e.inputType) && e.data) {
         e.preventDefault();
         this.replaceAcrossPages({text:e.data,force:true,...this.typingFormat()});
         return;
@@ -375,6 +383,11 @@ export class VisualEditor {
         } catch (error) {
           tell('RTF paste cancelled. ' + error.message);
         }
+        return;
+      }
+      if (!html && !data.files?.length && plain && this.pendingTypingStyle()) {
+        this.beforeChange?.();
+        this.replaceAcrossPages({text:plain,force:true,...this.typingFormat()});
         return;
       }
       if (!html && !data.files?.length && plain && this.nativeTextEdit?.(plain)) return;
@@ -466,8 +479,23 @@ export class VisualEditor {
   editors() {
     return [...this.root.querySelectorAll(".page-editor")];
   }
+  // A collapsed format choice is editor state, never document text. Invalidate
+  // it when the document or logical caret changes; insertion consumes it.
+  pendingTypingStyle() {
+    const pending=this.pendingFormat, s=this.selection()||this.savedSelection;
+    const same=(a,b)=>a&&b&&a.block===b.block&&a.offset===b.offset&&(a.breaks||0)===(b.breaks||0);
+    if (!pending) return null;
+    if (pending.doc!==this.doc || pending.html!==this.doc.html || !s ||
+        !same(s.anchor,s.focus) || !same(s.anchor,pending.mark)) {
+      this.pendingFormat=null; return null;
+    }
+    return pending.style;
+  }
   typingFormat() {
-    if (!this.lockedKeyboard) return {};
+    if (!this.lockedKeyboard) {
+      const style=this.pendingTypingStyle();
+      return style?{textStyle:{...style},inheritStyle:false}:{};
+    }
     const textStyle={...this.lockedFont};
     if (textStyle.fontFamily.includes(',')) textStyle.fontFamily=JSON.stringify(textStyle.fontFamily);
     return {textStyle,inheritStyle:false};
@@ -496,6 +524,7 @@ export class VisualEditor {
     if (html !== original.html) this.beforeChange?.(original.selection);
     this.doc.html = html;
     this.render(this.doc, selection);
+    if (cancelled) this.pendingFormat=original.pendingFormat;
     if (html !== original.html) this.onChange();
   }
   deleteInlineAtCaret(event) {
@@ -568,10 +597,11 @@ export class VisualEditor {
     }
     if (!consumed) return false;
     event.preventDefault();
+    const typing=this.typingFormat();
     s.setBaseAndExtent(startNode, start, node, end);
     this.overwriting = true;
     try {
-      if (!this.replaceAcrossPages({ text: event.data, force:this.lockedKeyboard, ...this.typingFormat() })) document.execCommand("insertText", false, event.data);
+      if (!this.replaceAcrossPages({ text: event.data, force:this.lockedKeyboard||!!typing.textStyle, ...typing })) document.execCommand("insertText", false, event.data);
     } finally { this.overwriting = false; }
     return true;
   }
@@ -1288,6 +1318,7 @@ export class VisualEditor {
     this.root.dispatchEvent(new Event('rinchenlayout'));
   }
   renderDocument(doc, selection = null, projection = null) {
+    if(this.pendingFormat && (this.pendingFormat.doc!==doc || this.pendingFormat.html!==doc.html)) this.pendingFormat=null;
     const {rinchenPositions = [], reusePages = 0} = projection || {};
     const renderKey = projection ? JSON.stringify(doc) : null;
     const oldEditors = this.editors();
@@ -1464,15 +1495,22 @@ export class VisualEditor {
     if (!s) return;
     this.restore(s);
     if (s.start === s.end) {
-      const span = document.createElement("span");
-      Object.assign(span.style, properties);
-      span.textContent = "\u200b";
-      const r = getSelection().getRangeAt(0);
-      r.insertNode(span);
-      r.setStart(span.firstChild, 1);
-      r.collapse(true);
-      getSelection().removeAllRanges();
-      getSelection().addRange(r);
+      const node=getSelection().anchorNode;
+      const element=node.nodeType===Node.TEXT_NODE?node.parentElement:node;
+      const computed=getComputedStyle(element);
+      const style=this.pendingTypingStyle() || Object.fromEntries(
+        ['fontFamily','fontSize','fontWeight','fontStyle','textDecoration','color'].map(k=>[k,computed[k]]));
+      if(!this.pendingFormat) {
+        style.fontFamily=logicalFontFamily(element);
+        const lines=new Set();
+        for(let e=element;e&&this.root.contains(e);e=e.parentElement)
+          for(const line of getComputedStyle(e).textDecorationLine.split(/\s+/))
+            if(['underline','line-through','overline'].includes(line))lines.add(line);
+        style.textDecoration=[...lines].join(' ')||'none';
+      }
+      this.pendingFormat={doc:this.doc,html:this.doc.html,mark:{...s.anchor},style:{...style,...properties}};
+      this.onSelection?.();
+      return;
     } else {
       const all = this.editors().flatMap(textNodes);
       let at = 0;
@@ -1499,6 +1537,12 @@ export class VisualEditor {
     this.onChange();
   }
   commandActive(command) {
+    const pending=this.pendingTypingStyle();
+    if(pending) {
+      if(command==='bold')return Number(pending.fontWeight)>=600||pending.fontWeight==='bold';
+      if(command==='italic')return /italic|oblique/.test(pending.fontStyle);
+      if(command==='underline')return pending.textDecoration.includes('underline');
+    }
     const s = this.selection();
     if (!s || s.start === s.end) return document.queryCommandState(command);
     let at = 0;

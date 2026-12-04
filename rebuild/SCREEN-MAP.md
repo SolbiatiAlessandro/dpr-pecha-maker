@@ -165,3 +165,11 @@ selection-format-copy.browser.mjs pass. A separate 48-case original-code fixture
 establishes the copy path's earlier-endpoint format scan with synthetic line/style
 caches; it does not establish post-selection current/pending typing state or
 close Windows runtime verification.
+
+Collapsed formatting: toolbar font/size and emphasis choices are pending editor
+state, without hidden characters, dirty text or an empty document undo step.
+The next input applies the style; moving the caret or opening another document
+clears it. Plain paste, composition commit/cancel, Typeover, line breaks, native
+exports, print and delayed clipboard guards are covered by pending-format.browser.mjs.
+The native-caret regression now expects one Undo for typed text, since choosing
+its pending format no longer mutates the document. Original runtime parity is OPEN.

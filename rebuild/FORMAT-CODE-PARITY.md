@@ -635,3 +635,24 @@ Undo with complete source restoration, and Tibetan cross-page RTF-only copy/past
 with print/PDF. No editor change was required for this subset. Actual Windows
 clipboard publication and post-selection typing behavior remain unverified.
 Test: `rebuild/test/selection-format-copy.browser.mjs`.
+
+## Caret refresh and pending typing format
+
+61 bounded original-code checks cover a separate caret font/size refresh and
+its paint-call slice. The routine loads the cached font and point size, then
+processes FN/FS records strictly before the caret byte. Other format commands
+do not change these two outputs. Pending-format bytes and the pending-state
+flag remain unchanged in the experiment. Select All followed by this refresh
+uses the initial cached style at byte zero, even with leading FN/FS commands.
+Line/style caches are synthetic and MulDiv is an identity at 72 DPI; the complete
+paint path, cache construction and subsequent typing remain unverified.
+
+The web editor now keeps a collapsed font/size/emphasis choice outside document
+HTML until input. Previously a size or family choice inserted a persistent
+zero-width character. Choosing a format now leaves saved text and native source
+unchanged, and the next insertion creates the document undo step. Movement or a
+document change discards the choice. Typing, plain paste, composition, Typeover,
+line breaks and Hard Shad use the pending style; delayed menu paste detects a
+new formatting choice. Intentional source zero-width characters are preserved.
+This fixes a reproduced web defect, not an assertion of exact native pending
+format equivalence. Test: `rebuild/test/pending-format.browser.mjs`.

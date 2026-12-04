@@ -190,6 +190,15 @@ function updateStatus() {
       $("#font-status").textContent = `${doc.font}, ${doc.size} pt`;
     }
   }
+  const pending=editor.pendingTypingStyle();
+  if(pending && !editor.lockedKeyboard) {
+    if(!['font-size','font-family'].includes(document.activeElement?.id)) {
+      $('#font-family').value=primaryFont(pending.fontFamily);
+      $('#font-size').value=parseFloat(pending.fontSize)*(pending.fontSize.endsWith('px')?.75:1);
+    }
+    $('#font-status').textContent=primaryFont(pending.fontFamily)+', '+
+      (parseFloat(pending.fontSize)*(pending.fontSize.endsWith('px')?.75:1))+' pt';
+  }
   if (editor.wrapToWindow) $("#page-status").textContent = "Wrap to Window";
   if (editor.lockedKeyboard) {
     const family=editor.lockedFont.fontFamily;
@@ -420,10 +429,22 @@ function history(direction) {
 }
 function style(command) {
   if (!documentOpen) return;
-  checkpoint();
   editor.restore(editor.selection() || editor.savedSelection);
-  // A collapsed browser format toggle changes pending typing state without
-  // changing HTML. Do not let retained source formatting override that choice.
+  const selection=editor.selection();
+  if(selection && selection.start===selection.end) {
+    const on=!editor.commandActive(command);
+    if(command==='bold')editor.format({fontWeight:on?'700':'400'});
+    if(command==='italic')editor.format({fontStyle:on?'italic':'normal'});
+    if(command==='underline') {
+      const node=getSelection().anchorNode,element=node.nodeType===Node.TEXT_NODE?node.parentElement:node;
+      const current=editor.pendingTypingStyle()?.textDecoration||getComputedStyle(element).textDecorationLine;
+      const lines=current.split(/\s+/).filter(x=>['underline','line-through','overline'].includes(x)&&x!=='underline');
+      if(on)lines.push('underline');
+      editor.format({textDecoration:lines.join(' ')||'none'});
+    }
+    return;
+  }
+  checkpoint();
   delete doc.nativeBody;
   if (editor.toggleAcrossPages(command)) return;
   document.execCommand(command);
@@ -585,7 +606,7 @@ async function execute(command) {
     tab: () => {
       checkpoint();
       editor.restore();
-      if (!editor.replaceAcrossPages({ text: "\t", force:editor.lockedKeyboard, ...editor.typingFormat() })) document.execCommand("insertText", false, "\t");
+      if (!editor.replaceAcrossPages({ text: "\t", force:editor.lockedKeyboard||!!editor.pendingTypingStyle(), ...editor.typingFormat() })) document.execCommand("insertText", false, "\t");
     },
     hardShad: () => {
       editor.restore(editor.selection() || editor.savedSelection);
@@ -593,7 +614,7 @@ async function execute(command) {
       // Native legacy keyboard/font maps remain a separate compatibility task.
       const s = getSelection(), node = s.anchorNode;
       const element = node?.nodeType === Node.TEXT_NODE ? node.parentElement : node;
-      const family=editor.lockedKeyboard ? editor.lockedFont.fontFamily : element && logicalFontFamily(element);
+      const family=editor.lockedKeyboard ? editor.lockedFont.fontFamily : editor.pendingTypingStyle()?.fontFamily || (element && logicalFontFamily(element));
       if (!element?.closest('.page-editor') || primaryFont(family).toLowerCase() !== 'jomolhari') {
         status('Choose Jomolhari at the insertion point to insert a Hard Shad.');
         return;
@@ -624,10 +645,10 @@ async function execute(command) {
       const request = ++pasteRequest;
       try {
         const selection = editor.selection() || editor.savedSelection, original = doc;
-        const html = editor.collect(), snapshot = JSON.stringify(doc);
+        const html = editor.collect(), snapshot = JSON.stringify(doc), typing = JSON.stringify(editor.typingFormat());
         const canPaste = () => {
           if (request !== pasteRequest) return false;
-          if (!documentOpen || doc !== original || editor.collect() !== html || JSON.stringify(doc) !== snapshot ||
+          if (!documentOpen || doc !== original || editor.collect() !== html || JSON.stringify(doc) !== snapshot || JSON.stringify(editor.typingFormat()) !== typing ||
               document.querySelector('dialog[open]') || document.activeElement?.matches('input, select, textarea') || editor.composition) {
             status('The document changed; paste again.'); return false;
           }
@@ -1028,7 +1049,8 @@ $("#save-as form").onsubmit = (e) => {
 $("#save-as-name").oninput = (e) => e.target.setCustomValidity("");
 $("#save-as").addEventListener("close", () => editor.restore());
 $("#font-family").onchange = (e) => {
-  checkpoint();
+  const s=editor.selection()||editor.savedSelection;
+  if(s?.start!==s?.end)checkpoint();
   const family = e.target.value;
   editor.format({ fontFamily: family.includes(",") ? JSON.stringify(family) : family });
 };
@@ -1055,7 +1077,8 @@ $("#font-size").onchange = (e) => {
   if (cancellingFontSize) return;
   const size = Number(e.target.value);
   if (size >= 4 && size <= 144) {
-    checkpoint();
+    const s=editor.selection()||editor.savedSelection;
+    if(s?.start!==s?.end)checkpoint();
     editor.format({ fontSize: size + "pt" });
   } else {
     e.target.value = fontSizeBeforeEdit;

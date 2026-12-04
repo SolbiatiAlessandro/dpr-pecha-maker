@@ -97,7 +97,7 @@ export class FormatNavigation {
   reset(){this.cursor=null;}
   prepare(inputType,text) {
     const e=this.editor,c=this.cursor;
-    if(!e.doc.nativeBody||e.composing||e.composition||e.rendering||e.lockedKeyboard||e.typeover)return null;
+    if(!e.doc.nativeBody||e.composing||e.composition||e.rendering||e.lockedKeyboard||e.pendingTypingStyle()||e.typeover)return null;
     const selection=e.selection();
     if(!selection)return;
     const doc={...e.doc,html:e.collect()};let next;
