@@ -454,3 +454,45 @@ Cancel/Apply, independent lower-note preservation in PDF and mobile. Prior guide
 and reader/serializer research is reused; no new original instruction experiment
 or Windows runtime verification is claimed. Browser RTF delivery, original field
 import defaults and full original serializer behavior remain open.
+
+## Whole-document selection and formatted replacement gate
+
+The original Select All command selects the complete native byte interval,
+including invisible leading/trailing formatting commands. Resource command40021
+and Ctrl+A route to the same command handler. Bounded execution of its dispatch,
+selection initializer and byte endpoints confirms start0, end equal to body
+length and caret0. This also holds for empty bodies, CR/LF, ST, tabs and hard
+page/shad fixture bytes, with either Expose or pending-format flags seeded.
+The body remains unchanged. The menu updater is substituted and execution stops
+before window invalidation/paint; this is not an original UI test.
+
+76 private instruction checks cover48 endpoint/state combinations,10 image-free
+whole-stream deletions and18 formatted-source replacements with seeded current
+font/size. Whole-stream deletion removes the included formatting records. For
+the same formatted source, different seeded current font/size values produce
+different fresh FN/FS prefixes on replacement. The experiment does **not**
+establish which values the real application sets during repaint after Select
+All. It cannot justify copying the first visible run's style, the last run's
+style or a default font into a generalized replacement transaction.
+
+The modern Select All command selects all logical body paragraphs across pages.
+When a formatted body's endpoints are ambiguous or its empty-body initializer
+state is unsupported, replacement uses existing visual editing and drops stale
+whole-body provenance. Undo restores the original source snapshot. Ten browser
+cases cover menu/Ctrl+A, nonmutating rich Copy, typing/plain Paste/Cut/Backspace,
+leading/trailing empty paragraphs, web/native save/reopen, undo/redo, pagination, numbering,
+PDF and mobile. These tests verify the current fallback, not native style parity.
+See `rebuild/test/select-all-native.browser.mjs`.
+
+Before retaining source records for general Select All replacement, track the
+explicit whole-stream selection separately from a visually identical mouse
+range; establish current/pending formatting after selection and paint; and test
+replacement, delete-then-type, clipboard and undo through that state. Capture
+Windows results with leading/trailing/redundant FN/FS/emphasis commands and
+multiple fonts, both selection entry points and previous caret positions. Native
+runtime rendering, initialization and Expose acceptance gates remain open.
+
+The single-page browser Paste fallback now checkpoints application history before
+`insertHTML`, which can emit `input` without `beforeinput`. Plain and HTML paste
+therefore have their own undo step, including after earlier typing. This corrects
+a web history defect; it does not broaden native formatting-state retention.

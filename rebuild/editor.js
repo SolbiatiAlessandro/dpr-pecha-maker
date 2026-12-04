@@ -384,6 +384,9 @@ export class VisualEditor {
         this.replaceAcrossPages(html ? { html: safeHTML, force: true } : { text: plain });
         return;
       }
+      // insertHTML emits input without a beforeinput checkpoint in Chromium.
+      // Save the application snapshot before the single-page paste mutates DOM.
+      this.beforeChange?.();
       document.execCommand(
         "insertHTML",
         false,
