@@ -1518,15 +1518,19 @@ export class VisualEditor {
     const s = this.selection() || this.savedSelection;
     if (!s) return;
     this.restore(s);
-    if(s.start!==s.end&&Object.keys(properties).length===1){
-      let effects;
-      if(['normal','400','bold','700'].includes(properties.fontWeight))effects={bold:['bold','700'].includes(properties.fontWeight)};
-      if(['normal','italic'].includes(properties.fontStyle))effects={italic:properties.fontStyle==='italic'};
-      if(typeof properties.textDecoration==='string'){
-        const lines=properties.textDecoration.split(/\s+/);
-        if(lines.every(x=>['none','underline','line-through'].includes(x)))effects={underline:lines.includes('underline'),strike:lines.includes('line-through')};
+    if(s.start!==s.end){
+      const effects={};let supported=Object.keys(properties).length>0;
+      for(const [key,value]of Object.entries(properties)){
+        if(key==='fontWeight'&&['normal','400','bold','700'].includes(value))effects.bold=['bold','700'].includes(value);
+        else if(key==='fontStyle'&&['normal','italic'].includes(value))effects.italic=value==='italic';
+        else if(key==='textDecoration'&&typeof value==='string'){
+          const lines=value.split(/\s+/);
+          if(lines.every(x=>['none','underline','line-through'].includes(x))){effects.underline=lines.includes('underline');effects.strike=lines.includes('line-through');}
+          else supported=false;
+        }else supported=false;
       }
-      if(effects&&this.formatNativeEffects(effects,s))return;
+      // All requested fields must be supported before any source mutation.
+      if(supported&&this.formatNativeEffects(effects,s))return;
     }
     if(s.start!==s.end&&Object.keys(properties).length===1&&(properties.fontSize||properties.color)){
       const format=properties.fontSize?nativeSelectedSize:nativeSelectedColor;

@@ -829,3 +829,21 @@ another requested effect changes. Ambiguous/partial/structural/cross-paragraph
 ranges, invalid effects and unrelated combined Font-dialog properties retain
 fallback. Full dialog-state semantics, native toolbar dispatch and runtime parity
 remain OPEN. Test: `rebuild/test/selection-emphasis.browser.mjs` (17 cases).
+
+### Combined Font-dialog emphasis (2026-12-04)
+
+The Font dialog now passes supported weight, italic and decoration fields to one
+native selected-effects transaction, rather than limiting preservation to a
+single field. Bold/italic/underline/strikeout combinations, removals and opposite
+on/off changes preserve command order, suffix restoration and one Undo step.
+An unchanged uniform requested effect can coexist with other changed effects.
+The existing 64 seeded original effect-branch checks support this composition;
+no additional binary experiment or Windows runtime verification is claimed.
+
+Every requested property is checked before mutation. A size, color, family or
+unsupported field causes the entire action to use the visual editor fallback.
+The existing ambiguous/structural/grapheme and mixed same-end-state guards also
+apply to the entire combination. Seventeen new browser cases exercise the dialog
+controls, Apply/Cancel, unchanged repeated Apply, selection direction, mixed
+formats, exports, Tibetan pagination/PDF and mobile:
+`rebuild/test/compound-emphasis.browser.mjs`.

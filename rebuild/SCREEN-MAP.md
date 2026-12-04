@@ -236,3 +236,10 @@ exports, fallbacks, Tibetan pagination/PDF and mobile. Sixty-four seeded origina
 checks support the Font-dialog effect branches; toolbar dispatch/full Windows
 runtime remain OPEN. Mixed same-end effect normalization remains an explicit
 fallback difference, as with selected color.
+
+Combined Font-dialog emphasis: multiple supported weight/style/decoration fields
+now preserve native records together, including all four effects and opposite
+on/off choices. Apply is one Undo step; unchanged repeated Apply adds none.
+Unrelated or unsupported fields and existing range/state guards fall back for the
+whole action. Seventeen new browser cases reuse the prior 64 original effect
+checks; no new original runtime or visual-equivalence verification is claimed.
