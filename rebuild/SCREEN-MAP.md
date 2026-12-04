@@ -200,3 +200,12 @@ native-pending.browser.mjs. Font switches, implicit legacy sizes, unsupported
 CSS/text, composition, Typeover and ambiguous caret positions retain fallback.
 36 seeded original-code cases support the paired-command model; full pending
 UI state and Windows runtime parity remain OPEN.
+
+Pending font switches: one existing nonlegacy charset-zero target can now
+retain native source through typing/plain Paste, preserving original table
+records and suffix style. Duplicate/absent names and other target charsets stay
+on fallback. An explicit Tibetan source size is converted to preserve visible
+size when switching to Western text. Eighteen browser cases cover source/target
+indices, encoding, Undo, exports, pagination/PDF and mobile. Thirty bounded
+original lookup checks support face+charset identity; original Windows UI state,
+font availability and runtime parity remain OPEN.

@@ -709,7 +709,7 @@ single document Undo step. Western sizes must be whole native points; mapped
 Tibetan fonts require an explicit existing size and an exactly representable
 native size (the existing 0.75 display conversion still applies).
 
-Font switches, implicit legacy sizes, unsupported CSS/characters, composition,
+Unresolved font switches, implicit legacy sizes, unsupported CSS/characters, composition,
 Typeover, selected replacement and unresolved caret boundaries keep their
 existing fallback. Native format navigation can supply an explicit token
 boundary. General empty-body/pending initialization is still not implemented.
@@ -722,3 +722,31 @@ Tibetan-group branch also builds five entries before that registration. The
 face buffer's population and later loaded-font remapping remain unverified;
 slot 5 must not be treated as a universal font name. This trace does not justify
 changing imported-file defaults or enabling font-switch synthesis.
+
+## Pending switches to an existing font
+
+30 new bounded original-code checks execute font lookup and its ASCII
+case-insensitive comparator using synthetic tables and the basic locale path.
+Lookup compares charset and face name, returns the first matching record, and
+returns the record count when absent. The experiment does not execute font
+registration/allocation, installed-font discovery or Windows rendering. The
+previous 36 pending-preparation checks already establish paired FN commands;
+those results are reused rather than rerun as new evidence.
+
+The web family picker does not expose charset. It now retains native source for
+a switch to exactly one existing nonlegacy charset-zero face, matched without
+ASCII case distinctions. Duplicate faces remain ambiguous even if their stored
+charsets match. New characters are encoded in the target record, and FN plus any
+size/effect changes are bracketed with restoring commands. Font-table identity,
+original aliases/IDs, suffix appearance, repeated input and Undo are preserved.
+Switching from an explicitly sized mapped Tibetan font to a supported Western
+font preserves the visible point size by converting each side separately.
+
+No font record is created. Absent/duplicate faces, nonzero target charsets,
+legacy targets, implicit legacy sizes and unrepresentable input keep the
+ordinary web fallback. Font availability, substitution and the original
+Font-dialog/toolbar pending-state capture remain unverified. Same-family edits
+continue to use the already-known current record. Tests:
+`rebuild/test/pending-font-switch.browser.mjs` (18 browser cases), including
+source index zero, target slot five, CP1252 input, both Paste paths, native
+round trips and a mixed Tibetan/Western PDF.

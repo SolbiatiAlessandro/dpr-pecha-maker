@@ -30,9 +30,9 @@ export function nativeTextInsertion(doc,tokenId,text) {
   return projectTransaction(doc,candidate,tokenId);
 }
 
-// Bracket same-font pending formatting around inserted text, retaining the
-// original suffix style and byte identities. Unsupported CSS stays on the
-// ordinary editor path; this does not infer native keyboard or font mappings.
+// Bracket pending formatting around inserted text, retaining the original
+// suffix style and byte identities. A new family must identify one existing
+// nonlegacy charset-zero record; never invent a font or legacy keyboard map.
 export function nativeStyledTextInsertion(doc,tokenId,text,style) {
   if(typeof text!=='string'||!text.length||text.length>256||/[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(text)||!style)return null;
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
@@ -49,13 +49,19 @@ export function nativeStyledTextInsertion(doc,tokenId,text,style) {
     else if(op===38)strike=+!!a;
   }
   const name=source.fonts[font].name,legacy=Pxp.legacyFontName(name,LEGACY_TABLE)!==null;
-  const canonical=value=>{const e=document.createElement('span');e.style.fontFamily=value;return e.style.fontFamily;};
-  if(canonical(style.fontFamily)!==canonical(JSON.stringify(legacy?'Jomolhari':name)))return null;
+  const canonical=value=>{const e=document.createElement('span');e.style.fontFamily=value;return e.style.fontFamily.toLowerCase();};
+  const family=canonical(style.fontFamily);let nextFont=font;
+  if(family!==canonical(JSON.stringify(legacy?'Jomolhari':name))){
+    const matches=source.fonts.flatMap((f,i)=>canonical(JSON.stringify(f.name))===family?[i]:[]);
+    if(matches.length!==1)return null;
+    nextFont=matches[0];const target=source.fonts[nextFont];
+    if(target.charset!==0||Pxp.legacyFontName(target.name,LEGACY_TABLE)!==null||Pxp.isSambhotaFont(target.name))return null;
+  }
   // An implicit legacy size is a web receiving size, not a stored native size.
   // Restoring it requires a separate initializer contract, so keep fallback.
   if(legacy&&!storedSize)return null;
   const match=/^([0-9]+(?:\.[0-9]+)?)(pt|px)$/.exec(style.fontSize||'');if(!match)return null;
-  const pt=+match[1]*(match[2]==='px'?.75:1),nativeSize=pt/(legacy?.75:1);
+  const pt=+match[1]*(match[2]==='px'?.75:1),nativeSize=pt/(nextFont===font&&legacy?.75:1);
   if(pt<4||pt>144||Math.abs(nativeSize-Math.round(nativeSize))>.001)return null;
   if(!['normal','400','bold','700'].includes(String(style.fontWeight))||!['normal','italic'].includes(style.fontStyle))return null;
   const decorations=String(style.textDecoration).split(/\s+/);
@@ -63,10 +69,10 @@ export function nativeStyledTextInsertion(doc,tokenId,text,style) {
   let rgb;if(/^#[0-9a-f]{6}$/i.test(style.color||''))rgb=[1,3,5].map(i=>parseInt(style.color.slice(i,i+2),16));
   else {const m=/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/.exec(style.color||'');if(m)rgb=m.slice(1).map(Number);}
   if(!rgb||rgb.some(n=>n>255))return null;
-  const current=[size,weight,italic,underline,strike,color],wanted=[Math.round(nativeSize),+['bold','700'].includes(String(style.fontWeight)),+(style.fontStyle==='italic'),+decorations.includes('underline'),+decorations.includes('line-through'),rgb];
-  const command=(i,v)=>i===0?[17,33,127,v&255,v>>8,17]:i===5?[17,34,...v,17]:[17,34+i,v,127,127,17];
+  const current=[font,size,weight,italic,underline,strike,color],wanted=[nextFont,Math.round(nativeSize),+['bold','700'].includes(String(style.fontWeight)),+(style.fontStyle==='italic'),+decorations.includes('underline'),+decorations.includes('line-through'),rgb];
+  const command=(i,v)=>i===0?[17,32,v,127,127,17]:i===1?[17,33,127,v&255,v>>8,17]:i===6?[17,34,...v,17]:[17,33+i,v,127,127,17];
   const changed=current.flatMap((v,i)=>JSON.stringify(v)===JSON.stringify(wanted[i])?[]:[i]);
-  const inserted=encodeInsertion(source,at,text);if(!inserted)return null;
+  const inserted=encodeInsertion(source,at,text,source,nextFont);if(!inserted)return null;
   let id=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);
   if(id+inserted.length+2*changed.length>9999999999)return null;
   const fresh=bytes=>({id:'n'+(++id),bytes}),before=changed.map(i=>fresh(command(i,wanted[i]))),letters=inserted.map(t=>fresh(t.bytes)),after=[...changed].reverse().map(i=>fresh(command(i,current[i])));
@@ -128,8 +134,9 @@ function boundaryIndex(source,tokenId) {
 }
 
 
-function encodeInsertion(source,at,text,idSource=source) {
-  let font=0;for(const t of source.tokens.slice(0,at))if(t.bytes[0]===17&&t.bytes[1]===32)font=t.bytes[2];
+function encodeInsertion(source,at,text,idSource=source,fontOverride=null) {
+  let font=fontOverride??0;
+  if(fontOverride===null)for(const t of source.tokens.slice(0,at))if(t.bytes[0]===17&&t.bytes[1]===32)font=t.bytes[2];
   const words=alphabet(source.fonts[font]),encoded=[];let rest=text;
   while(rest){const match=words.find(([s])=>rest.startsWith(s));if(!match)return null;encoded.push(match[1]);rest=rest.slice(match[0].length);}
   let id=idSource.tokens.reduce((max,t)=>Math.max(max,Number(t.id.slice(1))),0);
