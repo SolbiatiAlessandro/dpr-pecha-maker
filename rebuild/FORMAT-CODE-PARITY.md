@@ -891,12 +891,32 @@ The existing 48 color, 64 effect and 48 compound seeded original checks support
 the no-op branches; they were not rerun or counted as new evidence. Mixed
 selections where the requested state matches the end but differs on an earlier
 glyph still use whole-action visual fallback. Original Windows runtime remains
-OPEN. Size handling and caller checkpoint behavior are unchanged: initial
-all-unchanged selection actions are not claimed to avoid an Undo checkpoint;
-repeated Apply with no pending dialog changes adds none.
+OPEN. Size handling is unchanged. The dialog history safeguard below now
+avoids an Undo checkpoint for a verified unchanged native result; repeated Apply
+with no pending dialog changes also adds none.
 
 Fifteen cases in `rebuild/test/unchanged-components.browser.mjs` cover uniform
 no-ops, composition, redundant commands, mixed guards, ID exhaustion, font
 switches, direction, Apply/Cancel/Undo, native exports, Tibetan pagination/PDF
 and mobile. The compound-format regression now expects source preservation
 for size plus an entirely unchanged effect group.
+
+
+### Font-dialog no-op history (2026-12-04)
+
+A verified unchanged native format result now leaves saved/dirty state, Undo
+and Redo untouched. The Font dialog supplies a deferred checkpoint callback;
+the editor calls it only before applying a changed native result or the complete
+visual fallback. A no-op is identified by equality of both validated projected
+HTML and the complete native source, not merely the selected CSS values.
+Selection restoration still occurs. Pending collapsed-caret choices retain
+their existing behavior and create history when text is inserted.
+
+This is a web history safeguard, supported by the previously established native
+body no-op branches; original Windows Undo/dirty behavior is not established.
+No native runtime gate is closed. The change does not generalize no-op detection
+to source-less HTML, ambiguous ranges, family changes or same-size native
+transactions. Toolbar checkpoint ownership is unchanged. Tests in
+`rebuild/test/format-noop-history.browser.mjs` cover clean/dirty state, Redo
+preservation, prior Undo, real native changes, visual fallback, pending typing,
+Tibetan pagination, native round trips and print/mobile output.

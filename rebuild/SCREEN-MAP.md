@@ -259,5 +259,13 @@ format group. Redundant commands, aliases and font records survive; no new IDs
 are needed for no-op groups. Mixed same-end selections still use the guarded
 whole-action fallback. Fifteen new browser cases include native round trips,
 Undo, Tibetan print and mobile. Prior original no-op branch evidence is reused;
-all Windows runtime gates remain OPEN. Initial all-unchanged selection actions
-retain existing caller checkpoint behavior.
+all Windows runtime gates remain OPEN. Verified unchanged native Font-dialog actions now preserve saved state and
+Undo/Redo as described below.
+
+
+Font-dialog no-op history: an unchanged validated native result no longer marks
+a saved document dirty, adds an empty Undo step or clears Redo. Changed native
+results and visual fallback still checkpoint before mutation. Collapsed choices
+remain pending until typing. This is verified web behavior; original Windows
+Undo/dirty-state equivalence remains OPEN. Source-less/ambiguous/family/size
+no-op detection and toolbar checkpoint handling are outside this change.

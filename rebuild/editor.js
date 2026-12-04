@@ -1514,7 +1514,7 @@ export class VisualEditor {
     this.doc.html=next.html;this.doc.nativeBody=next.nativeBody;
     this.render(this.doc,selection);this.onChange();return true;
   }
-  format(properties) {
+  format(properties, beforeChange = null) {
     const s = this.selection() || this.savedSelection;
     if (!s) return;
     this.restore(s);
@@ -1533,6 +1533,10 @@ export class VisualEditor {
       if(supported){
         const next=nativeSelectedFormat(this.doc,s.anchor,s.focus,{size:properties.fontSize,color:properties.color,effects});
         if(next){
+          // A verified native no-op must not clear Redo or mark a saved document
+          // dirty. Defer the dialog's checkpoint until a real mutation exists.
+          if(next.html===this.doc.html&&JSON.stringify(next.nativeBody)===JSON.stringify(this.doc.nativeBody))return;
+          beforeChange?.();
           this.doc.html=next.html;this.doc.nativeBody=next.nativeBody;
           this.render(this.doc,s);this.onChange();return;
         }
@@ -1545,6 +1549,7 @@ export class VisualEditor {
       this.onSelection?.();
       return;
     } else {
+      beforeChange?.();
       const all = this.editors().flatMap(textNodes);
       let at = 0;
       for (const node of all) {
