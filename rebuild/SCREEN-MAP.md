@@ -217,3 +217,12 @@ restored; other formatting/aliases and selection direction survive. Thirteen
 browser cases cover Undo, exports, guarded fallback, Tibetan pagination/PDF and
 mobile. Forty seeded original-code checks support this narrow transaction; all
 original Windows verification gates remain OPEN.
+
+Selected color: color-only Font-dialog changes preserve native source for unique
+whole-glyph/grapheme ranges in one paragraph, including mixed persistent fonts
+and visual pages. Interior FC commands are replaced and end color restored;
+other bytes, sizes, emphasis, IDs and font records survive. Fourteen browser cases
+cover Undo/Redo, Apply/Cancel, exports, fallback, Tibetan PDF and mobile. Forty-eight
+seeded original-code checks support the changed-color branch. Choosing the same
+color as the end retains web normalization fallback, an explicit difference from
+the original branch's no-op. Original Windows runtime gates remain OPEN.

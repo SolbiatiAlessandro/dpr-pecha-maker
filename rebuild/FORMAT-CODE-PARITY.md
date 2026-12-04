@@ -776,3 +776,29 @@ The implementation does not extend native command affinity to a subsequent size
 edit at a newly ambiguous boundary. Runtime screenshot comparison, cache/default
 font semantics and the full Font-dialog state machine remain OPEN.
 Test: `rebuild/test/selection-size.browser.mjs`.
+
+### Selected color commands (2026-12-04)
+
+Forty-eight seeded original-code checks cover the Font dialog's selected-endpoint
+format scan and its selected-color branch, command insertion and opcode removal.
+A changed color is inserted at the start, the end color is restored (also at
+EOF), and only interior FC commands are removed. If the requested color equals
+the scanned end color, this original branch does nothing, even when the interior
+contains other colors. Synthetic caches, a 72-DPI identity MulDiv and substituted
+memmove were used; ChooseFont, cache construction, GDI and Windows runtime were
+not executed.
+
+Color-only Font-dialog edits now retain native source at unambiguous complete
+glyph/grapheme endpoints in one paragraph, including across visual pages. Other
+format commands, aliases, IDs and font records survive. Persistent font switches
+and implicit Tibetan sizes are eligible because RGB does not require a font-size
+conversion. New command IDs exceed the original maximum. Unsupported CSS colors,
+ambiguous endpoints, partial graphemes, stacked/structural records, cross-paragraph
+ranges and combined properties retain the visual editor fallback.
+
+Matching the end color also retains that fallback: the existing web action
+normalizes the selected text to the chosen color. That behavior differs from the
+original branch's no-op and remains an explicit parity gap. No original runtime
+verification gate is closed. Fourteen browser cases cover color channels,
+selection direction, Apply/Cancel, Undo/Redo, native round trips, fallback,
+Tibetan print/PDF and mobile: `rebuild/test/selection-color.browser.mjs`.

@@ -85,16 +85,8 @@ export function nativeStyledTextInsertion(doc,tokenId,text,style) {
 // Retain only unambiguous whole-glyph/grapheme ranges in one ordinary paragraph
 // and one persistent font. Other selections use the visual editor's fallback.
 export function nativeSelectedSize(doc,anchor,focus,value) {
-  if(!anchor||!focus||anchor.block!==focus.block||anchor.offset===focus.offset||typeof Intl.Segmenter!=='function')return null;
-  const [start,end]=anchor.offset<focus.offset?[anchor,focus]:[focus,anchor];
-  const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
-  const startId=nativeCaretBoundary(doc,start,sanitizeHTML),endId=nativeCaretBoundary(doc,end,sanitizeHTML);
-  if(!startId||!endId)return null;
-  const from=boundaryIndex(source,startId),to=boundaryIndex(source,endId);if(from<0||to<=from)return null;
-  const host=document.createElement('div');host.innerHTML=doc.html;
-  const text=host.children[start.block]?.textContent;if(text===undefined)return null;
-  const edges=new Set([text.length,...[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text)].map(p=>p.index)]);
-  if(!edges.has(start.offset)||!edges.has(end.offset))return null;
+  const range=selectedSourceRange(doc,anchor,focus);if(!range)return null;
+  const {source,from,to,startId}=range;
   let font=0,size=source.size,storedSize=false;
   for(const t of source.tokens.slice(0,from)){
     if(t.bytes[0]!==17)continue;
@@ -113,6 +105,41 @@ export function nativeSelectedSize(doc,anchor,focus,value) {
   const fs=n=>({id:'n'+(++id),bytes:[17,33,127,n&255,n>>8,17]});
   const tokens=[...source.tokens.slice(0,from),fs(Math.round(nativeSize)),...selected.filter(t=>!(t.bytes[0]===17&&t.bytes[1]===33)),fs(size),...source.tokens.slice(to)];
   return projectTransaction(doc,{...source,tokens},startId);
+}
+
+// The original selected-color branch brackets changed color and removes only
+// interior FC records. Unlike size, RGB is independent of the persistent font.
+// Matching the end color is a native no-op, even for mixed colors; leave that
+// case to the existing visual formatting path instead of claiming equivalence.
+export function nativeSelectedColor(doc,anchor,focus,value) {
+  const range=selectedSourceRange(doc,anchor,focus);if(!range)return null;
+  const {source,from,to,startId}=range,selected=source.tokens.slice(from,to);
+  if(selected.some(t=>t.bytes[0]<32&&(t.bytes[0]!==17||t.bytes[1]<32||t.bytes[1]>38)))return null;
+  let rgb;
+  if(/^#[0-9a-f]{6}$/i.test(value||''))rgb=[1,3,5].map(i=>parseInt(value.slice(i,i+2),16));
+  else {const m=/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/.exec(value||'');if(m)rgb=m.slice(1).map(Number);}
+  if(!rgb||rgb.some(n=>n>255))return null;
+  let color=[0,0,0];
+  for(const t of source.tokens.slice(0,to))if(t.bytes[0]===17&&t.bytes[1]===34)color=t.bytes.slice(2,5);
+  if(rgb.every((n,i)=>n===color[i]))return null;
+  let id=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);if(id+2>9999999999)return null;
+  const fc=rgb=>({id:'n'+(++id),bytes:[17,34,...rgb,17]});
+  const tokens=[...source.tokens.slice(0,from),fc(rgb),...selected.filter(t=>!(t.bytes[0]===17&&t.bytes[1]===34)),fc(color),...source.tokens.slice(to)];
+  return projectTransaction(doc,{...source,tokens},startId);
+}
+
+function selectedSourceRange(doc,anchor,focus) {
+  if(!anchor||!focus||anchor.block!==focus.block||anchor.offset===focus.offset||typeof Intl.Segmenter!=='function')return null;
+  const [start,end]=anchor.offset<focus.offset?[anchor,focus]:[focus,anchor];
+  const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
+  const startId=nativeCaretBoundary(doc,start,sanitizeHTML),endId=nativeCaretBoundary(doc,end,sanitizeHTML);
+  if(!startId||!endId)return null;
+  const from=boundaryIndex(source,startId),to=boundaryIndex(source,endId);if(from<0||to<=from)return null;
+  const host=document.createElement('div');host.innerHTML=doc.html;
+  const text=host.children[start.block]?.textContent;if(text===undefined)return null;
+  const edges=new Set([text.length,...[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text)].map(p=>p.index)]);
+  if(!edges.has(start.offset)||!edges.has(end.offset))return null;
+  return {source,from,to,startId};
 }
 
 // Shared transaction projection: the source, rendered body and navigation
