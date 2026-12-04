@@ -612,3 +612,26 @@ baseline output. Source placement settings omitted by an original RTF export
 cannot be recovered; users should keep the native/full web document. Original
 runtime screenshots, OS clipboard publication and exact image rendering remain
 open. Test: `rebuild/test/native-rtf-images.browser.mjs`.
+
+## Copy-start formatting scan
+
+48 bounded original-code checks execute the copy path's earlier-endpoint choice
+and its font-format scanner. Forward and backward selection use the same earlier
+byte endpoint and corresponding line. The scanner starts with a cached style and
+walks records before that endpoint, updating font/charset, size, color and
+emphasis. A command at the endpoint has not yet taken effect in this initial
+state; when included in the selected stream, serialization handles the command
+itself. Stack/image/structural records do not change this persistent format state.
+
+The fixture seeds line/style/font caches and substitutes an identity MulDiv at
+72 DPI. Cache creation, other DPI rounding, GDI rendering and the later typing
+state remain outside the experiment. Copy's serializer initialization must not
+be mistaken for the current/pending format used by whole-selection replacement.
+No broader native replacement path is enabled by this evidence.
+
+Fourteen browser cases verify effective copied typography at native format
+boundaries in both directions, adjacent on/off commands, paragraph spans, Cut
+Undo with complete source restoration, and Tibetan cross-page RTF-only copy/paste
+with print/PDF. No editor change was required for this subset. Actual Windows
+clipboard publication and post-selection typing behavior remain unverified.
+Test: `rebuild/test/selection-format-copy.browser.mjs`.

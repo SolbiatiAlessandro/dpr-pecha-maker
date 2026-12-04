@@ -114,8 +114,11 @@ Original Windows verification remains OPEN.
 RTF clipboard addition: body Ctrl/⌘V accepts supported RTF text when no HTML/private
 rich packet is present. Status reports reader warnings or atomic rejection. Tests
 cover selection/caret, typography at surviving edges, history, Tibetan sources,
-paragraphs/page breaks and print. Non-PNG/cropped RTF picture paste, rich Paste-menu reading and
-Windows OS delivery remain open; no original-runtime gate is closed.
+paragraphs/page breaks and print. Non-PNG/cropped RTF picture paste and Windows OS
+delivery remain open; no original-runtime gate is closed. Edit → Paste now reads
+one supported HTML/RTF/plain item, or opens adjustments for a PNG-only item.
+Multiple items and other image MIME types retain keyboard guidance. Tests:
+menu-paste.browser.mjs and menu-image-paste.browser.mjs.
 
 Supported RTF PNG clipboard pictures retain imported dimensions and baseline,
 with new instance IDs, density-aware asset sharing and one-step undo. Internal
@@ -138,7 +141,8 @@ RTF Copy/Cut addition: body selections publish Unicode RTF, HTML and plain text;
 selected PNGs and supported formatting reuse the RTF writer. Ordinary single-page
 selections now share logical selection serialization and undoable Cut. Status
 reports omitted/lossy RTF; HTML defaults are explicit. Test: rtf-copy.browser.mjs.
-Annotation fields, rich Paste-menu access and OS/Windows clipboard remain open.
+Annotation fields and rich Paste-menu access are covered below and above.
+Actual OS/Windows clipboard delivery remains open.
 
 
 Field RTF addition: annotation, text yi-go and fixed folio phrase Copy/Cut publish
@@ -152,3 +156,12 @@ validation, then apply existing one-line and receiving-size rules. Pictures,
 invalid/unmapped/empty input and combined-length overflow leave selection intact.
 HTML/internal packets retain precedence; local/document undo and Cancel are tested.
 Test: field-rtf-input.browser.mjs. Original Windows/OS delivery remains OPEN.
+
+Selection-boundary coverage: native-format selections copy their effective font,
+size, color and decorations in either direction, including on/off boundaries,
+adjacent zero-width commands, paragraph spans and Tibetan automatic page splits.
+Cut Undo restores complete native source records. Fourteen browser cases in
+selection-format-copy.browser.mjs pass. A separate 48-case original-code fixture
+establishes the copy path's earlier-endpoint format scan with synthetic line/style
+caches; it does not establish post-selection current/pending typing state or
+close Windows runtime verification.
