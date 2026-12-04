@@ -173,3 +173,12 @@ clears it. Plain paste, composition commit/cancel, Typeover, line breaks, native
 exports, print and delayed clipboard guards are covered by pending-format.browser.mjs.
 The native-caret regression now expects one Undo for typed text, since choosing
 its pending format no longer mutates the document. Original runtime parity is OPEN.
+
+Font dialog: a collapsed caret initializes controls and the sample from its
+effective or pending font, size, emphasis, decorations and color. The sample
+updates with draft changes; underline and strikeout can be combined. Cancel
+discards unapplied changes; Apply retains the pending choice without changing
+saved text or creating an empty Undo step. Mixed selections still apply only
+changed properties. Locked Keyboard font settings remain separate. Coverage:
+font-dialog-pending.browser.mjs, including native exports, Tibetan PDF and mobile.
+Original Windows dialog initialization and full pending-state equivalence remain OPEN.

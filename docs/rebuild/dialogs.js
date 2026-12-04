@@ -1,7 +1,7 @@
 import {setupAnnotationClipboard} from './annotation-clipboard.js';
 import {nativeClipboardHTML} from './native-glyphs.js';
 import { paperMargins } from "./paper.js";
-import { clone, validate } from "./document.js";
+import { clone, validate, primaryFont } from "./document.js";
 import {annotationHTML} from './annotations.js';
 import {normalizeFolioPhrase} from './folio-phrase.js';
 const esc = (s) =>
@@ -67,6 +67,17 @@ export class Dialogs {
       textDecoration: "none",
       color: "#000000",
     };
+    if(kind==='font') {
+      const style=this.editor.caretTypingStyle();
+      if(style) {
+        const size=Math.round(parseFloat(style.fontSize)*(style.fontSize.endsWith('px')?.75:1)*1000)/1000;
+        const rgb=style.color.match(/^rgba?\(\s*([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)/);
+        this.fontValues={...style,fontFamily:primaryFont(style.fontFamily),fontSize:size+'pt',
+          fontWeight:style.fontWeight==='bold'||Number(style.fontWeight)>=600?'bold':'normal',
+          fontStyle:/italic|oblique/.test(style.fontStyle)?'italic':'normal',
+          color:rgb?'#'+rgb.slice(1,4).map(n=>Math.round(Number(n)).toString(16).padStart(2,'0')).join(''):style.color};
+      }
+    }
     if (kind === 'lockedFont') this.fontValues = {...this.editor.lockedFont};
     this.content.onchange = (e) => {
       const n = e.target;
@@ -74,7 +85,7 @@ export class Dialogs {
         if (kind === "font" || kind === 'lockedFont') {
           this.dirty.add(n.name);
           this.fontValues[n.name] = n.value;
-          if (kind === 'lockedFont') Object.assign(this.content.querySelector('.sample').style,fontPreview(this.fontValues));
+          Object.assign(this.content.querySelector('.sample').style,fontPreview(this.fontValues));
         } else
           set(
             this.draft,
@@ -150,7 +161,7 @@ export class Dialogs {
       const families = [...new Set(["Times New Roman", "Arial", "Courier New", "Georgia", "Jomolhari", ...d.fontCatalog.families, this.fontValues.fontFamily])];
       const sizes = [...new Set([8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72, ...d.fontCatalog.sizes, parseFloat(this.fontValues.fontSize)])].sort((a, b) => a - b);
       title = this.kind === 'lockedFont' ? 'Font for Locked Keyboard' : "Font";
-      html = `<div class="font-columns"><label>Font:<select name="fontFamily" size="7">${families.map((f) => `<option ${f === this.fontValues.fontFamily ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></label><label>Font style:<select name="fontWeight" size="7"><option value="normal">Regular</option><option value="bold">Bold</option></select></label><label>Size:<select name="fontSize" size="7">${sizes.map((n) => `<option value="${n}pt" ${n + "pt" === this.fontValues.fontSize ? "selected" : ""}>${n}</option>`).join("")}</select></label></div><div class="columns"><fieldset><legend>Effects</legend><label class="row">Italic <select name="fontStyle"><option value="normal">No</option><option value="italic">Yes</option></select></label><label class="row">Decoration <select name="textDecoration"><option value="none">None</option><option value="underline">Underline</option><option value="line-through">Strikeout</option></select></label><label class="field">Color <input type="color" name="color" value="#000000"></label></fieldset><fieldset><legend>Sample</legend><div class="sample">AaBbYyZz</div></fieldset></div>`;
+      html = `<div class="font-columns"><label>Font:<select name="fontFamily" size="7">${families.map((f) => `<option ${f === this.fontValues.fontFamily ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></label><label>Font style:<select name="fontWeight" size="7"><option value="normal">Regular</option><option value="bold">Bold</option></select></label><label>Size:<select name="fontSize" size="7">${sizes.map((n) => `<option value="${n}pt" ${n + "pt" === this.fontValues.fontSize ? "selected" : ""}>${n}</option>`).join("")}</select></label></div><div class="columns"><fieldset><legend>Effects</legend><label class="row">Italic <select name="fontStyle"><option value="normal">No</option><option value="italic">Yes</option></select></label><label class="row">Decoration <select name="textDecoration"><option value="none">None</option><option value="underline">Underline</option><option value="line-through">Strikeout</option><option value="underline line-through">Underline and strikeout</option></select></label><label class="field">Color <input type="color" name="color" value="#000000"></label></fieldset><fieldset><legend>Sample</legend><div class="sample">AaBbYyZz</div></fieldset></div>`;
     } else if (this.kind === "line") {
       title = "Line Formatting";
       html = `<div class="columns"><fieldset><legend>Document-wide Settings (Pecha and Non-Pecha Modes)</legend>${N("Tab Width", "line.tab", 0.05, 3)}${C("Apply Kerning (slows the display)", "line.kerning")}${N("Tibetan Font Adjustment (inches)", "line.raise", -2, 2)}<p class="note">Applies to in-line and yi-go images with Add Tibetan Font Adjustment selected. Legacy Tibetan text adjustment is not yet implemented.</p></fieldset><fieldset><legend>Non-Pecha Settings (no effect in Pecha Mode)</legend>${N("Line Height", "line.height", 0.05, 2)}${N("Baseline Adjustment", "line.baseline", 0, 2)}</fieldset></div>`;
@@ -163,7 +174,10 @@ export class Dialogs {
     }
     document.querySelector("#dialog-title").textContent = title;
     this.content.innerHTML = html;
-    if (this.kind === 'lockedFont') {
+    if (this.kind === 'lockedFont' || this.kind === 'font') {
+      const decoration=this.content.querySelector('[name="textDecoration"]');
+      if(![...decoration.options].some(o=>o.value===this.fontValues.textDecoration))
+        decoration.add(new Option(this.fontValues.textDecoration,this.fontValues.textDecoration));
       for (const [key,value] of Object.entries(this.fontValues)) this.content.querySelector(`[name="${key}"]`).value=value;
       this.content.querySelector('.sample').textContent='AaBb བོད་';
       Object.assign(this.content.querySelector('.sample').style,fontPreview(this.fontValues));
@@ -248,7 +262,7 @@ export class Dialogs {
         );
         if (properties.fontFamily?.includes(",")) properties.fontFamily = JSON.stringify(properties.fontFamily);
         if (Object.keys(properties).length) {
-          this.checkpoint(this.selection);
+          if(this.selection?.start!==this.selection?.end)this.checkpoint(this.selection);
           this.editor.format(properties);
           this.dirty.clear();
         }

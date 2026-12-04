@@ -491,6 +491,22 @@ export class VisualEditor {
     }
     return pending.style;
   }
+  caretTypingStyle() {
+    const pending=this.pendingTypingStyle();
+    if(pending)return {...pending};
+    const s=this.selection()||this.savedSelection,node=getSelection().anchorNode;
+    if(!s || s.start!==s.end || !node || !this.root.contains(node))return null;
+    const element=node.nodeType===Node.TEXT_NODE?node.parentElement:node;
+    const computed=getComputedStyle(element),style=Object.fromEntries(
+      ['fontFamily','fontSize','fontWeight','fontStyle','textDecoration','color'].map(k=>[k,computed[k]]));
+    style.fontFamily=logicalFontFamily(element);
+    const lines=new Set();
+    for(let e=element;e&&this.root.contains(e);e=e.parentElement)
+      for(const line of getComputedStyle(e).textDecorationLine.split(/\s+/))
+        if(['underline','line-through','overline'].includes(line))lines.add(line);
+    style.textDecoration=[...lines].join(' ')||'none';
+    return style;
+  }
   typingFormat() {
     if (!this.lockedKeyboard) {
       const style=this.pendingTypingStyle();
@@ -1495,19 +1511,8 @@ export class VisualEditor {
     if (!s) return;
     this.restore(s);
     if (s.start === s.end) {
-      const node=getSelection().anchorNode;
-      const element=node.nodeType===Node.TEXT_NODE?node.parentElement:node;
-      const computed=getComputedStyle(element);
-      const style=this.pendingTypingStyle() || Object.fromEntries(
-        ['fontFamily','fontSize','fontWeight','fontStyle','textDecoration','color'].map(k=>[k,computed[k]]));
-      if(!this.pendingFormat) {
-        style.fontFamily=logicalFontFamily(element);
-        const lines=new Set();
-        for(let e=element;e&&this.root.contains(e);e=e.parentElement)
-          for(const line of getComputedStyle(e).textDecorationLine.split(/\s+/))
-            if(['underline','line-through','overline'].includes(line))lines.add(line);
-        style.textDecoration=[...lines].join(' ')||'none';
-      }
+      const style=this.caretTypingStyle();
+      if(!style)return;
       this.pendingFormat={doc:this.doc,html:this.doc.html,mark:{...s.anchor},style:{...style,...properties}};
       this.onSelection?.();
       return;
