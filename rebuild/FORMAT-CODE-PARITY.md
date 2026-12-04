@@ -847,3 +847,29 @@ apply to the entire combination. Seventeen new browser cases exercise the dialog
 controls, Apply/Cancel, unchanged repeated Apply, selection direction, mixed
 formats, exports, Tibetan pagination/PDF and mobile:
 `rebuild/test/compound-emphasis.browser.mjs`.
+
+### Combined size, effects and color (2026-12-04)
+
+Forty-eight new seeded original-code checks execute the selected-size branch
+through effects and color. Size is inserted first, changed effects follow in
+bold/italic/underline/strike order, and changed color follows last. Restorers are
+inserted in the reverse order, including at EOF. Each component removes only its
+own selected commands. Synthetic caches and ChooseFont result fields, a 72-DPI
+identity MulDiv and substituted memmove were used. Full dialog/Windows runtime
+verification is still OPEN.
+
+Supported Font-dialog size, effect and color combinations now preserve native
+records atomically. Each existing component validates against the same original
+source; the combined edit preserves surviving original records and allocates all
+new command IDs together, with an aggregate overflow check. The final projection
+must validate before the editor commits one Undo step. This extends the earlier
+single-size/color and combined-emphasis limits above.
+
+All existing component guards apply. A changed family, unsupported value,
+ambiguous/partial/structural/cross-paragraph range, mixed font range with a size
+change, implicit legacy size, matching-end color, or entirely unchanged requested
+effect group keeps the whole action on visual fallback. Color+effects can still
+span persistent font changes. No partial native change is committed. Tests:
+`rebuild/test/compound-format.browser.mjs` (17 cases); earlier size/color/effect
+suites now expect preservation for the newly supported combinations. Original
+runtime and same-end normalization differences remain unverified/open.

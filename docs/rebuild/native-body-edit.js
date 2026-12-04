@@ -154,6 +154,30 @@ export function nativeSelectedEffects(doc,anchor,focus,effects) {
   return projectTransaction(doc,{...source,tokens},startId);
 }
 
+// Compose independent validated edits against the same original source. This
+// avoids inferring new affinity at the command boundaries created by an earlier
+// edit. Only the final projection is committed, with one fresh ID allocation.
+export function nativeSelectedFormat(doc,anchor,focus,{size,color,effects={}}={}) {
+  const parts=[];
+  if(size!==undefined)parts.push(nativeSelectedSize(doc,anchor,focus,size));
+  if(Object.keys(effects).length)parts.push(nativeSelectedEffects(doc,anchor,focus,effects));
+  if(color!==undefined)parts.push(nativeSelectedColor(doc,anchor,focus,color));
+  if(!parts.length||parts.some(p=>!p))return null;
+  if(parts.length===1)return parts[0];
+  const range=selectedSourceRange(doc,anchor,focus);if(!range)return null;
+  const {source,from,to,startId}=range,original=new Set(source.tokens.map(t=>t.id));
+  const groups=parts.map(p=>{
+    const tokens=p.nativeBody.tokens,at=tokens.findIndex(t=>t.id===startId);
+    return {before:tokens.slice(0,at).filter(t=>!original.has(t.id)),after:tokens.slice(at).filter(t=>!original.has(t.id)),ids:new Set(tokens.map(t=>t.id))};
+  });
+  const before=groups.flatMap(g=>g.before),after=[...groups].reverse().flatMap(g=>g.after);
+  let id=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);
+  if(id+before.length+after.length>9999999999)return null;
+  const fresh=t=>({id:'n'+(++id),bytes:[...t.bytes]});
+  const tokens=[...source.tokens.slice(0,from),...before.map(fresh),...source.tokens.slice(from,to).filter(t=>groups.every(g=>g.ids.has(t.id))),...after.map(fresh),...source.tokens.slice(to)];
+  return projectTransaction(doc,{...source,tokens},startId);
+}
+
 function selectedSourceRange(doc,anchor,focus) {
   if(!anchor||!focus||anchor.block!==focus.block||anchor.offset===focus.offset||typeof Intl.Segmenter!=='function')return null;
   const [start,end]=anchor.offset<focus.offset?[anchor,focus]:[focus,anchor];

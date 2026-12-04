@@ -243,3 +243,12 @@ on/off choices. Apply is one Undo step; unchanged repeated Apply adds none.
 Unrelated or unsupported fields and existing range/state guards fall back for the
 whole action. Seventeen new browser cases reuse the prior 64 original effect
 checks; no new original runtime or visual-equivalence verification is claimed.
+
+Combined Font formatting: eligible size/effect/color combinations now retain
+native records in one transaction with original command order and reverse
+restorers. Each component is validated against the original source, then fresh
+IDs are allocated together; failure falls back for the whole action. Family
+changes, prior range/state guards and mixed-font size changes remain fallback.
+Seventeen new browser cases cover combined styles, source bytes/IDs, Undo,
+exports, Tibetan pagination/PDF and mobile. Forty-eight seeded original sequence
+checks support the composition; all Windows runtime verification gates stay OPEN.

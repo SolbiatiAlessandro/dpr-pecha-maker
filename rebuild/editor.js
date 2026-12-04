@@ -1,7 +1,7 @@
 import {fitEndLabels,copyEndLabels} from './end-labels.js';
 import {importRTF} from './rtf-import.js';
 import {exportRTF} from './rtf-export.js';
-import {nativeSelectedSize,nativeSelectedColor,nativeSelectedEffects} from './native-body-edit.js';
+import {nativeSelectedFormat,nativeSelectedEffects} from './native-body-edit.js';
 import {sliceNativeGlyphClipboard} from './native-glyphs.js';
 import {positionPageNumber,copyPageNumber} from './page-number.js';
 import {layoutRinchen} from './rinchen-layout.js';
@@ -1527,17 +1527,15 @@ export class VisualEditor {
           const lines=value.split(/\s+/);
           if(lines.every(x=>['none','underline','line-through'].includes(x))){effects.underline=lines.includes('underline');effects.strike=lines.includes('line-through');}
           else supported=false;
-        }else supported=false;
+        }else if(!['fontSize','color'].includes(key)||typeof value!=='string')supported=false;
       }
       // All requested fields must be supported before any source mutation.
-      if(supported&&this.formatNativeEffects(effects,s))return;
-    }
-    if(s.start!==s.end&&Object.keys(properties).length===1&&(properties.fontSize||properties.color)){
-      const format=properties.fontSize?nativeSelectedSize:nativeSelectedColor;
-      const next=format(this.doc,s.anchor,s.focus,properties.fontSize||properties.color);
-      if(next){
-        this.doc.html=next.html;this.doc.nativeBody=next.nativeBody;
-        this.render(this.doc,s);this.onChange();return;
+      if(supported){
+        const next=nativeSelectedFormat(this.doc,s.anchor,s.focus,{size:properties.fontSize,color:properties.color,effects});
+        if(next){
+          this.doc.html=next.html;this.doc.nativeBody=next.nativeBody;
+          this.render(this.doc,s);this.onChange();return;
+        }
       }
     }
     if (s.start === s.end) {
