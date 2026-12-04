@@ -44,6 +44,7 @@ import { VisualEditor } from "./editor.js";
 import { Dialogs } from "./dialogs.js";
 const $ = (s) => document.querySelector(s);
 const startup = new URLSearchParams(location.search);
+let pasteRequest = 0;
 let doc = startup.has("sample") || startup.has("demo") ? prayerExample()
     : startup.get("fixture") === "formatting" ? syntheticExample() : newDocument(),
   documentOpen = true,
@@ -620,16 +621,43 @@ async function execute(command) {
       document.execCommand("cut");
     },
     paste: async () => {
+      const request = ++pasteRequest;
       try {
-        const selection = editor.selection() || editor.savedSelection, original=doc, html=editor.collect();
-        const text = await navigator.clipboard.readText();
-        if(!documentOpen||doc!==original||editor.collect()!==html){status('The document changed; paste again.');return;}
+        const selection = editor.selection() || editor.savedSelection, original = doc;
+        const html = editor.collect(), snapshot = JSON.stringify(doc);
+        let type = 'text/plain', text;
+        if (typeof navigator.clipboard?.read === 'function') {
+          const items = await navigator.clipboard.read();
+          if (request !== pasteRequest) return;
+          if (!items.length) { status('The clipboard is empty.'); return; }
+          if (items.length !== 1) { status('Use Ctrl+V (or ⌘V) to paste multiple clipboard items.'); return; }
+          type = ['text/html', 'text/rtf', 'application/rtf', 'text/plain'].find(t => items[0].types.includes(t));
+          if (!type) { status('Use Ctrl+V (or ⌘V) to paste this clipboard content.'); return; }
+          const blob = await items[0].getType(type);
+          if (request !== pasteRequest) return;
+          if (blob.size > 24000000) { status('Clipboard text exceeds 24 MB.'); return; }
+          if (type === 'text/rtf' || type === 'application/rtf') {
+            // RTF may contain literal legacy bytes; UTF-8 Blob.text() would
+            // replace them before the RTF reader can apply its font/code page.
+            const bytes = new Uint8Array(await blob.arrayBuffer()); text = '';
+            for (let i = 0; i < bytes.length; i += 32768)
+              text += String.fromCharCode(...bytes.subarray(i, i + 32768));
+          } else text = await blob.text();
+        } else {
+          text = await navigator.clipboard.readText();
+        }
+        if (request !== pasteRequest) return;
+        if (!documentOpen || doc !== original || editor.collect() !== html || JSON.stringify(doc) !== snapshot ||
+            document.querySelector('dialog[open]') || document.activeElement?.matches('input, select, textarea') || editor.composition) {
+          status('The document changed; paste again.'); return;
+        }
+        if (text.length > 24000000) { status('Clipboard text exceeds 24 MB.'); return; }
+        if (!text) { status('The clipboard is empty.'); return; }
+        const data = new DataTransfer(); data.setData(type, text);
         editor.restore(selection);
-        if(formatNavigation.replaceText(text))return;
-        checkpoint();
-        if (!editor.replaceAcrossPages({ text })) document.execCommand("insertText", false, text);
+        editor.pasteClipboard(data);
       } catch {
-        status("Use Ctrl+V (or ⌘V) to paste into the document.");
+        if (request === pasteRequest) status('Use Ctrl+V (or ⌘V) to paste into the document.');
       }
     },
     delete: () => {

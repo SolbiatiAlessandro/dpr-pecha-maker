@@ -26,7 +26,7 @@ export const menuHelp = {
   redo:'Restore the most recently undone edit.',
   copy:'Copy selected document content to the clipboard.',
   cut:'Move selected document content to the clipboard.',
-  paste:'Paste clipboard content at the caret using Ctrl+V or Command+V.',
+  paste:'Paste supported clipboard text and formatting. Use Ctrl+V or Command+V for other clipboard formats.',
   delete:'Remove the selected document content.',
   selectAll:'Select all body text in the document.',
   typeover:'Switch between inserting text and replacing characters as you type.',

@@ -311,10 +311,10 @@ export class VisualEditor {
       this.render(this.doc, sel);
       onChange();
     });
-    root.addEventListener("paste", (e) => {
-      if (!e.target.closest(".page-editor")) return;
-      e.preventDefault();
-      const packet = e.clipboardData.getData(inlineClipboardType);
+    // Both the keyboard event and asynchronous Edit > Paste use this validated
+    // content path; the caller is responsible for restoring a current selection.
+    this.pasteClipboard = data => {
+      const packet = data.getData(inlineClipboardType);
       if (packet) {
         try {
           const payload=JSON.parse(packet), source=document.createElement('div');
@@ -332,10 +332,10 @@ export class VisualEditor {
         } catch { /* An invalid clipboard packet must not change the document. */ }
         return;
       }
-      const html = e.clipboardData.getData("text/html"),
-        plain = e.clipboardData.getData("text/plain");
-      const rtf = e.clipboardData.getData('text/rtf') || e.clipboardData.getData('application/rtf');
-      if (!html && rtf && !e.clipboardData.files?.length) {
+      const html = data.getData("text/html"),
+        plain = data.getData("text/plain");
+      const rtf = data.getData('text/rtf') || data.getData('application/rtf');
+      if (!html && rtf && !data.files?.length) {
         const tell = message => root.dispatchEvent(new CustomEvent('clipboardmessage', {detail:message}));
         try {
           // Parse before checkpointing or changing the selected text. An invalid
@@ -377,7 +377,7 @@ export class VisualEditor {
         }
         return;
       }
-      if (!html && !e.clipboardData.files?.length && plain && this.nativeTextEdit?.(plain)) return;
+      if (!html && !data.files?.length && plain && this.nativeTextEdit?.(plain)) return;
       const safeHTML = html ? this.textOnlyPaste(html) : '';
       if (this.spansPages() || safeHTML.includes('data-hard-shad="true"')) {
         this.beforeChange?.();
@@ -401,6 +401,11 @@ export class VisualEditor {
               })
               .join(""),
       );
+    };
+    root.addEventListener("paste", e => {
+      if (!e.target.closest(".page-editor")) return;
+      e.preventDefault();
+      this.pasteClipboard(e.clipboardData);
     });
     for (const type of ["copy", "cut"]) root.addEventListener(type, (e) => {
       if (!e.clipboardData || this.composition || this.rendering) return;

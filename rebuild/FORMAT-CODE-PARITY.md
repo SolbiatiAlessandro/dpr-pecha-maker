@@ -496,3 +496,35 @@ The single-page browser Paste fallback now checkpoints application history befor
 `insertHTML`, which can emit `input` without `beforeinput`. Plain and HTML paste
 therefore have their own undo step, including after earlier typing. This corrects
 a web history defect; it does not broaden native formatting-state retention.
+
+## Rich Edit → Paste
+
+Edit → Paste now reads one supported clipboard item using the browser's
+[Clipboard.read API](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/read).
+It chooses HTML, then either RTF MIME type, then plain text. RTF bytes remain
+byte-valued until the existing reader applies code pages and legacy Tibetan font
+maps; UTF-8 decoding must not replace those bytes first. The shared editor paste
+path retains its sanitization, native plain-text transactions, RTF validation,
+PNG-in-RTF geometry and application undo. Clipboard events still use that path;
+no synthetic paste event or extra permission attempt is dispatched by the menu.
+
+A browser without `read` retains the `readText` fallback. Empty, denied, unreadable,
+unsupported or multiple-item reads do not replace the selection. Raw image-only
+clipboards retain keyboard-paste guidance; supported RTF picture import remains
+available. A 24 MB bound applies before processing. There is no silent plain-text
+fallback after invalid RTF or a denied rich read.
+
+Reads are asynchronous. Replaced/edited documents, changed settings, open dialogs,
+active toolbar fields and composition cancel a pending insertion. A later Paste
+request supersedes an older one. A valid completion restores the original logical
+selection before applying one transaction.
+
+22 browser cases cover format priority, HTML sanitization, both RTF MIME types,
+Unicode and literal legacy bytes, supported/rejected pictures, native plain-text
+retention, undo/redo, readText fallback, failed/empty/oversized reads, stale and
+out-of-order completion, Tibetan pagination/PDF and mobile. The tests substitute
+ClipboardItem API results and do not inspect or overwrite the user's OS clipboard.
+Browser permission prompts, format exposure across browsers and original Windows
+clipboard behavior remain unverified. Existing original RTF/CF_TEXT research is
+reused; this integration adds no original binary or runtime verification.
+Test: `rebuild/test/menu-paste.browser.mjs`.

@@ -37,8 +37,8 @@ const replacement=(p,d,a,b,value)=>p.evaluate(async({d,a,b,value})=>(await impor
 const m=(offset,block=0)=>({block,offset,breaks:0});
 const type='application/x-pechamaker-inline';
 async function clip(p,event,data={}){return p.evaluate(({event,data})=>{const s=getSelection(),e=s.focusNode?.parentElement?.closest('.page-editor')||document.querySelector('.page-editor'),d=new DataTransfer();for(const[k,v]of Object.entries(data))d.setData(k,v);e.dispatchEvent(new ClipboardEvent(event,{bubbles:true,cancelable:true,clipboardData:d}));return Object.fromEntries([...d.types].map(k=>[k,d.getData(k)]));},{event,data});}
-async function menuText(p,value){await p.evaluate(value=>Object.defineProperty(navigator.clipboard,'readText',{configurable:true,value:async()=>value}),value);await menu(p,'Edit','Paste');}
-async function pendingMenu(p){await p.evaluate(()=>{window.__resolvePaste=null;Object.defineProperty(navigator.clipboard,'readText',{configurable:true,value:()=>new Promise(r=>window.__resolvePaste=r)});});await menu(p,'Edit','Paste');await p.waitForFunction(()=>!!window.__resolvePaste);}
+async function menuText(p,value){await p.evaluate(value=>{Object.defineProperty(navigator.clipboard,'read',{configurable:true,value:undefined});Object.defineProperty(navigator.clipboard,'readText',{configurable:true,value:async()=>value});},value);await menu(p,'Edit','Paste');}
+async function pendingMenu(p){await p.evaluate(()=>{window.__resolvePaste=null;Object.defineProperty(navigator.clipboard,'read',{configurable:true,value:undefined});Object.defineProperty(navigator.clipboard,'readText',{configurable:true,value:()=>new Promise(r=>window.__resolvePaste=r)});});await menu(p,'Edit','Paste');await p.waitForFunction(()=>!!window.__resolvePaste);}
 const flat=d=>d.nativeBody?.tokens.flatMap(t=>t.bytes);
 const off=[17,35,0,19,27,17],ital=[17,36,1,127,127,17];
 const visibleWeight=(p,needle)=>p.locator('#pages').evaluate((root,needle)=>{const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(w.nextNode())if(w.currentNode.data.includes(needle))return getComputedStyle(w.currentNode.parentElement).fontWeight;},needle);
