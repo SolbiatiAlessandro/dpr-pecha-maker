@@ -223,9 +223,8 @@ whole-glyph/grapheme ranges in one paragraph, including mixed persistent fonts
 and visual pages. Interior FC commands are replaced and end color restored;
 other bytes, sizes, emphasis, IDs and font records survive. Fourteen browser cases
 cover Undo/Redo, Apply/Cancel, exports, fallback, Tibetan PDF and mobile. Forty-eight
-seeded original-code checks support the changed-color branch. Choosing the same
-color as the end retains web normalization fallback, an explicit difference from
-the original branch's no-op. Original Windows runtime gates remain OPEN.
+seeded original-code checks support the changed-color branch. Choosing the end color when earlier selected glyphs differ retains web
+normalization fallback, an explicit difference from the original branch's no-op. Original Windows runtime gates remain OPEN.
 
 Selected emphasis: eligible toolbar B/I/U and single-property Font-dialog
 weight/style/decoration changes retain native records, selection direction and
@@ -252,3 +251,13 @@ changes, prior range/state guards and mixed-font size changes remain fallback.
 Seventeen new browser cases cover combined styles, source bytes/IDs, Undo,
 exports, Tibetan pagination/PDF and mobile. Forty-eight seeded original sequence
 checks support the composition; all Windows runtime verification gates stay OPEN.
+
+
+Uniform unchanged format groups: color or emphasis already matching every
+selected glyph now preserves exact source and can accompany another changed
+format group. Redundant commands, aliases and font records survive; no new IDs
+are needed for no-op groups. Mixed same-end selections still use the guarded
+whole-action fallback. Fifteen new browser cases include native round trips,
+Undo, Tibetan print and mobile. Prior original no-op branch evidence is reused;
+all Windows runtime gates remain OPEN. Initial all-unchanged selection actions
+retain existing caller checkpoint behavior.

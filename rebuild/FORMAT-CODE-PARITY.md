@@ -794,11 +794,13 @@ format commands, aliases, IDs and font records survive. Persistent font switches
 and implicit Tibetan sizes are eligible because RGB does not require a font-size
 conversion. New command IDs exceed the original maximum. Unsupported CSS colors,
 ambiguous endpoints, partial graphemes, stacked/structural records, cross-paragraph
-ranges and combined properties retain the visual editor fallback.
+ranges retain the visual editor fallback. Supported combined properties are
+covered below.
 
-Matching the end color also retains that fallback: the existing web action
-normalizes the selected text to the chosen color. That behavior differs from the
-original branch's no-op and remains an explicit parity gap. No original runtime
+Matching the end color with differing selected glyphs retains that fallback:
+the existing web action normalizes the selected text to the chosen color. That
+behavior differs from the original branch's no-op and remains an explicit parity
+gap. Uniform matching selections preserve source as described below. No original runtime
 verification gate is closed. Fourteen browser cases cover color channels,
 selection direction, Apply/Cancel, Undo/Redo, native round trips, fallback,
 Tibetan print/PDF and mobile: `rebuild/test/selection-color.browser.mjs`.
@@ -840,8 +842,9 @@ An unchanged uniform requested effect can coexist with other changed effects.
 The existing 64 seeded original effect-branch checks support this composition;
 no additional binary experiment or Windows runtime verification is claimed.
 
-Every requested property is checked before mutation. A size, color, family or
-unsupported field causes the entire action to use the visual editor fallback.
+Every requested property is checked before mutation. A family or unsupported
+field causes the entire action to use the visual editor fallback. Size and color
+can now compose with effects as described below.
 The existing ambiguous/structural/grapheme and mixed same-end-state guards also
 apply to the entire combination. Seventeen new browser cases exercise the dialog
 controls, Apply/Cancel, unchanged repeated Apply, selection direction, mixed
@@ -867,9 +870,33 @@ single-size/color and combined-emphasis limits above.
 
 All existing component guards apply. A changed family, unsupported value,
 ambiguous/partial/structural/cross-paragraph range, mixed font range with a size
-change, implicit legacy size, matching-end color, or entirely unchanged requested
-effect group keeps the whole action on visual fallback. Color+effects can still
+change, implicit legacy size, or mixed same-end color/effects keeps the whole
+action on visual fallback. Color+effects can still
 span persistent font changes. No partial native change is committed. Tests:
 `rebuild/test/compound-format.browser.mjs` (17 cases); earlier size/color/effect
 suites now expect preservation for the newly supported combinations. Original
 runtime and same-end normalization differences remain unverified/open.
+
+
+### Uniform unchanged format components (2026-12-04)
+
+Choosing a color or effect group already used by every selected glyph now
+returns the unchanged native source. This allows unchanged groups to compose
+with changed size, effects or color without losing source records. No redundant
+commands or IDs are allocated for an unchanged group, even at the ID limit.
+Existing redundant commands and persistent font switches remain intact. A
+transient command that has no intervening glyph does not make the text mixed.
+
+The existing 48 color, 64 effect and 48 compound seeded original checks support
+the no-op branches; they were not rerun or counted as new evidence. Mixed
+selections where the requested state matches the end but differs on an earlier
+glyph still use whole-action visual fallback. Original Windows runtime remains
+OPEN. Size handling and caller checkpoint behavior are unchanged: initial
+all-unchanged selection actions are not claimed to avoid an Undo checkpoint;
+repeated Apply with no pending dialog changes adds none.
+
+Fifteen cases in `rebuild/test/unchanged-components.browser.mjs` cover uniform
+no-ops, composition, redundant commands, mixed guards, ID exhaustion, font
+switches, direction, Apply/Cancel/Undo, native exports, Tibetan pagination/PDF
+and mobile. The compound-format regression now expects source preservation
+for size plus an entirely unchanged effect group.

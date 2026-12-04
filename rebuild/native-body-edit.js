@@ -109,8 +109,8 @@ export function nativeSelectedSize(doc,anchor,focus,value) {
 
 // The original selected-color branch brackets changed color and removes only
 // interior FC records. Unlike size, RGB is independent of the persistent font.
-// Matching the end color is a native no-op, even for mixed colors; leave that
-// case to the existing visual formatting path instead of claiming equivalence.
+// Matching uniform text can retain that native no-op. Mixed same-end colors
+// still need visual normalization, so leave them to the existing fallback.
 export function nativeSelectedColor(doc,anchor,focus,value) {
   const range=selectedSourceRange(doc,anchor,focus);if(!range)return null;
   const {source,from,to,startId}=range,selected=source.tokens.slice(from,to);
@@ -119,9 +119,11 @@ export function nativeSelectedColor(doc,anchor,focus,value) {
   if(/^#[0-9a-f]{6}$/i.test(value||''))rgb=[1,3,5].map(i=>parseInt(value.slice(i,i+2),16));
   else {const m=/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/.exec(value||'');if(m)rgb=m.slice(1).map(Number);}
   if(!rgb||rgb.some(n=>n>255))return null;
-  let color=[0,0,0];
-  for(const t of source.tokens.slice(0,to))if(t.bytes[0]===17&&t.bytes[1]===34)color=t.bytes.slice(2,5);
-  if(rgb.every((n,i)=>n===color[i]))return null;
+  let color=[0,0,0],mixed=false;
+  const update=t=>{if(t.bytes[0]===17&&t.bytes[1]===34)color=t.bytes.slice(2,5);};
+  for(const t of source.tokens.slice(0,from))update(t);
+  for(const t of selected){update(t);if(t.bytes[0]>=32&&!rgb.every((n,i)=>n===color[i]))mixed=true;}
+  if(rgb.every((n,i)=>n===color[i]))return mixed?null:projectTransaction(doc,source,startId);
   let id=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);if(id+2>9999999999)return null;
   const fc=rgb=>({id:'n'+(++id),bytes:[17,34,...rgb,17]});
   const tokens=[...source.tokens.slice(0,from),fc(rgb),...selected.filter(t=>!(t.bytes[0]===17&&t.bytes[1]===34)),fc(color),...source.tokens.slice(to)];
@@ -146,7 +148,7 @@ export function nativeSelectedEffects(doc,anchor,focus,effects) {
   }
   if(entries.some(([key,value])=>state[names.indexOf(key)]===value&&mixed.has(key)))return null;
   const changed=names.flatMap((key,i)=>Object.hasOwn(effects,key)&&effects[key]!==state[i]?[i]:[]);
-  if(!changed.length)return null;
+  if(!changed.length)return projectTransaction(doc,source,startId);
   let id=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);if(id+2*changed.length>9999999999)return null;
   const command=(i,value)=>({id:'n'+(++id),bytes:[17,35+i,+value,127,127,17]});
   const before=changed.map(i=>command(i,effects[names[i]])),after=[...changed].reverse().map(i=>command(i,state[i]));
