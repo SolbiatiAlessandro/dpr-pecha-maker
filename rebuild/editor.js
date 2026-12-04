@@ -237,13 +237,16 @@ export class VisualEditor {
     this.onSelection = onSelection;
     this.beforeChange = beforeChange;
     this.savedSelection = null;
+    this.formatSelection = null;
     this.rendering = false;
     this.typeover = false;
     this.scrollToPage = true;
     this.wrapToWindow = false;
     this.lockedKeyboard = false;
     this.lockedFont = {fontFamily:'Jomolhari',fontSize:'20pt',fontWeight:'normal',fontStyle:'normal',textDecoration:'none',color:'#000000'};
+    for(const event of ['pointerdown','beforeinput','compositionstart'])root.addEventListener(event,()=>{this.formatSelection=null;});
     root.addEventListener("keydown", (e) => {
+      if(!['Control','Meta','Alt','Shift'].includes(e.key))this.formatSelection=null;
       this.queuePageScroll(e);
       this.navigatePages(e);
     });
@@ -472,6 +475,7 @@ export class VisualEditor {
       const s = this.selection();
       this.paintSelection();
       if (s) {
+        this.selectedFormatAffinity(s);
         this.savedSelection = s;
         onSelection?.();
       }
@@ -1507,12 +1511,23 @@ export class VisualEditor {
     this.rendering = false;
     if (selection) this.restore(selection);
   }
+  selectedFormatAffinity(selection) {
+    const saved=this.formatSelection;
+    if(!saved)return null;
+    if(saved.doc!==this.doc||JSON.stringify(saved.selection)!==JSON.stringify({anchor:selection?.anchor,focus:selection?.focus})||saved.affinity.signature!==JSON.stringify(this.doc.nativeBody)){
+      this.formatSelection=null;return null;
+    }
+    return saved.affinity;
+  }
+  rememberFormatSelection(next,selection) {
+    this.formatSelection=next.selectionAffinity?{doc:this.doc,selection:{anchor:{...selection.anchor},focus:{...selection.focus}},affinity:next.selectionAffinity}:null;
+  }
   formatNativeEffects(effects,selection=this.selection()||this.savedSelection) {
     if(!selection||selection.start===selection.end)return false;
-    const next=nativeSelectedEffects(this.doc,selection.anchor,selection.focus,effects);
+    const next=nativeSelectedEffects(this.doc,selection.anchor,selection.focus,effects,this.selectedFormatAffinity(selection));
     if(!next)return false;
     this.doc.html=next.html;this.doc.nativeBody=next.nativeBody;
-    this.render(this.doc,selection);this.onChange();return true;
+    this.render(this.doc,selection);this.rememberFormatSelection(next,selection);this.onChange();return true;
   }
   format(properties, beforeChange = null) {
     const s = this.selection() || this.savedSelection;
@@ -1531,17 +1546,18 @@ export class VisualEditor {
       }
       // All requested fields must be supported before any source mutation.
       if(supported){
-        const next=nativeSelectedFormat(this.doc,s.anchor,s.focus,{size:properties.fontSize,color:properties.color,effects});
+        const next=nativeSelectedFormat(this.doc,s.anchor,s.focus,{size:properties.fontSize,color:properties.color,effects},this.selectedFormatAffinity(s));
         if(next){
           // A verified native no-op must not clear Redo or mark a saved document
           // dirty. Defer the dialog's checkpoint until a real mutation exists.
-          if(next.html===this.doc.html&&JSON.stringify(next.nativeBody)===JSON.stringify(this.doc.nativeBody))return;
+          if(next.html===this.doc.html&&JSON.stringify(next.nativeBody)===JSON.stringify(this.doc.nativeBody)){this.rememberFormatSelection(next,s);return;}
           beforeChange?.();
           this.doc.html=next.html;this.doc.nativeBody=next.nativeBody;
-          this.render(this.doc,s);this.onChange();return;
+          this.render(this.doc,s);this.rememberFormatSelection(next,s);this.onChange();return;
         }
       }
     }
+    this.formatSelection=null;
     if (s.start === s.end) {
       const style=this.caretTypingStyle();
       if(!style)return;

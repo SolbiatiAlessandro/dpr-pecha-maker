@@ -269,3 +269,14 @@ results and visual fallback still checkpoint before mutation. Collapsed choices
 remain pending until typing. This is verified web behavior; original Windows
 Undo/dirty-state equivalence remains OPEN. Source-less/ambiguous/family/size
 no-op detection and toolbar checkpoint handling are outside this change.
+
+
+Repeated selected formatting: valid native size/color/effect edits now retain
+explicit source endpoints for the next formatting action on the same selection.
+Toolbar emphasis and the Font dialog share these transient hints; repeated
+Apply and reopened dialogs preserve source, direction and separate Undo steps.
+Pointer/input/non-modifier-key activity, changed selection/source/document and
+Undo/Redo invalidate hints. Fresh ambiguous selections still fall back; hints
+are not saved in files. Fifteen browser cases and24 original seeded sequences
+(72 format transactions) verify this bounded behavior. Original Windows UI
+selection lifecycle and runtime equivalence remain OPEN.

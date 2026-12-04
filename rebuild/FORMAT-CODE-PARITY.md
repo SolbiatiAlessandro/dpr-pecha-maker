@@ -772,8 +772,9 @@ span multiple visual pages.
 Ambiguous endpoints, implicit legacy sizes, partial graphemes, stacked/structural
 records, multiple font records in the range, cross-paragraph ranges, fractional
 native sizes and combined formatting properties retain the existing web fallback.
-The implementation does not extend native command affinity to a subsequent size
-edit at a newly ambiguous boundary. Runtime screenshot comparison, cache/default
+Subsequent formatting can now reuse explicit endpoints from a preceding valid
+transaction, as described below. Fresh ambiguous selections remain guarded.
+Runtime screenshot comparison, cache/default
 font semantics and the full Font-dialog state machine remain OPEN.
 Test: `rebuild/test/selection-size.browser.mjs`.
 
@@ -920,3 +921,36 @@ transactions. Toolbar checkpoint ownership is unchanged. Tests in
 `rebuild/test/format-noop-history.browser.mjs` cover clean/dirty state, Redo
 preservation, prior Undo, real native changes, visual fallback, pending typing,
 Tibetan pagination, native round trips and print/mobile output.
+
+
+### Repeated selection formatting (2026-12-04)
+
+Twenty-four seeded original-code sequences execute three selected-format
+transactions each, reusing the returned byte endpoints. The selected BCD bytes
+remain between the new prefix and restoring commands; older brackets remain
+outside the selection. Both directions and size/effect/color changes were
+checked. These 72 transactions reuse the previously bounded branches and
+synthetic cache/ChooseFont setup with 72-DPI substitutes. They establish endpoint
+reuse inside the original formatting routine, not the Windows UI selection
+lifecycle, pointer behavior, Undo or visual output.
+
+After a successful native selection format, the web editor now remembers the
+first selected source token and the first restoring token (or the prior end
+boundary for a no-op). A following format validates the entire source signature
+and both logical endpoint positions before using those explicit IDs. Single
+size/color/effects and combined formatting return the same endpoint contract;
+toolbar emphasis and Font-dialog actions share it. Each real action remains its
+own Undo step, and eligible uniform no-ops preserve saved state/history.
+
+Hints are temporary editor state. They are discarded on root pointer input,
+beforeinput/composition, non-modifier key activity, a changed logical selection,
+source changes or document replacement. Save/reopen and Undo/Redo retain source
+bytes but do not serialize or revive these hints. Fresh ambiguous boundaries,
+including a new selection at the beginning of formatting commands, keep the
+existing fallback. Text insertion/deletion inference is unchanged; no general
+command affinity is guessed. All previous format-value/range guards still apply.
+
+Fifteen cases in `rebuild/test/format-selection-affinity.browser.mjs` cover
+repeated source bytes, bracket restoration, direction, Apply/Cancel, toolbar
+combinations, no-op history, invalidation, stale hints, EOF, native exports,
+Tibetan pagination/PDF and mobile. Original Windows runtime remains OPEN.

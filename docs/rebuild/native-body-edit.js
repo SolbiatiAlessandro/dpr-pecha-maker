@@ -82,10 +82,10 @@ export function nativeStyledTextInsertion(doc,tokenId,text,style) {
 
 // Size-only selection formatting follows the original selected FS transaction:
 // capture the end size, bracket the range, then remove its old FS records.
-// Retain only unambiguous whole-glyph/grapheme ranges in one ordinary paragraph
+// Retain uniquely resolved or explicitly tracked glyph/grapheme ranges in one paragraph
 // and one persistent font. Other selections use the visual editor's fallback.
-export function nativeSelectedSize(doc,anchor,focus,value) {
-  const range=selectedSourceRange(doc,anchor,focus);if(!range)return null;
+export function nativeSelectedSize(doc,anchor,focus,value,affinity=null) {
+  const range=selectedSourceRange(doc,anchor,focus,affinity);if(!range)return null;
   const {source,from,to,startId}=range;
   let font=0,size=source.size,storedSize=false;
   for(const t of source.tokens.slice(0,from)){
@@ -103,17 +103,18 @@ export function nativeSelectedSize(doc,anchor,focus,value) {
   for(const t of selected)if(t.bytes[0]===17&&t.bytes[1]===33)size=t.bytes[3]+256*t.bytes[4];
   let id=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);if(id+2>9999999999)return null;
   const fs=n=>({id:'n'+(++id),bytes:[17,33,127,n&255,n>>8,17]});
-  const tokens=[...source.tokens.slice(0,from),fs(Math.round(nativeSize)),...selected.filter(t=>!(t.bytes[0]===17&&t.bytes[1]===33)),fs(size),...source.tokens.slice(to)];
-  return projectTransaction(doc,{...source,tokens},startId);
+  const before=fs(Math.round(nativeSize)),after=fs(size);
+  const tokens=[...source.tokens.slice(0,from),before,...selected.filter(t=>!(t.bytes[0]===17&&t.bytes[1]===33)),after,...source.tokens.slice(to)];
+  return projectSelectedTransaction(doc,{...source,tokens},startId,after.id);
 }
 
 // The original selected-color branch brackets changed color and removes only
 // interior FC records. Unlike size, RGB is independent of the persistent font.
 // Matching uniform text can retain that native no-op. Mixed same-end colors
 // still need visual normalization, so leave them to the existing fallback.
-export function nativeSelectedColor(doc,anchor,focus,value) {
-  const range=selectedSourceRange(doc,anchor,focus);if(!range)return null;
-  const {source,from,to,startId}=range,selected=source.tokens.slice(from,to);
+export function nativeSelectedColor(doc,anchor,focus,value,affinity=null) {
+  const range=selectedSourceRange(doc,anchor,focus,affinity);if(!range)return null;
+  const {source,from,to,startId,endId}=range,selected=source.tokens.slice(from,to);
   if(selected.some(t=>t.bytes[0]<32&&(t.bytes[0]!==17||t.bytes[1]<32||t.bytes[1]>38)))return null;
   let rgb;
   if(/^#[0-9a-f]{6}$/i.test(value||''))rgb=[1,3,5].map(i=>parseInt(value.slice(i,i+2),16));
@@ -123,21 +124,22 @@ export function nativeSelectedColor(doc,anchor,focus,value) {
   const update=t=>{if(t.bytes[0]===17&&t.bytes[1]===34)color=t.bytes.slice(2,5);};
   for(const t of source.tokens.slice(0,from))update(t);
   for(const t of selected){update(t);if(t.bytes[0]>=32&&!rgb.every((n,i)=>n===color[i]))mixed=true;}
-  if(rgb.every((n,i)=>n===color[i]))return mixed?null:projectTransaction(doc,source,startId);
+  if(rgb.every((n,i)=>n===color[i]))return mixed?null:projectSelectedTransaction(doc,source,startId,endId);
   let id=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);if(id+2>9999999999)return null;
   const fc=rgb=>({id:'n'+(++id),bytes:[17,34,...rgb,17]});
-  const tokens=[...source.tokens.slice(0,from),fc(rgb),...selected.filter(t=>!(t.bytes[0]===17&&t.bytes[1]===34)),fc(color),...source.tokens.slice(to)];
-  return projectTransaction(doc,{...source,tokens},startId);
+  const before=fc(rgb),after=fc(color);
+  const tokens=[...source.tokens.slice(0,from),before,...selected.filter(t=>!(t.bytes[0]===17&&t.bytes[1]===34)),after,...source.tokens.slice(to)];
+  return projectSelectedTransaction(doc,{...source,tokens},startId,after.id);
 }
 
 // Only changed native effect states are bracketed. An unchanged requested
 // effect may pass through if already uniform; mixed same-end normalization
 // belongs to the visual fallback because the original branch leaves it alone.
-export function nativeSelectedEffects(doc,anchor,focus,effects) {
+export function nativeSelectedEffects(doc,anchor,focus,effects,affinity=null) {
   const names=['bold','italic','underline','strike'],entries=Object.entries(effects||{});
   if(!entries.length||entries.some(([key,value])=>!names.includes(key)||typeof value!=='boolean'))return null;
-  const range=selectedSourceRange(doc,anchor,focus);if(!range)return null;
-  const {source,from,to,startId}=range,selected=source.tokens.slice(from,to);
+  const range=selectedSourceRange(doc,anchor,focus,affinity);if(!range)return null;
+  const {source,from,to,startId,endId}=range,selected=source.tokens.slice(from,to);
   if(selected.some(t=>t.bytes[0]<32&&(t.bytes[0]!==17||t.bytes[1]<32||t.bytes[1]>38)))return null;
   const state=[false,false,false,false],mixed=new Set();
   const update=t=>{if(t.bytes[0]===17&&t.bytes[1]>=35&&t.bytes[1]<=38)state[t.bytes[1]-35]=!!t.bytes[2];};
@@ -148,26 +150,26 @@ export function nativeSelectedEffects(doc,anchor,focus,effects) {
   }
   if(entries.some(([key,value])=>state[names.indexOf(key)]===value&&mixed.has(key)))return null;
   const changed=names.flatMap((key,i)=>Object.hasOwn(effects,key)&&effects[key]!==state[i]?[i]:[]);
-  if(!changed.length)return projectTransaction(doc,source,startId);
+  if(!changed.length)return projectSelectedTransaction(doc,source,startId,endId);
   let id=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);if(id+2*changed.length>9999999999)return null;
   const command=(i,value)=>({id:'n'+(++id),bytes:[17,35+i,+value,127,127,17]});
   const before=changed.map(i=>command(i,effects[names[i]])),after=[...changed].reverse().map(i=>command(i,state[i]));
   const tokens=[...source.tokens.slice(0,from),...before,...selected.filter(t=>!(t.bytes[0]===17&&changed.includes(t.bytes[1]-35))),...after,...source.tokens.slice(to)];
-  return projectTransaction(doc,{...source,tokens},startId);
+  return projectSelectedTransaction(doc,{...source,tokens},startId,after[0].id);
 }
 
 // Compose independent validated edits against the same original source. This
 // avoids inferring new affinity at the command boundaries created by an earlier
 // edit. Only the final projection is committed, with one fresh ID allocation.
-export function nativeSelectedFormat(doc,anchor,focus,{size,color,effects={}}={}) {
+export function nativeSelectedFormat(doc,anchor,focus,{size,color,effects={}}={},affinity=null) {
   const parts=[];
-  if(size!==undefined)parts.push(nativeSelectedSize(doc,anchor,focus,size));
-  if(Object.keys(effects).length)parts.push(nativeSelectedEffects(doc,anchor,focus,effects));
-  if(color!==undefined)parts.push(nativeSelectedColor(doc,anchor,focus,color));
+  if(size!==undefined)parts.push(nativeSelectedSize(doc,anchor,focus,size,affinity));
+  if(Object.keys(effects).length)parts.push(nativeSelectedEffects(doc,anchor,focus,effects,affinity));
+  if(color!==undefined)parts.push(nativeSelectedColor(doc,anchor,focus,color,affinity));
   if(!parts.length||parts.some(p=>!p))return null;
   if(parts.length===1)return parts[0];
-  const range=selectedSourceRange(doc,anchor,focus);if(!range)return null;
-  const {source,from,to,startId}=range,original=new Set(source.tokens.map(t=>t.id));
+  const range=selectedSourceRange(doc,anchor,focus,affinity);if(!range)return null;
+  const {source,from,to,startId,endId}=range,original=new Set(source.tokens.map(t=>t.id));
   const groups=parts.map(p=>{
     const tokens=p.nativeBody.tokens,at=tokens.findIndex(t=>t.id===startId);
     return {before:tokens.slice(0,at).filter(t=>!original.has(t.id)),after:tokens.slice(at).filter(t=>!original.has(t.id)),ids:new Set(tokens.map(t=>t.id))};
@@ -176,22 +178,36 @@ export function nativeSelectedFormat(doc,anchor,focus,{size,color,effects={}}={}
   let id=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);
   if(id+before.length+after.length>9999999999)return null;
   const fresh=t=>({id:'n'+(++id),bytes:[...t.bytes]});
-  const tokens=[...source.tokens.slice(0,from),...before.map(fresh),...source.tokens.slice(from,to).filter(t=>groups.every(g=>g.ids.has(t.id))),...after.map(fresh),...source.tokens.slice(to)];
-  return projectTransaction(doc,{...source,tokens},startId);
+  const newBefore=before.map(fresh),newAfter=after.map(fresh);
+  const tokens=[...source.tokens.slice(0,from),...newBefore,...source.tokens.slice(from,to).filter(t=>groups.every(g=>g.ids.has(t.id))),...newAfter,...source.tokens.slice(to)];
+  return projectSelectedTransaction(doc,{...source,tokens},startId,newAfter[0]?.id??endId);
 }
 
-function selectedSourceRange(doc,anchor,focus) {
+function selectedSourceRange(doc,anchor,focus,affinity) {
   if(!anchor||!focus||anchor.block!==focus.block||anchor.offset===focus.offset||typeof Intl.Segmenter!=='function')return null;
   const [start,end]=anchor.offset<focus.offset?[anchor,focus]:[focus,anchor];
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
-  const startId=nativeCaretBoundary(doc,start,sanitizeHTML),endId=nativeCaretBoundary(doc,end,sanitizeHTML);
+  let startId,endId;
+  // Only an earlier validated formatting transaction can supply these explicit
+  // endpoints. Match the complete source and both visible logical positions.
+  if(affinity?.signature===JSON.stringify(source)){
+    const positions=nativeSourceMap(doc,sanitizeHTML)?.positions||[];
+    const matches=(id,mark)=>positions.some(p=>p.nativeTokenId===id&&p.mark.block===mark.block&&p.mark.offset===mark.offset&&(p.mark.breaks||0)===(mark.breaks||0));
+    if(matches(affinity.startId,start)&&matches(affinity.endId,end)){startId=affinity.startId;endId=affinity.endId;}
+  }
+  if(!startId||!endId){startId=nativeCaretBoundary(doc,start,sanitizeHTML);endId=nativeCaretBoundary(doc,end,sanitizeHTML);}
   if(!startId||!endId)return null;
   const from=boundaryIndex(source,startId),to=boundaryIndex(source,endId);if(from<0||to<=from)return null;
   const host=document.createElement('div');host.innerHTML=doc.html;
   const text=host.children[start.block]?.textContent;if(text===undefined)return null;
   const edges=new Set([text.length,...[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text)].map(p=>p.index)]);
   if(!edges.has(start.offset)||!edges.has(end.offset))return null;
-  return {source,from,to,startId};
+  return {source,from,to,startId,endId};
+}
+
+function projectSelectedTransaction(doc,candidate,startId,endId) {
+  const next=projectTransaction(doc,candidate,startId);if(!next)return null;
+  return {...next,selectionAffinity:{signature:JSON.stringify(next.nativeBody),startId,endId}};
 }
 
 // Shared transaction projection: the source, rendered body and navigation
