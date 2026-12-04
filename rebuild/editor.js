@@ -1,7 +1,7 @@
 import {fitEndLabels,copyEndLabels} from './end-labels.js';
 import {importRTF} from './rtf-import.js';
 import {exportRTF} from './rtf-export.js';
-import {nativeSelectedSize,nativeSelectedColor} from './native-body-edit.js';
+import {nativeSelectedSize,nativeSelectedColor,nativeSelectedEffects} from './native-body-edit.js';
 import {sliceNativeGlyphClipboard} from './native-glyphs.js';
 import {positionPageNumber,copyPageNumber} from './page-number.js';
 import {layoutRinchen} from './rinchen-layout.js';
@@ -1507,10 +1507,27 @@ export class VisualEditor {
     this.rendering = false;
     if (selection) this.restore(selection);
   }
+  formatNativeEffects(effects,selection=this.selection()||this.savedSelection) {
+    if(!selection||selection.start===selection.end)return false;
+    const next=nativeSelectedEffects(this.doc,selection.anchor,selection.focus,effects);
+    if(!next)return false;
+    this.doc.html=next.html;this.doc.nativeBody=next.nativeBody;
+    this.render(this.doc,selection);this.onChange();return true;
+  }
   format(properties) {
     const s = this.selection() || this.savedSelection;
     if (!s) return;
     this.restore(s);
+    if(s.start!==s.end&&Object.keys(properties).length===1){
+      let effects;
+      if(['normal','400','bold','700'].includes(properties.fontWeight))effects={bold:['bold','700'].includes(properties.fontWeight)};
+      if(['normal','italic'].includes(properties.fontStyle))effects={italic:properties.fontStyle==='italic'};
+      if(typeof properties.textDecoration==='string'){
+        const lines=properties.textDecoration.split(/\s+/);
+        if(lines.every(x=>['none','underline','line-through'].includes(x)))effects={underline:lines.includes('underline'),strike:lines.includes('line-through')};
+      }
+      if(effects&&this.formatNativeEffects(effects,s))return;
+    }
     if(s.start!==s.end&&Object.keys(properties).length===1&&(properties.fontSize||properties.color)){
       const format=properties.fontSize?nativeSelectedSize:nativeSelectedColor;
       const next=format(this.doc,s.anchor,s.focus,properties.fontSize||properties.color);

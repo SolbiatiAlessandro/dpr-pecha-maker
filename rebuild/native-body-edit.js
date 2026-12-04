@@ -128,6 +128,32 @@ export function nativeSelectedColor(doc,anchor,focus,value) {
   return projectTransaction(doc,{...source,tokens},startId);
 }
 
+// Only changed native effect states are bracketed. An unchanged requested
+// effect may pass through if already uniform; mixed same-end normalization
+// belongs to the visual fallback because the original branch leaves it alone.
+export function nativeSelectedEffects(doc,anchor,focus,effects) {
+  const names=['bold','italic','underline','strike'],entries=Object.entries(effects||{});
+  if(!entries.length||entries.some(([key,value])=>!names.includes(key)||typeof value!=='boolean'))return null;
+  const range=selectedSourceRange(doc,anchor,focus);if(!range)return null;
+  const {source,from,to,startId}=range,selected=source.tokens.slice(from,to);
+  if(selected.some(t=>t.bytes[0]<32&&(t.bytes[0]!==17||t.bytes[1]<32||t.bytes[1]>38)))return null;
+  const state=[false,false,false,false],mixed=new Set();
+  const update=t=>{if(t.bytes[0]===17&&t.bytes[1]>=35&&t.bytes[1]<=38)state[t.bytes[1]-35]=!!t.bytes[2];};
+  for(const t of source.tokens.slice(0,from))update(t);
+  for(const t of selected){
+    update(t);
+    if(t.bytes[0]>=32)for(const [key,value]of entries)if(state[names.indexOf(key)]!==value)mixed.add(key);
+  }
+  if(entries.some(([key,value])=>state[names.indexOf(key)]===value&&mixed.has(key)))return null;
+  const changed=names.flatMap((key,i)=>Object.hasOwn(effects,key)&&effects[key]!==state[i]?[i]:[]);
+  if(!changed.length)return null;
+  let id=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);if(id+2*changed.length>9999999999)return null;
+  const command=(i,value)=>({id:'n'+(++id),bytes:[17,35+i,+value,127,127,17]});
+  const before=changed.map(i=>command(i,effects[names[i]])),after=[...changed].reverse().map(i=>command(i,state[i]));
+  const tokens=[...source.tokens.slice(0,from),...before,...selected.filter(t=>!(t.bytes[0]===17&&changed.includes(t.bytes[1]-35))),...after,...source.tokens.slice(to)];
+  return projectTransaction(doc,{...source,tokens},startId);
+}
+
 function selectedSourceRange(doc,anchor,focus) {
   if(!anchor||!focus||anchor.block!==focus.block||anchor.offset===focus.offset||typeof Intl.Segmenter!=='function')return null;
   const [start,end]=anchor.offset<focus.offset?[anchor,focus]:[focus,anchor];

@@ -802,3 +802,30 @@ original branch's no-op and remains an explicit parity gap. No original runtime
 verification gate is closed. Fourteen browser cases cover color channels,
 selection direction, Apply/Cancel, Undo/Redo, native round trips, fallback,
 Tibetan print/PDF and mobile: `rebuild/test/selection-color.browser.mjs`.
+
+### Selected emphasis commands (2026-12-04)
+
+Sixty-four seeded checks execute the original selected-endpoint format scan and
+bold/italic/underline/strikeout branches. Changed effects are inserted in that
+order, restored in reverse order at the end (including EOF), and only their
+interior commands are removed. Unchanged effects are left alone. The scan uses
+synthetic caches; ChooseFont result fields are supplied directly, with a 72-DPI
+identity MulDiv and substituted memmove. No ChooseFont, GDI or original Windows
+runtime verification is implied.
+
+Eligible toolbar bold/italic/underline toggles and single-property Font-dialog
+weight/style/decoration changes now retain native source. The decoration field
+may change underline and strikeout together. The toolbar's underline toggle
+changes only underline, preserving mixed strikeout. Unrelated font/size/color
+records, aliases, IDs and source tables survive. New IDs exceed the original
+maximum; selection direction, one-step Undo/Redo and native round trips are
+preserved. The range must have unique whole-glyph/grapheme endpoints in one
+paragraph; visual page boundaries and persistent font changes are supported.
+
+If a requested effect already equals the end state but differs inside the
+selection, the visual normalization fallback remains: the original branch leaves
+that effect untouched. Unchanged uniform requested effects may pass through when
+another requested effect changes. Ambiguous/partial/structural/cross-paragraph
+ranges, invalid effects and unrelated combined Font-dialog properties retain
+fallback. Full dialog-state semantics, native toolbar dispatch and runtime parity
+remain OPEN. Test: `rebuild/test/selection-emphasis.browser.mjs` (17 cases).

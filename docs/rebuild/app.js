@@ -445,6 +445,7 @@ function style(command) {
     return;
   }
   checkpoint();
+  if(['bold','italic','underline'].includes(command)&&editor.formatNativeEffects({[command]:!editor.commandActive(command)},selection))return;
   delete doc.nativeBody;
   if (editor.toggleAcrossPages(command)) return;
   document.execCommand(command);

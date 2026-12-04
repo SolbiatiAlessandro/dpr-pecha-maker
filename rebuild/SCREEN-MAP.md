@@ -226,3 +226,13 @@ cover Undo/Redo, Apply/Cancel, exports, fallback, Tibetan PDF and mobile. Forty-
 seeded original-code checks support the changed-color branch. Choosing the same
 color as the end retains web normalization fallback, an explicit difference from
 the original branch's no-op. Original Windows runtime gates remain OPEN.
+
+Selected emphasis: eligible toolbar B/I/U and single-property Font-dialog
+weight/style/decoration changes retain native records, selection direction and
+Undo. Underline toolbar preserves mixed strikeout; dialog decoration can change
+both. Other formats/aliases survive, with original-order commands and reversed
+restorers. Seventeen browser cases cover on/off, mixed formats, dialog actions,
+exports, fallbacks, Tibetan pagination/PDF and mobile. Sixty-four seeded original
+checks support the Font-dialog effect branches; toolbar dispatch/full Windows
+runtime remain OPEN. Mixed same-end effect normalization remains an explicit
+fallback difference, as with selected color.
