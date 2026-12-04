@@ -144,5 +144,11 @@ Annotation fields, rich Paste-menu access and OS/Windows clipboard remain open.
 Field RTF addition: annotation, text yi-go and fixed folio phrase Copy/Cut publish
 selected Unicode RTF while retaining existing packets, effective field styles,
 local undo and draft Apply/Cancel semantics. Warnings are local to the field and
-excluded from copied/saved text. Test: field-rtf.browser.mjs. RTF-only field input
-and original Windows/OS clipboard delivery remain unverified.
+excluded from copied/saved text. Test: field-rtf.browser.mjs. Original Windows/OS clipboard delivery remains unverified.
+
+
+Field RTF input: annotation, text yi-go and folio phrase accept RTF-only text after
+validation, then apply existing one-line and receiving-size rules. Pictures,
+invalid/unmapped/empty input and combined-length overflow leave selection intact.
+HTML/internal packets retain precedence; local/document undo and Cancel are tested.
+Test: field-rtf-input.browser.mjs. Original Windows/OS delivery remains OPEN.

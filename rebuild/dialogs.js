@@ -214,7 +214,7 @@ export class Dialogs {
     entry.innerHTML = this.draft.folio.rhinoHtml;
     entry.style.fontFamily = this.draft.font;
     entry.style.fontSize = this.draft.folio.size + 'pt';
-    setupAnnotationClipboard(entry);
+    setupAnnotationClipboard(entry,html=>normalizeFolioPhrase({rhinoHtml:html}).rhinoHtml);
     entry.addEventListener('beforeinput', e => {
       if (!e.inputType.startsWith('delete') && !['historyUndo','historyRedo'].includes(e.inputType)) e.preventDefault();
     });

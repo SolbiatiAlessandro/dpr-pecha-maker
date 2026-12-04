@@ -1598,5 +1598,26 @@ writer reports a lossy representation, a field-local status message explains it
 while the other alternatives remain available. Status text is not copied or saved.
 
 Run `test/field-rtf.browser.mjs` from the rebuild directory. Web event tests and
-independent macOS RTF reading verify output only. RTF-only paste into these fields,
-OS clipboard delivery and original Windows field serialization remain open.
+independent macOS RTF reading verify output only. OS clipboard delivery and original Windows field serialization remain open.
+RTF-only field input is described below.
+
+
+### RTF-only paste into annotation and ornament fields
+
+When no HTML or internal glyph packet is present, annotation, text yi-go and fixed
+folio fields accept `text/rtf` or `application/rtf`. The shared reader preserves
+supported fonts, color, emphasis and mapped Tibetan source glyphs. Each field's
+existing normalizer flattens paragraph/soft/page breaks and tabs to one line,
+removes imported point sizes and applies the field's own size policy.
+
+Parsing, picture rejection and the combined-result length check happen before
+changing the selection. Invalid, unmapped, empty or picture-containing RTF cannot
+erase selected text or silently fall back to a plain alternative. Yi-go retains
+its 10,000-character HTML limit; annotation and fixed-phrase fields retain 100,000.
+The local insertion remains undoable; Cancel discards it and Apply/OK keeps the
+usual document transaction. Reader warnings are shown outside editable content.
+HTML/internal packet precedence remains unchanged.
+
+Run `test/field-rtf-input.browser.mjs` from the rebuild directory. This verifies web
+behavior, including RTF copy/paste between fields, native exports and PDF. Actual
+OS clipboard delivery, original field defaults and Windows rendering remain open.

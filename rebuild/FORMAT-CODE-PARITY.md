@@ -419,7 +419,7 @@ it does not claim byte identity with the original legacy-font RTF. HTML/plain te
 and applicable internal packets remain available. RTF omission/warnings are
 reported; successful alternatives precede Cut deletion. Synthetic clipboard tests,
 web RTF-only paste and independent macOS RTF text reading are separate evidence
-from Windows clipboard delivery and rendering. Annotation-field RTF output and
+from Windows clipboard delivery and rendering. Original annotation-field serialization and
 rich Paste-menu reading remain open.
 
 
@@ -436,5 +436,21 @@ Internal glyph source packets remain separate from visible Unicode RTF output.
 14 browser cases cover all27 annotation fields, yi-go and folio phrases, selected
 formatting, RTF-only body paste, native exports, field MIME rejection, warning
 isolation, undo, draft cancellation, mobile and PDF. Independent macOS text reading
-checks Unicode escapes. No Windows runtime gate closes; RTF-only field paste,
-actual OS format delivery and original field serialization remain open.
+checks Unicode escapes. No Windows runtime gate closes; actual OS format delivery and original field serialization remain open.
+
+
+## RTF-only field input
+
+The shared field handler now validates supported RTF-only text before inserting a
+normalized fragment through the field's local browser transaction. HTML/internal
+packets retain precedence. Unsupported pictures, invalid/unmapped content, empty
+text and combined-field overflow do not change the selected draft. Annotation,
+yi-go and fixed-folio normalizers keep their existing one-line and size policies;
+mapped Tibetan source metadata can survive web/native saves.
+
+19 browser cases cover all 27 note fields, three field categories, formatting,
+legacy glyph aliases, both RTF MIME names, input validation, local/document undo,
+Cancel/Apply, independent lower-note preservation in PDF and mobile. Prior guide
+and reader/serializer research is reused; no new original instruction experiment
+or Windows runtime verification is claimed. Browser RTF delivery, original field
+import defaults and full original serializer behavior remain open.
