@@ -625,16 +625,28 @@ async function execute(command) {
       try {
         const selection = editor.selection() || editor.savedSelection, original = doc;
         const html = editor.collect(), snapshot = JSON.stringify(doc);
+        const canPaste = () => {
+          if (request !== pasteRequest) return false;
+          if (!documentOpen || doc !== original || editor.collect() !== html || JSON.stringify(doc) !== snapshot ||
+              document.querySelector('dialog[open]') || document.activeElement?.matches('input, select, textarea') || editor.composition) {
+            status('The document changed; paste again.'); return false;
+          }
+          return true;
+        };
         let type = 'text/plain', text;
         if (typeof navigator.clipboard?.read === 'function') {
           const items = await navigator.clipboard.read();
           if (request !== pasteRequest) return;
           if (!items.length) { status('The clipboard is empty.'); return; }
           if (items.length !== 1) { status('Use Ctrl+V (or ⌘V) to paste multiple clipboard items.'); return; }
-          type = ['text/html', 'text/rtf', 'application/rtf', 'text/plain'].find(t => items[0].types.includes(t));
+          type = ['text/html', 'text/rtf', 'application/rtf', 'text/plain', 'image/png'].find(t => items[0].types.includes(t));
           if (!type) { status('Use Ctrl+V (or ⌘V) to paste this clipboard content.'); return; }
           const blob = await items[0].getType(type);
           if (request !== pasteRequest) return;
+          if (type === 'image/png') {
+            if (canPaste()) await chooseInlineImage(blob, selection, canPaste);
+            return;
+          }
           if (blob.size > 24000000) { status('Clipboard text exceeds 24 MB.'); return; }
           if (type === 'text/rtf' || type === 'application/rtf') {
             // RTF may contain literal legacy bytes; UTF-8 Blob.text() would
@@ -647,10 +659,7 @@ async function execute(command) {
           text = await navigator.clipboard.readText();
         }
         if (request !== pasteRequest) return;
-        if (!documentOpen || doc !== original || editor.collect() !== html || JSON.stringify(doc) !== snapshot ||
-            document.querySelector('dialog[open]') || document.activeElement?.matches('input, select, textarea') || editor.composition) {
-          status('The document changed; paste again.'); return;
-        }
+        if (!canPaste()) return;
         if (text.length > 24000000) { status('Clipboard text exceeds 24 MB.'); return; }
         if (!text) { status('The clipboard is empty.'); return; }
         const data = new DataTransfer(); data.setData(type, text);
@@ -1201,17 +1210,18 @@ $("#page-image-file").onchange = async e => {
     pageImages.open(null, asset, page);
   } catch (error) { status(error.message || "Could not decode the image."); }
 };
-async function chooseInlineImage(file, selection) {
-  if (!file || !documentOpen) return;
+async function chooseInlineImage(file, selection, isCurrent = () => true) {
+  if (!file || !documentOpen || !isCurrent()) return;
   const original=doc, originalHtml=doc.html;
   try {
     const asset=await importImage(file);
+    if (!isCurrent()) return;
     if (doc!==original || doc.html!==originalHtml || !documentOpen) { status("The document changed; choose the image again."); return; }
     const target=editor.selectionEditor(selection), style=getComputedStyle(target);
     const warning=imageSizeWarning(asset,'inline',parseFloat(style.width),parseFloat(style.lineHeight),0);
     if(warning && !confirm(warning)){editor.restore(selection);return;}
-    inlineImages.open(null,asset,selection);
-  } catch(error) { status(error.message || "Could not decode the inline image."); }
+    if (isCurrent()) inlineImages.open(null,asset,selection);
+  } catch(error) { if (isCurrent()) status(error.message || "Could not decode the inline image."); }
 }
 $("#inline-image-file").onchange=e=>{const file=e.target.files[0];e.target.value="";chooseInlineImage(file,inlineSelection);};
 $("#pages").addEventListener("paste",e=>{

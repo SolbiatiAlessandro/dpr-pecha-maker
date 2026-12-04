@@ -528,3 +528,28 @@ Browser permission prompts, format exposure across browsers and original Windows
 clipboard behavior remain unverified. Existing original RTF/CF_TEXT research is
 reused; this integration adds no original binary or runtime verification.
 Test: `rebuild/test/menu-paste.browser.mjs`.
+
+## PNG Paste-menu insertion
+
+A single clipboard item with PNG data and no preferred text representation now
+opens In-line Image Adjustments from Edit → Paste. HTML/RTF/plain text keep their
+existing priority. PNG decoding, the 9 MB/16-million-pixel limits, density metadata,
+size warnings and placement controls reuse the image-file/keyboard-paste path.
+Cancel leaves the selection and document intact. Apply/OK inserts at the original
+logical selection, with scale, spacing, baseline and Ignore DPI settings. Repeated
+unchanged Apply/OK no longer creates an empty application undo step; changed
+adjustments remain separate transactions.
+
+The menu's request/document/settings/dialog/toolbar/composition guards now extend
+through image decoding. An older read or decode cannot replace a newer dialog.
+Supported text and picture-in-RTF behavior is unchanged. Non-PNG image MIME types
+and multiple clipboard items retain keyboard guidance.
+
+22 browser cases cover previews/cancellation, backward and cross-page selection,
+Apply/OK history, scale/DPI/baseline/spacing, repeated-pixel sharing, web/PXC/PXP
+round trips, corrupt/oversized images, size warnings, async read/getType/decode
+changes, superseded requests, text priority, Tibetan pagination/PDF and mobile.
+The clipboard API is mocked; actual OS format delivery remains unverified. This
+integration reuses existing image reference evidence and does not close any
+original Windows runtime gate.
+Test: `rebuild/test/menu-image-paste.browser.mjs`.

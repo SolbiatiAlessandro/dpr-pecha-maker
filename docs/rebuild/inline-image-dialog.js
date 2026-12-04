@@ -35,7 +35,9 @@ export class InlineImageDialog {
       const doc=clone(this.getDoc()),p={...this.image};
       for(const k of ['above','space','scale'])p[k]=Number(this.field(k).value);
       for(const k of ['addTibetan','ignoreDpi'])p[k]=this.field(k).checked;
-      const isNew=!doc.inlineImages.some(x=>x.id===p.id);
+      const existing=doc.inlineImages.find(x=>x.id===p.id),isNew=!existing;
+      // Apply/OK without another adjustment must not add an empty undo step.
+      if(existing&&['asset','above','space','scale','addTibetan','ignoreDpi'].every(k=>existing[k]===p[k]))return true;
       if(!doc.imageAssets.some(a=>a.id===p.asset)) {const shared=doc.imageAssets.find(a=>sameImageAsset(a,this.asset));if(shared)p.asset=shared.id;else doc.imageAssets.push(this.asset);}
       doc.inlineImages=doc.inlineImages.filter(x=>x.id!==p.id);doc.inlineImages.push(p);
       // Validate with a temporary atom before the insertion transaction.
