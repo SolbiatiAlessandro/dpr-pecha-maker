@@ -191,3 +191,12 @@ contract. The 16-case empty-replacement suite covers unstored 11pt/18pt imports,
 explicit-size export, guarded replacement/Undo and explicit slot-five source
 preservation. Full cache formation, pending transitions and Windows runtime
 remain OPEN. See FORMAT-CODE-PARITY.md for scope.
+
+Pending native typing: supported same-font size/emphasis/color changes now
+retain source bytes for ordinary input and plain Paste, with paired restoring
+commands and fresh IDs. Repeated typing, Undo/Redo, source round trips, explicit
+Tibetan sizes, pagination/PDF and mobile have browser coverage in
+native-pending.browser.mjs. Font switches, implicit legacy sizes, unsupported
+CSS/text, composition, Typeover and ambiguous caret positions retain fallback.
+36 seeded original-code cases support the paired-command model; full pending
+UI state and Windows runtime parity remain OPEN.

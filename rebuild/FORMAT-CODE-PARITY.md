@@ -687,3 +687,38 @@ plus preservation and native export of an explicit slot-five,
 11pt source. Unsupported whole replacement drops byte provenance and retains
 editable web content. These checks do not establish original typing parity.
 Test: `rebuild/test/empty-replacement.browser.mjs` (16 cases total).
+
+## Nonempty pending-format insertion
+
+36 bounded original-code checks now execute the complete nonempty pending-format
+preparation routine and two byte insertions with synthetic current/cache state.
+A changed font, size, bold/italic/underline/strike or color emits a new-state
+command followed by a restoring command; the caret moves between them. Multiple
+changes nest in that order, with restoring commands in reverse order. Turning
+existing effects off restores the prior suffix effects. Preparing a second
+insertion at the resulting caret adds no duplicate commands in these cases.
+This covers seeded state, original scanner and byte movement at 72 DPI; it does
+not establish toolbar/Font-dialog state capture, the full keyboard path, GDI,
+allocation failures or original Windows runtime behavior.
+
+The rebuild now retains native body records for same-font pending size,
+emphasis and color followed by supported text input or plain Paste. It writes
+the paired commands, assigns fresh IDs and leaves original records untouched.
+Repeated typing stays before the restoring commands. A single insertion has a
+single document Undo step. Western sizes must be whole native points; mapped
+Tibetan fonts require an explicit existing size and an exactly representable
+native size (the existing 0.75 display conversion still applies).
+
+Font switches, implicit legacy sizes, unsupported CSS/characters, composition,
+Typeover, selected replacement and unresolved caret boundaries keep their
+existing fallback. Native format navigation can supply an explicit token
+boundary. General empty-body/pending initialization is still not implemented.
+Tests: `rebuild/test/native-pending.browser.mjs`; the existing native-caret
+regression now requires source retention for supported emphasis changes.
+
+A separate static startup trace shows a branch reserving five font records,
+then registering a face/charset from a LOGFONT buffer at the next index. The
+Tibetan-group branch also builds five entries before that registration. The
+face buffer's population and later loaded-font remapping remain unverified;
+slot 5 must not be treated as a universal font name. This trace does not justify
+changing imported-file defaults or enabling font-switch synthesis.

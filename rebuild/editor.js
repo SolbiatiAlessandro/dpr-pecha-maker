@@ -385,12 +385,12 @@ export class VisualEditor {
         }
         return;
       }
+      if (!html && !data.files?.length && plain && this.nativeTextEdit?.(plain)) return;
       if (!html && !data.files?.length && plain && this.pendingTypingStyle()) {
         this.beforeChange?.();
         this.replaceAcrossPages({text:plain,force:true,...this.typingFormat()});
         return;
       }
-      if (!html && !data.files?.length && plain && this.nativeTextEdit?.(plain)) return;
       const safeHTML = html ? this.textOnlyPaste(html) : '';
       if (this.spansPages() || safeHTML.includes('data-hard-shad="true"')) {
         this.beforeChange?.();

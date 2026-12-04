@@ -2,7 +2,7 @@ import {sanitizeHTML, primaryFont} from './document.js';
 import {nativeGlyphAttribute} from './native-glyphs.js';
 import {styleDetachedText} from './dpr-settings.js';
 import {nativeFormatCodes,nativeCaretBoundary} from './native-format-codes.js';
-import {nativeTextInsertion,nativeTextDeletion,nativeTextReplacement} from './native-body-edit.js';
+import {nativeTextInsertion,nativeStyledTextInsertion,nativeTextDeletion,nativeTextReplacement} from './native-body-edit.js';
 
 const properties = [['font','FN','Font name'],['size','FS','Font size'],['bold','FB','Bold'],
   ['italic','FI','Italic'],['underline','FU','Underline'],['strike','FO','Strikeout'],['color','FC','Font color']];
@@ -97,16 +97,19 @@ export class FormatNavigation {
   reset(){this.cursor=null;}
   prepare(inputType,text) {
     const e=this.editor,c=this.cursor;
-    if(!e.doc.nativeBody||e.composing||e.composition||e.rendering||e.lockedKeyboard||e.pendingTypingStyle()||e.typeover)return null;
+    if(!e.doc.nativeBody||e.composing||e.composition||e.rendering||e.lockedKeyboard||e.typeover)return null;
+    const pending=e.pendingTypingStyle();
+    if(pending&&inputType!=='insertText')return null;
     const selection=e.selection();
     if(!selection)return;
     const doc={...e.doc,html:e.collect()};let next;
     if(compare(selection.anchor,selection.focus)!==0){
+      if(pending)return null;
       next=nativeTextReplacement(doc,selection.anchor,selection.focus,inputType==='insertText'?text:'');
     }else{
       const tokenId=c?.nativeTokenId&&c.doc===e.doc&&c.signature===signatureOf(doc)&&compare(selection.focus,c.mark)===0?c.nativeTokenId:nativeCaretBoundary(doc,selection.focus,sanitizeHTML);
       if(!tokenId)return;
-      next=inputType==='insertText'?nativeTextInsertion(doc,tokenId,text):nativeTextDeletion(doc,tokenId,inputType==='deleteContentBackward'?-1:1);
+      next=inputType==='insertText'?(pending?nativeStyledTextInsertion(doc,tokenId,text,pending):nativeTextInsertion(doc,tokenId,text)):nativeTextDeletion(doc,tokenId,inputType==='deleteContentBackward'?-1:1);
     }
     return next?{next,selection}:null;
   }
