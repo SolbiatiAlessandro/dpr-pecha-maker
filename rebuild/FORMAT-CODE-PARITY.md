@@ -750,3 +750,29 @@ continue to use the already-known current record. Tests:
 `rebuild/test/pending-font-switch.browser.mjs` (18 browser cases), including
 source index zero, target slot five, CP1252 input, both Paste paths, native
 round trips and a mixed Tibetan/Western PDF.
+
+### Selected size commands (2026-12-04)
+
+Forty bounded checks executed the original selected-size branch, end-size
+scanner, command insertion and selected-opcode removal. With synthetic line and
+style caches, a 72-DPI identity MulDiv and substituted memmove, the code inserts
+FS at the earlier endpoint, restores the size active strictly before the later
+endpoint (including EOF), and removes only interior FS records. Other commands
+and forward/backward endpoint order survive. These are seeded CPU checks, not
+Windows Font-dialog or rendering verification.
+
+Size-only toolbar and Font-dialog edits now retain native source for unique
+whole-glyph/grapheme endpoints in one logical paragraph and one persistent font.
+Interior size commands are replaced; unrelated bytes, aliases, IDs and font
+records survive. New command IDs exceed the original maximum. Selection direction,
+Undo/Redo, web save and PXC/PXP round trips are covered. Explicit mapped Tibetan
+sizes convert between stored native points and displayed points; a paragraph may
+span multiple visual pages.
+
+Ambiguous endpoints, implicit legacy sizes, partial graphemes, stacked/structural
+records, multiple font records in the range, cross-paragraph ranges, fractional
+native sizes and combined formatting properties retain the existing web fallback.
+The implementation does not extend native command affinity to a subsequent size
+edit at a newly ambiguous boundary. Runtime screenshot comparison, cache/default
+font semantics and the full Font-dialog state machine remain OPEN.
+Test: `rebuild/test/selection-size.browser.mjs`.

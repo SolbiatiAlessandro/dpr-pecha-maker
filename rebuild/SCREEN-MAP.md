@@ -209,3 +209,11 @@ size when switching to Western text. Eighteen browser cases cover source/target
 indices, encoding, Undo, exports, pagination/PDF and mobile. Thirty bounded
 original lookup checks support face+charset identity; original Windows UI state,
 font availability and runtime parity remain OPEN.
+
+Selected size: size-only toolbar/Font-dialog changes now preserve retained native
+records for unambiguous glyph/grapheme ranges in one paragraph and font, including
+ranges across visual pages. Interior FS records are replaced and the end size is
+restored; other formatting/aliases and selection direction survive. Thirteen
+browser cases cover Undo, exports, guarded fallback, Tibetan pagination/PDF and
+mobile. Forty seeded original-code checks support this narrow transaction; all
+original Windows verification gates remain OPEN.

@@ -80,6 +80,41 @@ export function nativeStyledTextInsertion(doc,tokenId,text,style) {
   return projectTransaction(doc,{...source,tokens},after[0]?.id??tokenId);
 }
 
+// Size-only selection formatting follows the original selected FS transaction:
+// capture the end size, bracket the range, then remove its old FS records.
+// Retain only unambiguous whole-glyph/grapheme ranges in one ordinary paragraph
+// and one persistent font. Other selections use the visual editor's fallback.
+export function nativeSelectedSize(doc,anchor,focus,value) {
+  if(!anchor||!focus||anchor.block!==focus.block||anchor.offset===focus.offset||typeof Intl.Segmenter!=='function')return null;
+  const [start,end]=anchor.offset<focus.offset?[anchor,focus]:[focus,anchor];
+  const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
+  const startId=nativeCaretBoundary(doc,start,sanitizeHTML),endId=nativeCaretBoundary(doc,end,sanitizeHTML);
+  if(!startId||!endId)return null;
+  const from=boundaryIndex(source,startId),to=boundaryIndex(source,endId);if(from<0||to<=from)return null;
+  const host=document.createElement('div');host.innerHTML=doc.html;
+  const text=host.children[start.block]?.textContent;if(text===undefined)return null;
+  const edges=new Set([text.length,...[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text)].map(p=>p.index)]);
+  if(!edges.has(start.offset)||!edges.has(end.offset))return null;
+  let font=0,size=source.size,storedSize=false;
+  for(const t of source.tokens.slice(0,from)){
+    if(t.bytes[0]!==17)continue;
+    if(t.bytes[1]===32)font=t.bytes[2];
+    if(t.bytes[1]===33){size=t.bytes[3]+256*t.bytes[4];storedSize=true;}
+  }
+  const selected=source.tokens.slice(from,to);
+  if(selected.some(t=>t.bytes[0]<32&&(t.bytes[0]!==17||t.bytes[1]<32||t.bytes[1]>38||t.bytes[1]===32&&t.bytes[2]!==font)))return null;
+  const legacy=Pxp.legacyFontName(source.fonts[font].name,LEGACY_TABLE)!==null;
+  if(legacy&&!storedSize)return null;
+  const match=/^([0-9]+(?:\.[0-9]+)?)(pt|px)$/.exec(value||'');if(!match)return null;
+  const pt=+match[1]*(match[2]==='px'?.75:1),nativeSize=pt/(legacy?.75:1);
+  if(pt<4||pt>144||Math.abs(nativeSize-Math.round(nativeSize))>.001)return null;
+  for(const t of selected)if(t.bytes[0]===17&&t.bytes[1]===33)size=t.bytes[3]+256*t.bytes[4];
+  let id=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);if(id+2>9999999999)return null;
+  const fs=n=>({id:'n'+(++id),bytes:[17,33,127,n&255,n>>8,17]});
+  const tokens=[...source.tokens.slice(0,from),fs(Math.round(nativeSize)),...selected.filter(t=>!(t.bytes[0]===17&&t.bytes[1]===33)),fs(size),...source.tokens.slice(to)];
+  return projectTransaction(doc,{...source,tokens},startId);
+}
+
 // Shared transaction projection: the source, rendered body and navigation
 // bookmark must agree before any editor state changes.
 function projectTransaction(doc,candidate,tokenId) {

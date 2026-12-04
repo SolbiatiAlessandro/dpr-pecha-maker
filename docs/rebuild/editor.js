@@ -1,6 +1,7 @@
 import {fitEndLabels,copyEndLabels} from './end-labels.js';
 import {importRTF} from './rtf-import.js';
 import {exportRTF} from './rtf-export.js';
+import {nativeSelectedSize} from './native-body-edit.js';
 import {sliceNativeGlyphClipboard} from './native-glyphs.js';
 import {positionPageNumber,copyPageNumber} from './page-number.js';
 import {layoutRinchen} from './rinchen-layout.js';
@@ -1510,6 +1511,13 @@ export class VisualEditor {
     const s = this.selection() || this.savedSelection;
     if (!s) return;
     this.restore(s);
+    if(s.start!==s.end&&Object.keys(properties).length===1&&properties.fontSize){
+      const next=nativeSelectedSize(this.doc,s.anchor,s.focus,properties.fontSize);
+      if(next){
+        this.doc.html=next.html;this.doc.nativeBody=next.nativeBody;
+        this.render(this.doc,s);this.onChange();return;
+      }
+    }
     if (s.start === s.end) {
       const style=this.caretTypingStyle();
       if(!style)return;
