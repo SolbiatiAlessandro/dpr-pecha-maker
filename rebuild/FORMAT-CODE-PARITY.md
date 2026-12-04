@@ -581,3 +581,34 @@ still reports the approximation. File import and both RTF clipboard MIME types
 share the reader. Ten browser cases cover these behaviors, menu paste, one-step
 undo/redo, web/native/RTF round trips, Tibetan pagination/PDF and mobile.
 Tests: `test/rtf-distributed.test.js`, `rebuild/test/rtf-distributed.browser.mjs`.
+
+## Original RTF image serialization
+
+34 bounded original-code checks extend the serializer fixture through its image
+getter and PNG hex loop. Synthetic asset and placement tables establish that a
+16-bit placement index selects an asset, and the stored bytes are emitted as an
+uppercase PNG picture group. Repeated references emit repeated groups. The path
+does not add picture goals, scale, baseline, side spacing, Tibetan adjustment or
+Ignore DPI controls; varying those placement fields leaves the output unchanged.
+The PNG's own density bytes remain intact. This is original-code evidence with
+substituted allocation/formatting and seeded tables, not a Windows export capture.
+
+The getter returns null without setting its output length for disabled images or
+an out-of-range placement. The full serializer was deliberately not run on that
+inconsistent state; no malformed-document error behavior is claimed. Stored image
+bytes are not revalidated by this bounded export path. The web importer still
+validates PNGs and rejects corrupt file imports before replacing the document.
+
+31 generated serializer outputs pass reader checks, including invalid-payload
+reporting. Twelve browser acceptance cases cover the corresponding synthetic
+PNG-only RTF form: per-axis density, absent/unitless density, repeated assets,
+surrounding styles, web/native/RTF round trips, image adjustment and undo, both
+event and menu paste, invalid-data rejection, Tibetan pagination/PDF and mobile.
+No parser change was required for this subset. Physical size without density uses
+the existing web 96 DPI default; the original receiver's default is unverified.
+
+The web exporter intentionally retains its existing explicit physical size and
+baseline output. Source placement settings omitted by an original RTF export
+cannot be recovered; users should keep the native/full web document. Original
+runtime screenshots, OS clipboard publication and exact image rendering remain
+open. Test: `rebuild/test/native-rtf-images.browser.mjs`.
