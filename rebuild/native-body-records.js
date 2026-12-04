@@ -11,7 +11,7 @@ export function normalizeNativeBody(value,doc,sanitize) {
   try {
     const warnings=new Set(),html=bodyHTML({body:parsed.bytes,fonts:parsed.fonts,fontCharsets:parsed.fontCharsets},{size:parsed.source.size},warnings,{lines:[]});
     if([...warnings].some(w=>w!=='Text without a stored size uses the receiving document body size.'))return null;
-    // A native full-file reopen uses the 12pt fallback for unstored sizes.
+    // Our full-file importer uses a 12pt fallback for unstored sizes.
     // Keep the existing exporter responsible for making a nondefault inherited
     // size explicit, rather than retaining a stream that would reopen smaller.
     if(parsed.source.size!==12&&warnings.has('Text without a stored size uses the receiving document body size.'))return null;

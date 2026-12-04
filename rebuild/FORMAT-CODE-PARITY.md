@@ -656,3 +656,34 @@ line breaks and Hard Shad use the pending style; delayed menu paste detects a
 new formatting choice. Intentional source zero-width characters are preserved.
 This fixes a reproduced web defect, not an assertion of exact native pending
 format equivalence. Test: `rebuild/test/pending-format.browser.mjs`.
+
+## Initial layout style cache: bounded reference
+
+37 additional original-code checks execute the initial layout-cache prefix,
+followed by the existing caret refresh, and a separate later-cache write slice.
+When rebuilding from byte zero, the prefix clears its first style record and
+sets line 1, normal weight, no emphasis, black, font-table slot 5 and an 11pt
+height converted through the device DPI. A leading FN/FS record has not yet been
+consumed at byte zero. Checks use 72, 96, 120, 144 and 192 DPI with a substituted
+signed, rounded MulDiv. A nonzero line offset resumes the existing cache;
+the separately executed later-cache write copies the supplied font, height,
+weight, emphasis and color into its new record.
+
+This corrects a possible interpretation of the earlier seeded scanner tests:
+their font-zero/18pt or other supplied caches were inputs, not discovered native
+initial defaults. Font-table slot 5 is an index, not an established font name.
+The initial prefix stops before GDI font creation. Font-table population,
+allocation, complete line breaking, subsequent glyph consumption, pending-state
+transitions and Windows runtime behavior remain unverified. The later write
+slice does not establish when a cache boundary is selected.
+
+The web importer has a distinct source contract: implicit font zero and the
+receiving document size. Its whole unstyled replacement optimization remains
+limited to a 12pt source and writes explicit FN0/FS12. The cache finding does
+not justify substituting FN5/FS11 into arbitrary imported files. Three browser
+acceptance cases verify that unstored 11pt/18pt imports omit byte provenance,
+export explicit sizes, and retain visible size through replacement and Undo,
+plus preservation and native export of an explicit slot-five,
+11pt source. Unsupported whole replacement drops byte provenance and retains
+editable web content. These checks do not establish original typing parity.
+Test: `rebuild/test/empty-replacement.browser.mjs` (16 cases total).

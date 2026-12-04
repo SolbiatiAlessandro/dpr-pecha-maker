@@ -117,7 +117,8 @@ export function nativeTextReplacement(doc,anchor,focus,text) {
   }
   const result=nativeSelectedDeletion(source,from,to);if(!result)return null;
   if(!result.tokens.length){
-    // Only an unstyled stream has an unambiguous implicit font/size here.
+    // This importer contract is limited to unstyled font-zero/12pt source.
+    // It does not model the original layout cache initializer (see parity notes).
     // Original empty-body input writes FN and FS before inserting text. Rich
     // selections and pending formatting need state this transaction lacks.
     if(!text||source.size!==12||source.tokens.some(t=>t.bytes[0]<32&&![10,13].includes(t.bytes[0])))return null;

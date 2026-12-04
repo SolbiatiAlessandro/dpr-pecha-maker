@@ -182,3 +182,12 @@ saved text or creating an empty Undo step. Mixed selections still apply only
 changed properties. Locked Keyboard font settings remain separate. Coverage:
 font-dialog-pending.browser.mjs, including native exports, Tibetan PDF and mobile.
 Original Windows dialog initialization and full pending-state equivalence remain OPEN.
+
+Initial style-cache reference: 37 bounded original-code checks now distinguish
+cache initialization from previously seeded scanner inputs. The first cache
+uses slot 5/11pt before GDI; this does not establish loaded-font identity or
+post-selection typing state. Web import/export defaults remain a separate
+contract. The 16-case empty-replacement suite covers unstored 11pt/18pt imports,
+explicit-size export, guarded replacement/Undo and explicit slot-five source
+preservation. Full cache formation, pending transitions and Windows runtime
+remain OPEN. See FORMAT-CODE-PARITY.md for scope.
