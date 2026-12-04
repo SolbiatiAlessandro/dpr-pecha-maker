@@ -948,8 +948,9 @@ shortcuts below, a changed logical selection,
 source changes or document replacement. Save/reopen and Undo/Redo retain source
 bytes but do not serialize or revive these hints. Fresh ambiguous boundaries,
 including a new selection at the beginning of formatting commands, keep the
-existing fallback. Text insertion/deletion inference is unchanged; no general
-command affinity is guessed. All previous format-value/range guards still apply.
+existing fallback. The deletion-only extension below can consume known endpoints;
+text insertion inference is unchanged. No general command affinity is guessed.
+All previous format-value/range guards still apply.
 
 Fifteen cases in `rebuild/test/format-selection-affinity.browser.mjs` cover
 repeated source bytes, bracket restoration, direction, Apply/Cancel, toolbar
@@ -980,3 +981,35 @@ Control+B/U keyboard input, synthetic Control/Meta+T and Meta/modifier dispatch,
 composition guards, movement invalidation, Cancel/no-op history, direction,
 native exports and Tibetan print/mobile. Browser-reserved shortcuts are tested
 through page dispatch where necessary, not claimed as OS interception.
+
+
+### Deleting a previously formatted selection (2026-12-04)
+
+Thirty new seeded sequences run original selection formatting followed by original
+selected deletion and cleanup: 24 use two formatting transactions, and six check
+one-format interior/EOF/Tibetan-byte ranges in both directions. Returned format
+endpoints remain usable for deletion. Cleanup can leave FC black, FB off and FS
+restorers even after their selected glyphs disappear; it is not a general minimal
+command normalizer. Visible EOF with restoring commands is still an interior
+source boundary, so it uses cleanup rather than raw EOF truncation.
+
+These checks use synthetic caches and ChooseFont fields, 72-DPI substitutions,
+actual deletion memmove and a stubbed non-body UI updater. They do not establish
+Windows keyboard/Cut dispatch or rendering. The larger Tibetan fixture needed
+a higher bounded instruction cap. Synthetic ASCII input/output fixtures for24
+sequences are public test data, with no binary code or private document content.
+
+Backspace/Delete and Cut now consume a preceding formatting transaction's known
+endpoints when source signature, logical positions and grapheme/range guards
+match. Plain deletion keys and Control/Meta+X retain hints until the eligible
+handler runs. Its existing deletion/cleanup/projected-caret transaction commits
+once, then clears the formatting hint. Clipboard serialization still precedes
+Cut. Subsequent collapsed editing uses the existing source-caret transaction.
+
+Nonempty typing or paste replacement does not use these hints. Fresh ambiguous
+selections, invalid/stale hints, pointer/reopen changes, composition, Locked
+Keyboard and Typeover keep existing fallback rules. No new generic affinity
+inference is introduced. Fifteen browser cases include24 byte/caret fixture
+comparisons, both deletion keys/directions, Cut/menu/key dispatch, Undo/Redo,
+negative guards, EOF, native exports, Tibetan pagination/PDF and mobile:
+`rebuild/test/formatted-selection-delete.browser.mjs`. Windows runtime stays OPEN.

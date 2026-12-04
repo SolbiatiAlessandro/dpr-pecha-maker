@@ -277,12 +277,15 @@ function encodeInsertion(source,at,text,idSource=source,fontOverride=null) {
 // Compose selected deletion/cleanup and insertion at its surviving boundary.
 // New Unicode text must round-trip in the font active before that boundary;
 // pending browser formatting invalidates provenance before reaching this path.
-export function nativeTextReplacement(doc,anchor,focus,text) {
+export function nativeTextReplacement(doc,anchor,focus,text,affinity=null) {
   if(typeof text!=='string'||text.length>256||/[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(text)||typeof Intl.Segmenter!=='function')return null;
   if(!anchor||!focus||anchor.block===focus.block&&anchor.offset===focus.offset)return null;
   const [start,end]=anchor.block<focus.block||anchor.block===focus.block&&anchor.offset<focus.offset?[anchor,focus]:[focus,anchor];
-  const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
-  const startId=nativeCaretBoundary(doc,start,sanitizeHTML),endId=nativeCaretBoundary(doc,end,sanitizeHTML);
+  // Deletion can consume endpoints returned by a preceding format transaction.
+  // Replacement typing still requires the existing unique-boundary contract.
+  const known=text===''&&affinity?selectedSourceRange(doc,anchor,focus,affinity):null;
+  const source=known?.source||normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
+  const startId=known?.startId||nativeCaretBoundary(doc,start,sanitizeHTML),endId=known?.endId||nativeCaretBoundary(doc,end,sanitizeHTML);
   if(!startId||!endId)return null;
   const from=boundaryIndex(source,startId),to=boundaryIndex(source,endId);
   if(from<0||to<=from)return null;

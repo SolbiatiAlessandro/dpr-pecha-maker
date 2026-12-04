@@ -289,3 +289,13 @@ Composition and unrelated keys still invalidate hints. Fourteen browser cases
 cover keyboard input/page dispatch, Undo, native exports and Tibetan print.
 Reserved OS/browser delivery and original Windows accelerator/runtime behavior
 remain separate open verification gates.
+
+
+Deletion after formatting: Backspace/Delete and Cut can consume known source
+endpoints from a preceding native formatting edit. Cleanup, clipboard-before-Cut,
+source-caret placement and one Undo step are preserved. Control/Meta+X keeps the
+hint until Cut; typing/paste replacements do not gain this path. Fresh ambiguous
+or stale selections and unsupported modes still fall back. Fifteen browser cases
+include24 original-output fixtures;30 new original seeded format/delete sequences
+verify body cleanup, including retained restorers. Original key/Cut runtime and
+OS clipboard delivery remain OPEN.

@@ -105,7 +105,8 @@ export class FormatNavigation {
     const doc={...e.doc,html:e.collect()};let next;
     if(compare(selection.anchor,selection.focus)!==0){
       if(pending)return null;
-      next=nativeTextReplacement(doc,selection.anchor,selection.focus,inputType==='insertText'?text:'');
+      const replacement=inputType==='insertText'?text:'';
+      next=nativeTextReplacement(doc,selection.anchor,selection.focus,replacement,replacement===''?e.selectedFormatAffinity(selection):null);
     }else{
       const tokenId=c?.nativeTokenId&&c.doc===e.doc&&c.signature===signatureOf(doc)&&compare(selection.focus,c.mark)===0?c.nativeTokenId:nativeCaretBoundary(doc,selection.focus,sanitizeHTML);
       if(!tokenId)return;
@@ -116,6 +117,7 @@ export class FormatNavigation {
   commit({next,selection}) {
     const e=this.editor;
     e.beforeChange?.(selection);
+    e.formatSelection=null;
     e.doc.html=next.html;e.doc.nativeBody=next.nativeBody;
     e.render(e.doc,{anchor:next.mark,focus:next.mark});e.onChange();
     this.cursor={signature:signatureOf(e.doc),index:next.index,mark:next.mark,events:next.events,doc:e.doc,nativeTokenId:next.nativeTokenId};
