@@ -409,3 +409,13 @@ control-byte instruction checks support the repair, with guide§5.3.5 as referen
 Empty placeholders, native transactions and image routes retain their handling.
 The Tibetan PDF retains its blank line,80 glyphs and folio41. Original Windows
 runtime/current-font/CRLF-pair and geometry verification remain OPEN.
+
+
+Explicit soft breaks now participate in pagination, including leading, repeated,
+trailing and blank-only lines. A one-line page no longer overflows a leading BR
+plus the first glyph or splits CD into separate pages unnecessarily. Logical
+BR ordinals preserve source content; typing, returns, plain/rich paste and composition
+in split paragraphs retain those breaks instead of browser placeholder cleanup.
+The break-pagination suite checks page geometry, caret/history, nested typography,
+Tibetan/emoji clusters, native exports/glyphs, Wrap and a four-sheet Tibetan PDF.
+Original Windows runtime, GDI metrics and print equivalence remain OPEN.

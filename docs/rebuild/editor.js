@@ -158,13 +158,14 @@ function bookmark(editors, node, position) {
   }
   return null;
 }
-function bookmarkedPoint(editors, mark) {
+function bookmarkedPoint(editors, mark, preferFollowing = false) {
   const group = blocks(editors)[mark?.block];
   if (!group) return null;
   let at = mark.offset, breaks = mark.breaks;
   for (const p of group) {
     const count = p.querySelectorAll('br').length;
-    if (at < p.textContent.length || (at === p.textContent.length && (breaks === undefined || breaks <= count)))
+    const following = preferFollowing && p !== group.at(-1) && at === p.textContent.length && breaks === count;
+    if (!following && (at < p.textContent.length || (at === p.textContent.length && (breaks === undefined || breaks <= count))))
       return { editor: p.closest('.page-editor'), point: point(p, at, breaks) };
     at -= p.textContent.length;
     if (breaks !== undefined) breaks -= count;
@@ -204,8 +205,8 @@ function fragmentAt(p, start, end) {
   }
   return copy;
 }
-// Editing ranges include BR positions; pagination's text-only slices above
-// intentionally use a separate boundary policy. Trim a clone to retain runs.
+// Editing and explicit-break pagination ranges include BR ordinals.
+// Trim a clone to retain enclosing inline styles.
 function fragmentBetween(p, start, end, retainGlyphs=false) {
   const copy = p.cloneNode(true), r = document.createRange();
   if(retainGlyphs)sliceNativeGlyphClipboard(copy,start?.offset??0,end?.offset??p.textContent.length);
@@ -269,9 +270,11 @@ export class VisualEditor {
       const selection = getSelection(), range = selection.rangeCount ? selection.getRangeAt(0) : null;
       const selectedAtom = range && !selection.isCollapsed &&
         [...root.querySelectorAll(inlineAtom)].some(image => range.intersectsNode(image));
-      if ((this.lockedKeyboard || this.pendingTypingStyle() || this.spansPages() || this.spansOrdinaryParagraphs() || selectedAtom || selectedNativeGlyphs(root)) && this.replaceAcrossPages({ text: "\u200b", notify: false, force: true, ...this.typingFormat() })) {
+      if ((this.lockedKeyboard || this.pendingTypingStyle() || this.spansPages() || this.spansOrdinaryParagraphs() || this.inBreakContinuation() || selectedAtom || selectedNativeGlyphs(root)) && this.replaceAcrossPages({ text: "\u200b", notify: false, force: true, ...this.typingFormat() })) {
         const end = this.selection().focus;
-        this.restore({ anchor: { ...end, offset: end.offset - 1 }, focus: end });
+        // Select the staged character in its own editing host, rather than
+        // the equivalent end-of-previous-page point after a BR.
+        this.restore({ anchor: { ...end, offset: end.offset - 1 }, focus: end }, true);
         this.doc.html = original.html;
         original.bridged = true;
         original.candidate = "";
@@ -309,17 +312,17 @@ export class VisualEditor {
           return;
         }
       }
-      if (this.pendingTypingStyle() && ['insertParagraph','insertLineBreak'].includes(e.inputType)) {
-        const style={...this.pendingTypingStyle()};
+      if ((this.pendingTypingStyle() || this.inBreakContinuation()) && ['insertParagraph','insertLineBreak'].includes(e.inputType)) {
+        const style=this.pendingTypingStyle() && {...this.pendingTypingStyle()};
         e.preventDefault();
         this.replaceAcrossPages({text:'\n',soft:e.inputType==='insertLineBreak',force:true,...this.typingFormat()});
-        this.pendingFormat={doc:this.doc,html:this.doc.html,mark:{...this.selection().focus},style};
+        if (style) this.pendingFormat={doc:this.doc,html:this.doc.html,mark:{...this.selection().focus},style};
         this.onSelection?.();
         return;
       }
       if (this.deleteInlineAtCaret(e)) return;
       if (this.typeoverInput(e)) return;
-      if ((this.lockedKeyboard || this.pendingTypingStyle()) && ['insertText','insertReplacementText'].includes(e.inputType) && e.data) {
+      if ((this.lockedKeyboard || this.pendingTypingStyle() || this.inBreakContinuation()) && ['insertText','insertReplacementText'].includes(e.inputType) && e.data) {
         e.preventDefault();
         this.replaceAcrossPages({text:e.data,force:true,...this.typingFormat()});
         return;
@@ -409,9 +412,9 @@ export class VisualEditor {
         return;
       }
       const safeHTML = html ? this.textOnlyPaste(html) : '';
-      if (this.spansPages() || safeHTML.includes('data-hard-shad="true"')) {
+      if (this.spansPages() || this.inBreakContinuation() || safeHTML.includes('data-hard-shad="true"')) {
         this.beforeChange?.();
-        this.replaceAcrossPages(html ? { html: safeHTML, force: true } : { text: plain });
+        this.replaceAcrossPages(html ? { html: safeHTML, force: true } : { text: plain, force: true });
         return;
       }
       // insertHTML emits input without a beforeinput checkpoint in Chromium.
@@ -779,6 +782,14 @@ export class VisualEditor {
     const first = pages.find((p) => p.contains(r.startContainer));
     const last = pages.find((p) => p.contains(r.endContainer));
     return !!first && !!last && first !== last;
+  }
+  inBreakContinuation() {
+    const s = getSelection();
+    if (!s.rangeCount || !s.isCollapsed) return false;
+    // A split BR is real source content even when Chromium treats it as an
+    // empty/trailing placeholder in an individual contenteditable page.
+    const group = blocks(this.editors()).find(parts => parts.some(p => p.contains(s.anchorNode)));
+    return !!group && group.length > 1 && group.some(p => p.querySelector('br'));
   }
   spansOrdinaryParagraphs(selection = this.selection()) {
     if (!selection?.anchor || !selection.focus || selection.anchor.block >= selection.focus.block) return false;
@@ -1177,7 +1188,7 @@ export class VisualEditor {
     if (current) { this.savedSelection = current; return; }
     this.restore();
   }
-  restore(s = this.savedSelection) {
+  restore(s = this.savedSelection, preferFollowing = false) {
     if (!s) return;
     let editors = this.editors();
     const find = (at) => {
@@ -1188,14 +1199,14 @@ export class VisualEditor {
         at -= len;
       }
     };
-    let a = bookmarkedPoint(editors, s.anchor) || find(s.start),
+    let a = bookmarkedPoint(editors, s.anchor, preferFollowing) || find(s.start),
       b = bookmarkedPoint(editors, s.focus) || find(s.end);
     if (!a || !b) return;
     a.editor.focus({ preventScroll: true });
     // Leaving a toolbar field may commit formatting and replace the editor
     // DOM synchronously. Resolve the logical bookmarks again after focus.
     editors = this.editors();
-    a = bookmarkedPoint(editors, s.anchor) || find(s.start);
+    a = bookmarkedPoint(editors, s.anchor, preferFollowing) || find(s.start);
     b = bookmarkedPoint(editors, s.focus) || find(s.end);
     if (!a || !b) return;
     getSelection().setBaseAndExtent(...(s.backward ? b.point : a.point), ...(s.backward ? a.point : b.point));
@@ -1551,7 +1562,29 @@ export class VisualEditor {
         empty = false;
         continue;
       }
-      const count = p.textContent.length;
+      // A BR consumes a line but no text offset. Include it in the search
+      // space, otherwise leading/blank breaks force an overflowing first glyph
+      // and trailing breaks cannot be moved to the next page at all.
+      let layoutText = p.textContent, breakOffsets = [];
+      if (p.querySelector('br')) {
+        layoutText = '';
+        const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+          {acceptNode: n => n.nodeType === Node.TEXT_NODE || n.nodeName === 'BR'
+            ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP});
+        while (walk.nextNode()) {
+          if (walk.currentNode.nodeName === 'BR') {
+            breakOffsets.push(layoutText.length); layoutText += '\n';
+          } else layoutText += walk.currentNode.data;
+        }
+      }
+      const count = layoutText.length;
+      const mark = at => {
+        const breaks = breakOffsets.filter(index => index < at).length;
+        return {offset: at - breaks, breaks};
+      };
+      const fragment = (start, end) => breakOffsets.length
+        ? fragmentBetween(p, start ? mark(start) : null, end < count ? mark(end) : null)
+        : fragmentAt(p, start, end);
       p.remove();
       if (!count) {
         if (!empty) {
@@ -1567,7 +1600,7 @@ export class VisualEditor {
         hi = count;
       while (lo < hi) {
         const mid = Math.ceil((lo + hi) / 2),
-          part = fragmentAt(p, 0, mid);
+          part = fragment(0, mid);
         current.editor.append(part);
         const fits =
           part.offsetTop + part.getBoundingClientRect().height <=
@@ -1583,23 +1616,24 @@ export class VisualEditor {
       }
       if (lo === 0) lo = 1;
       if (lo < count) {
-        const text = p.textContent.slice(0, lo);
+        const text = layoutText.slice(0, lo);
         const boundary = Math.max(
           text.lastIndexOf(" "),
           text.lastIndexOf("་"),
           text.lastIndexOf("\t"),
+          text.lastIndexOf("\n"),
         );
         if (boundary > lo * 0.5) lo = boundary + 1;
       }
       // A page boundary must not split an emoji surrogate pair or a Tibetan
       // base/combining sequence, even in text with no word separators.
-      const boundaries = textBoundaries(p.textContent);
+      const boundaries = textBoundaries(layoutText);
       lo = boundaries.findLast((at) => at > 0 && at <= lo) || boundaries[1];
-      const first = fragmentAt(p, 0, lo);
+      const first = fragment(0, lo);
       current.editor.append(first);
       empty = false;
       if (lo < count) {
-        const rest = fragmentAt(p, lo, count);
+        const rest = fragment(lo, count);
         rest.dataset.continuation = "true";
         queue.unshift(rest);
         advance();

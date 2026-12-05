@@ -1331,3 +1331,18 @@ inline images, glyph identity, history/reopen, Wrap/Pecha, native export of the
 two retained returns and an80-glyph Tibetan PDF retaining its blank line.
 These are bounded guide/static and web consistency findings. Original runtime,
 post-deletion current font, CRLF semantics and exact layout remain OPEN.
+
+
+## Explicit-break pagination consistency
+
+Pagination searches text plus BR positions and retains each break by ordinal.
+Previously a leading BR forced an overflowing first glyph; blank-only/trailing
+breaks could not be split because they added no text offsets. A BR can now end a
+page fragment without moving or deleting source content. Grapheme boundaries
+remain intact, and logical insertion handles browser placeholder normalization
+in these continued paragraphs. Saved structure and native return/glyph export
+are checked alongside editing, history, Wrap and PDF geometry.
+
+The guide's fixed page line-height description supports the layout constraint;
+this is a web consistency repair, with no new original binary/runtime claim.
+Original page wrapping, current-font behavior and print fidelity remain OPEN.
