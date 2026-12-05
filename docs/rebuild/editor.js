@@ -295,7 +295,13 @@ export class VisualEditor {
     root.addEventListener("beforeinput", (e) => {
       if (this.composition || e.isComposing) return;
       const paragraphReplacement = (['insertText','insertReplacementText','insertParagraph','insertLineBreak'].includes(e.inputType) || e.inputType.startsWith('delete')) && this.spansOrdinaryParagraphs();
-      if (this.spansPages() || selectedNativeGlyphs(root) || paragraphReplacement) {
+      // Chromium can emit beforeinput but leave a selected trailing/blank
+      // BR untouched. Delete the logical range, including its BR ordinals.
+      const selection = getSelection();
+      const selectedBreakDeletion = e.inputType.startsWith('delete') &&
+        !selection.isCollapsed && selection.rangeCount &&
+        selection.getRangeAt(0).cloneContents().querySelector('br');
+      if (this.spansPages() || selectedNativeGlyphs(root) || paragraphReplacement || selectedBreakDeletion) {
         const changes = {
           insertText: { text: e.data || "" },
           insertReplacementText: { text: e.data || "" },

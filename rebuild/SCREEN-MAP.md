@@ -419,3 +419,10 @@ in split paragraphs retain those breaks instead of browser placeholder cleanup.
 The break-pagination suite checks page geometry, caret/history, nested typography,
 Tibetan/emoji clusters, native exports/glyphs, Wrap and a four-sheet Tibetan PDF.
 Original Windows runtime, GDI metrics and print equivalence remain OPEN.
+
+
+Deleting a selection that contains a soft break now uses its logical BR
+boundaries. Chromium previously emitted Delete beforeinput without removing
+selected trailing/blank-page breaks. Both keys and selection directions retain
+unselected text, breaks and styling, with history and native export coverage.
+This is a web consistency fix; original Windows runtime remains OPEN.

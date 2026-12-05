@@ -1346,3 +1346,15 @@ are checked alongside editing, history, Wrap and PDF geometry.
 The guide's fixed page line-height description supports the layout constraint;
 this is a web consistency repair, with no new original binary/runtime claim.
 Original page wrapping, current-font behavior and print fidelity remain OPEN.
+
+
+## Selected soft-break deletion
+
+A noncollapsed deletion containing BR now follows logical range replacement.
+The original-guide return-as-character rule (§5.3.5) provides the documented
+reference. Chromium was observed to emit beforeinput but leave selected trailing
+or blank-fragment BRs untouched; both selection directions and deletion keys
+are checked along with exact remaining returns, native glyph bytes, images,
+styles, history and Tibetan PDF/folio changes. Native transactions retain
+precedence. No new binary/runtime inference is made; Windows verification stays
+OPEN, including original selected-return and CRLF behavior.
