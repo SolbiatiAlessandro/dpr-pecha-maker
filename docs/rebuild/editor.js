@@ -737,32 +737,58 @@ export class VisualEditor {
     };
     if ((event.ctrlKey || event.metaKey) && ["Home", "End"].includes(event.key)) {
       const block = event.key === "Home" ? 0 : groups.length - 1;
-      move({ block, offset: event.key === "Home" ? 0 : length(groups[block]) });
+      move({ block, offset: event.key === "Home" ? 0 : length(groups[block]),
+        breaks: event.key === "Home" ? 0 : groups[block].reduce((n, p) => n + p.querySelectorAll("br").length, 0) });
       return;
     }
     if (event.ctrlKey || event.metaKey || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
     const backward = event.key === "ArrowLeft";
     const adjacent = () => {
-      const text = groups[focus.block].map((p) => p.textContent).join("");
+      const group = groups[focus.block], text = group.map(p => p.textContent).join("");
+      const breakOffsets = []; let at = 0;
+      for (const p of group) {
+        const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+          {acceptNode: n => n.nodeType === Node.TEXT_NODE || n.nodeName === 'BR'
+            ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP});
+        while (walk.nextNode()) {
+          if (walk.currentNode.nodeName === 'BR') breakOffsets.push(at);
+          else at += walk.currentNode.length;
+        }
+      }
+      const breaks = focus.breaks || 0, index = breaks - Number(backward);
+      // A sole BR in an otherwise empty logical paragraph is a placeholder,
+      // not an extra navigation stop (matching deletion handling).
+      if ((text.length || breakOffsets.length !== 1) && breakOffsets[index] === focus.offset)
+        return {...focus, breaks: breaks + (backward ? -1 : 1)};
       if (backward ? focus.offset > 0 : focus.offset < text.length) {
         const boundaries = textBoundaries(text);
         return { block: focus.block, offset: backward
           ? boundaries.findLast((at) => at < focus.offset)
-          : boundaries.find((at) => at > focus.offset) };
+          : boundaries.find((at) => at > focus.offset), breaks };
       }
       let block = focus.block + (backward ? -1 : 1);
       while (groups[block]?.[0].dataset.hardBreak) block += backward ? -1 : 1;
-      return groups[block] ? { block, offset: backward ? length(groups[block]) : 0 } : null;
+      return groups[block] ? { block, offset: backward ? length(groups[block]) : 0,
+        breaks: backward ? groups[block].reduce((n, p) => n + p.querySelectorAll("br").length, 0) : 0 } : null;
     };
     if (!s.isCollapsed && !event.shiftKey && this.spansPages()) {
       const sorted = this.selection();
       move(backward ? sorted.anchor : sorted.focus);
       return;
     }
-    if (event.shiftKey && this.spansPages()) {
+    // Native Shift-arrow can normalize a trailing-BR selection anchor.
+    const selectedBreak = !s.isCollapsed && s.getRangeAt(0).cloneContents().querySelector("br");
+    if (event.shiftKey && (this.spansPages() || selectedBreak)) {
       const target = adjacent();
       if (target) move(target);
       return;
+    }
+    // BRs have no text width, and Chromium can skip a trailing/blank one.
+    // Handle only an adjacent BR here; normal within-page text remains native.
+    if ((s.isCollapsed || event.shiftKey) && groups[focus.block].some(p => p.querySelector('br'))) {
+      const breakTarget = adjacent();
+      if (breakTarget?.block === focus.block && breakTarget.offset === focus.offset &&
+          breakTarget.breaks !== focus.breaks) { move(breakTarget); return; }
     }
     const page = pages.find((p) => p.contains(s.focusNode)), index = pages.indexOf(page);
     if (index < 0 || (backward ? index === 0 : index === pages.length - 1)) return;

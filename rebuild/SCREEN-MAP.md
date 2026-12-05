@@ -426,3 +426,10 @@ boundaries. Chromium previously emitted Delete beforeinput without removing
 selected trailing/blank-page breaks. Both keys and selection directions retain
 unselected text, breaks and styling, with history and native export coverage.
 This is a web consistency fix; original Windows runtime remains OPEN.
+
+
+Document Home/End targets include BR ordinals, so leading/trailing blank lines
+remain reachable. Left/right page navigation consumes adjacent BRs individually,
+and Shift-arrow keeps a selected trailing break in its anchor. Ordinary text
+within a page retains native movement. Navigation preserves document content,
+clipboard ranges, exports and print. Original Windows runtime remains OPEN.

@@ -1358,3 +1358,16 @@ are checked along with exact remaining returns, native glyph bytes, images,
 styles, history and Tibetan PDF/folio changes. Native transactions retain
 precedence. No new binary/runtime inference is made; Windows verification stays
 OPEN, including original selected-return and CRLF behavior.
+
+
+## Navigation through explicit returns
+
+The guide (§5.3.5) says the cursor stops at return codes. Web document-edge and
+cross-page navigation now carry BR ordinals as well as text offsets, preventing
+skipped leading/trailing/blank-fragment returns. Arrow traversal consumes each
+adjacent break once; Shift-arrow retains the original selection boundary when
+the selected range includes a BR. This also repairs browser normalization that
+dropped the final selected return from a copied backward range. Existing Home/End
+shortcuts are repaired, not asserted to be original Windows shortcut evidence.
+Native format/stack navigation and unchanged save/export/PDF paths are checked.
+Original keyboard dispatch, CRLF and runtime equivalence remain OPEN.
