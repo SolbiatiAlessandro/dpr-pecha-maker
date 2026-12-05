@@ -1,7 +1,7 @@
 import {sanitizeHTML, primaryFont} from './document.js';
 import {nativeGlyphAttribute} from './native-glyphs.js';
 import {styleDetachedText} from './dpr-settings.js';
-import {nativeFormatCodes,nativeCaretBoundary} from './native-format-codes.js';
+import {nativeFormatCodes,nativeCaretBoundary,nativeSourceMap} from './native-format-codes.js';
 import {nativeTextInsertion,nativeStyledTextInsertion,nativeTextDeletion,nativeTextReplacement} from './native-body-edit.js';
 
 const properties = [['font','FN','Font name'],['size','FS','Font size'],['bold','FB','Bold'],
@@ -90,11 +90,36 @@ export class FormatNavigation {
     editor.root.addEventListener('beforeinput',()=>this.reset());
     editor.root.addEventListener('keydown',e=>{
       if(['Control','Meta','Shift','Alt'].includes(e.key))return;
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.isComposing&&e.keyCode!==229)return;
       if(this.cursor?.nativeTokenId&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key.length===1||['Backspace','Delete'].includes(e.key)))return;
       if(!((e.ctrlKey||e.metaKey)&&['<','>',',','.'].includes(e.key)))this.reset();
     });
   }
   reset(){this.cursor=null;}
+  historyState(selection) {
+    const e=this.editor,c=this.cursor;
+    if(!e.doc.nativeBody||!selection||!c&&!e.formatSelection)return null;
+    const doc={...e.doc,html:e.collect()};
+    const signature=signatureOf(doc),affinity=e.selectedFormatAffinity(selection);
+    const cursor=c?.nativeTokenId&&c.doc===e.doc&&c.signature===signature&&
+      compare(selection.anchor,selection.focus)===0&&compare(selection.focus,c.mark)===0?
+      {nativeTokenId:c.nativeTokenId,mark:{...c.mark}}:null;
+    return cursor||affinity?{signature,cursor,affinity:affinity?{...affinity}:null}:null;
+  }
+  restoreHistoryState(state,selection) {
+    this.reset();const e=this.editor;e.formatSelection=null;
+    if(!state||!selection||state.signature!==signatureOf(e.doc))return;
+    const map=nativeSourceMap(e.doc,sanitizeHTML);if(!map)return;
+    const matches=(id,mark)=>map.positions.some(p=>p.nativeTokenId===id&&compare(p.mark,mark)===0);
+    const c=state.cursor;
+    if(c&&compare(selection.anchor,selection.focus)===0&&compare(selection.focus,c.mark)===0&&matches(c.nativeTokenId,c.mark)){
+      this.cursor={signature:state.signature,doc:e.doc,nativeTokenId:c.nativeTokenId,mark:{...c.mark},events:map.events,index:map.events.findIndex(x=>x.nativeTokenId===c.nativeTokenId)};
+    }
+    const a=state.affinity,[start,end]=compare(selection.anchor,selection.focus)<0?[selection.anchor,selection.focus]:[selection.focus,selection.anchor];
+    if(a&&compare(start,end)!==0&&a.signature===JSON.stringify(e.doc.nativeBody)&&matches(a.startId,start)&&matches(a.endId,end)){
+      e.rememberFormatSelection({selectionAffinity:{...a}},selection);
+    }
+  }
   prepare(inputType,text,typed=false) {
     const e=this.editor,c=this.cursor;
     if(!e.doc.nativeBody||e.composing||e.composition||e.rendering||e.lockedKeyboard||e.typeover)return null;

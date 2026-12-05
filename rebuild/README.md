@@ -1646,3 +1646,14 @@ the surviving records. Explicit source font/size and validated endpoints are
 required. Clipboard input, Tibetan/Unicode text, implicit defaults and uncertain
 selection positions retain their existing paths. Original Windows runtime
 verification remains open; see the parity notes for evidence and limits.
+
+
+### Continuing native edits after Undo and Redo
+
+History now restores a previously validated native insertion position or formatted
+selection, so the next supported edit can keep original source records. The saved
+position must match the restored document, token and visible selection. Moving
+the pointer or reopening a file still discards it. This context exists only in
+local history and is not included in saved documents or native exports.
+This repairs web Undo/Redo; the bundled original guide does not provide that
+feature, and Windows runtime parity remains unverified.

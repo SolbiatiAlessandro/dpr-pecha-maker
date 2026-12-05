@@ -1522,9 +1522,9 @@ This is confined to typed beforeinput. Plain/rich/menu clipboard paths keep thei
 existing behavior. Unicode input, legacy/Sambhota/nonzero-charsets, font changes,
 implicit defaults, pointer/reopen changes, composition, Typeover and Locked or
 pending typing styles do not acquire this new endpoint permission. Other unique
-native boundaries retain their previous contract. Restoring a document through
-history does not restore a hidden native insertion cursor; subsequent input at an
-ambiguous boundary can still fall back to visual editing.
+native boundaries retain their previous contract. The later history-context
+repair below restores previously validated native positions through Undo/Redo;
+unknown or invalidated boundaries still use visual fallback.
 
 Test: `rebuild/test/normal-formatted-replacement.browser.mjs`, including 12 clean
 synthetic original-result fixtures, keyboard events, source identities, history,
@@ -1534,3 +1534,30 @@ clipboard fallback. The original checks use synthetic caches and ChooseFont
 fields, intercepted UI calls, disabled repaint and a direct final byte insertion.
 Actual Windows event ordering, font registration, keyboard mapping and GDI output
 remain unverified; all Windows acceptance gates stay OPEN.
+
+
+### Native editing context through web history (2026-12-05)
+
+Web Undo/Redo now snapshots the validated native insertion position or selected
+formatting endpoints alongside its document and logical selection. Restoring a
+history entry first clears current native context, then requires the saved
+document signature, source projection, token identity and logical position to
+match. Font-catalog merging does not change these document/source checks.
+Menu, Control+Z and Meta+Z preserve context until history consumes it.
+
+Typing after Redo can therefore continue before the same native restoring
+commands, and Undo of a replacement can restore the formatted selection's exact
+source endpoints. Further formatting, deletion and a new typing branch remain
+source-preserving when their existing guards permit the operation. This does not
+create permissions for previously unsupported input or synthesize missing token
+positions. Pointer movement, stale signatures, different logical positions,
+missing token IDs and reopening a saved file still invalidate context. The extra
+state is session-local history data and is never written into document exports.
+
+This is a repair to the rebuild's existing history feature. The bundled guide
+explicitly says the original has no Undo/Redo, so these checks are not an original
+Windows history-equivalence claim. Prior native byte-transaction evidence is
+reused; no new binary experiment or Windows runtime capture is claimed.
+Test: `rebuild/test/native-history.browser.mjs`, with menu/keyboard, forward and
+backward ranges, repeated edits, branching, stale-context guards, exports and a
+mixed Tibetan/Western paginated PDF. Original runtime gates remain OPEN.

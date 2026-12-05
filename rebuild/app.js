@@ -63,7 +63,7 @@ const commandAvailable = command => (documentOpen || commandsWithoutDocument.has
 const checkpoint = (selection = editor.selection() || editor.savedSelection) => {
   if (!documentOpen) return;
   if (JSON.stringify(undo.at(-1)?.doc) === JSON.stringify(doc)) return;
-  undo.push({ doc: clone(doc), selection });
+  undo.push({ doc: clone(doc), selection, nativeEditing: formatNavigation.historyState(selection) });
   if (undo.length > 100) undo.shift();
   redo = [];
 };
@@ -416,7 +416,8 @@ function history(direction) {
   const from = direction === "undo" ? undo : redo,
     to = direction === "undo" ? redo : undo;
   if (!from.length) return;
-  to.push({ doc: clone(doc), selection: editor.selection() || editor.savedSelection });
+  const selection=editor.selection() || editor.savedSelection;
+  to.push({ doc: clone(doc), selection, nativeEditing: formatNavigation.historyState(selection) });
   const state = from.pop();
   const catalog = doc.fontCatalog;
   doc = state.doc;
@@ -426,6 +427,7 @@ function history(direction) {
   });
   editor.savedSelection = state.selection;
   editor.render(doc, state.selection);
+  formatNavigation.restoreHistoryState(state.nativeEditing,state.selection);
   dirty = true;
   updateStatus();
 }
