@@ -455,3 +455,11 @@ returns and across ordinary paragraphs. Unselected returns, the following
 caret position and each surviving run's typography remain intact. Ordinary
 text and empty placeholders keep their existing path; locked/pending formatting
 and automatic-page continuations remain supported. Windows runtime stays OPEN.
+
+
+Typeover resolves element-based caret positions at paragraph starts and after
+BRs, including automatic-page continuations. It replaces whole following
+graphemes while keeping real returns and format boundaries. A following
+image/Hard Shad/return stays intact and receives insertion before it. Native
+glyph survivors, pending/locked formatting and history are tested. Original
+Typeover/IME semantics remain OPEN; Unicode graphemes are a web adaptation.

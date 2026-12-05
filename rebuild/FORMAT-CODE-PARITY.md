@@ -1413,3 +1413,23 @@ advancing to configured stops; section 5.3.5 describes return caret stops.
 These references support source preservation, not exact Windows GDI geometry
 or selection/font affinity. Prior binary evidence is reused; no new original
 runtime or binary experiment is claimed. All original runtime gates stay OPEN.
+
+
+## Typeover at element-based caret positions
+
+A collapsed bookmark immediately after BR can point to an element instead of
+a text node. Typeover now resolves the following text run across automatic
+page fragments without crossing another return, paragraph or semantic atom.
+Paragraph-start element positions receive the same treatment. Ordinary
+format-boundary positions retain their existing insertion behavior.
+
+Normal text replacement keeps the existing browser run intact so consecutive
+keys continue overwriting; mapped-glyph survivors use logical replacement.
+When the next item is an image, Hard Shad or return, logical insertion preserves
+the caret's side of the prior BR. Locked/pending styles retain precedence.
+
+These tests establish consistent web caret representations, grapheme handling,
+native exports and history. The original resource/menu inventory supports
+Typeover availability, but original runtime character/format/IME affinity is
+unverified. No new binary or runtime experiment is claimed. Ordinary Insert
+mode beside a BR followed by an atom still needs a separate position repair.

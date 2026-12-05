@@ -619,8 +619,43 @@ export class VisualEditor {
   typeoverInput(event) {
     if (!this.typeover || this.overwriting || event.isComposing || event.inputType !== "insertText" || !event.data) return false;
     const s = getSelection();
-    if (!s.isCollapsed || !s.rangeCount || s.anchorNode?.nodeType !== Node.TEXT_NODE || !this.root.contains(s.anchorNode)) return false;
-    const startNode = s.anchorNode, originalOffset = s.anchorOffset;
+    if (!s.isCollapsed || !s.rangeCount || !this.root.contains(s.anchorNode)) return false;
+    let startNode = s.anchorNode, originalOffset = s.anchorOffset, elementCaret = false;
+    if (startNode.nodeType === Node.ELEMENT_NODE) {
+      // Paragraph-start and BR bookmarks can place the caret on an element.
+      // Resolve the next text run without crossing a return, paragraph or
+      // semantic atom. Ordinary format edges retain their existing behavior.
+      const paragraph = startNode.closest('p');
+      if (!paragraph) return false;
+      const prefix = document.createRange(); prefix.selectNodeContents(paragraph);
+      prefix.setEnd(startNode, originalOffset);
+      const visible = node => node.nodeName === 'BR' ||
+        node.nodeType === Node.TEXT_NODE && node.length ||
+        node.nodeType === Node.ELEMENT_NODE && node.matches(inlineAtom);
+      const walk = root => document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+        {acceptNode: node => visible(node) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP});
+      const before = walk(prefix.cloneContents()); let previous;
+      while (before.nextNode()) previous = before.currentNode;
+      if (previous && previous.nodeName !== 'BR') return false;
+      const group = blocks(this.editors()).find(parts => parts.includes(paragraph));
+      if (!group) return false;
+      for (const part of group.slice(group.indexOf(paragraph))) {
+        const tail = document.createRange(); tail.selectNodeContents(part);
+        if (part === paragraph) tail.setStart(startNode, originalOffset);
+        const next = walk(part);
+        while (next.nextNode()) if (tail.intersectsNode(next.currentNode)) {
+          if (next.currentNode.nodeType !== Node.TEXT_NODE || next.currentNode.parentElement.closest(inlineAtom)) {
+            // Insert at the boundary instead of consuming an atom/return.
+            // Native insertion beside an atom can move before the prior BR.
+            event.preventDefault();
+            return this.replaceAcrossPages({text:event.data,force:true,...this.typingFormat()});
+          }
+          startNode = next.currentNode; originalOffset = 0; elementCaret = true; break;
+        }
+        if (elementCaret) break;
+      }
+    }
+    if (startNode.nodeType !== Node.TEXT_NODE) return false;
     const start = textBoundaries(startNode.data).findLast(at => at <= originalOffset);
     let remaining = [...graphemes.segment(event.data)].length;
     const groups = blocks(this.editors()), mark = bookmark(this.editors(), startNode, originalOffset);
@@ -658,7 +693,7 @@ export class VisualEditor {
     s.setBaseAndExtent(startNode, start, node, end);
     this.overwriting = true;
     try {
-      if (!this.replaceAcrossPages({ text: event.data, force:this.lockedKeyboard||!!typing.textStyle, ...typing })) document.execCommand("insertText", false, event.data);
+      if (!this.replaceAcrossPages({ text: event.data, force:(elementCaret&&selectedNativeGlyphs(this.root))||this.lockedKeyboard||!!typing.textStyle, ...typing })) document.execCommand("insertText", false, event.data);
     } finally { this.overwriting = false; }
     return true;
   }
