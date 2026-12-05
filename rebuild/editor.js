@@ -324,6 +324,7 @@ export class VisualEditor {
         this.replaceAcrossPages({text:e.data,force:true,...this.typingFormat()});
         return;
       }
+      if (this.deleteSoftBreakAtCaret(e)) return;
       if (this.deleteAtParagraphBoundary(e)) return;
       this.deleteAtPageBoundary(e);
     });
@@ -1016,6 +1017,23 @@ export class VisualEditor {
     this.paintSelection();
     if (notify) this.onChange();
     return true;
+  }
+  deleteSoftBreakAtCaret(event) {
+    if (!['deleteContentBackward','deleteContentForward'].includes(event.inputType) || !getSelection().isCollapsed) return false;
+    const { host, selection } = this.logicalSelection(), mark = selection?.anchor;
+    if (!mark) return false;
+    const p = host.children[mark.block], breaks = [...p.querySelectorAll('br')];
+    // A lone BR in empty text is an editing placeholder, not a soft return.
+    if (p.dataset.hardBreak || !p.textContent && breaks.length === 1) return false;
+    const index = (mark.breaks || 0) - (event.inputType === 'deleteContentBackward' ? 1 : 0);
+    const br = breaks[index]; if (!br) return false;
+    const before = document.createRange(); before.setStart(p, 0); before.setEndBefore(br);
+    if (before.toString().length !== mark.offset) return false;
+    // Browser deletion can also normalize a neighboring paragraph's BR.
+    // Address exactly this break by ordinal and retain every other boundary.
+    event.preventDefault();
+    this.restore({ anchor: { ...mark, breaks: index }, focus: { ...mark, breaks: index + 1 } });
+    return this.replaceAcrossPages({ text: '', force: true });
   }
   deleteAtParagraphBoundary(event) {
     if (!['deleteContentBackward','deleteContentForward'].includes(event.inputType) || !getSelection().isCollapsed) return false;

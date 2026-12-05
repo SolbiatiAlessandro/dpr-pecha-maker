@@ -1304,6 +1304,30 @@ page arrangements, empty left/right/both, real BR edges and interior deletion,
 nested styles, outside paragraphs, hard-page removal, Wrap/history/reopen,
 inline image assets, native text/font/glyph exports, volume anchors and an
 80-glyph Tibetan PDF. A separate baseline probe confirms the browser's existing
-Delete normalization across adjacent trailing/leading BRs can remove both; that
-non-join path is unchanged and original equivalence remains unverified. Original
+Delete normalization across adjacent trailing/leading BRs can remove both; the soft-break deletion repair below supersedes that browser defect. Original
+runtime equivalence remains unverified. Original
 Windows current-font, line-breaking and runtime comparison remain OPEN.
+
+
+### Delete one addressed soft break
+
+The guide (§5.3.5) treats returns, page returns and tabs as deletable characters.
+A further36 private instruction-level cases execute original normal/Expose
+Delete and Backspace against each of three consecutive HT, HP and HR bytes.
+Each removes only the addressed byte and retains its neighbors. The harness
+seeds internal branch state, executes memmove and stops before layout/UI;
+it does not establish Windows keyboard dispatch or CRLF-pair behavior.
+
+The visual editor now selects a single adjacent BR by its logical ordinal before
+range deletion. This fixes two reproduced Delete failures: removing a following
+paragraph's leading BR as well, and failing to delete at a paginated BR. A lone
+BR in empty text remains an editing placeholder. Existing native transactions,
+image handling, paragraph/page boundaries and interior text deletion precede or
+retain their routes; no new native source-stream edit is enabled.
+
+Twenty `soft-break-delete.browser.mjs` cases cover both keys and page arrangements,
+all three repeated-BR positions, placeholders, ordinary text, nested styles,
+inline images, glyph identity, history/reopen, Wrap/Pecha, native export of the
+two retained returns and an80-glyph Tibetan PDF retaining its blank line.
+These are bounded guide/static and web consistency findings. Original runtime,
+post-deletion current font, CRLF semantics and exact layout remain OPEN.

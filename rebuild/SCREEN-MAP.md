@@ -399,5 +399,13 @@ surviving run's typography using the tested range-edit path. Same-page underline
 leakage and cross-page suffix-style loss are repaired. Twenty-three checks cover
 empty paragraphs, real soft breaks, images, native glyphs/exports, volume anchors,
 history and an80-glyph one-sheet PDF. Native transactions still precede; explicit
-page/section markers and interior deletions keep existing handling. Adjacent
-trailing/leading BR browser normalization and original Windows parity stay OPEN.
+page/section markers and interior deletions keep existing handling. The adjacent-BR defect is repaired below; original Windows parity stays OPEN.
+
+
+Deleting an adjacent soft break now removes one BR by ordinal, retaining other
+returns and paragraph boundaries. It fixes both extra-break deletion on one page
+and a paginated Delete no-op. Twenty browser cases and36 bounded original
+control-byte instruction checks support the repair, with guide§5.3.5 as reference.
+Empty placeholders, native transactions and image routes retain their handling.
+The Tibetan PDF retains its blank line,80 glyphs and folio41. Original Windows
+runtime/current-font/CRLF-pair and geometry verification remain OPEN.
