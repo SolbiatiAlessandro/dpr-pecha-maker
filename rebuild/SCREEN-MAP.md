@@ -350,3 +350,12 @@ covered in both directions. Twenty-four cases include history, soft breaks,
 menu/Cut/Backspace, composition, structural-route guards, native round trips and
 one-sheet Tibetan print. Same-page Enter/Shift+Enter and structural selections
 retain their existing handling. All original Windows runtime gates remain OPEN.
+
+
+Enter/Shift+Enter across ordinary paragraphs now preserve survivor typography.
+Logical soft returns use BR bookmarks so text typed after a paginated return
+stays on the following line. Eighteen cases cover selection direction, same/cross
+page ranges, soft/empty paragraphs, history/caret, native exports, structural
+route guards and both Tibetan print fixtures. This supersedes the prior ordinary
+selected-return limitation. Original Windows post-return style and full runtime
+parity remain OPEN.

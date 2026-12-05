@@ -291,7 +291,7 @@ export class VisualEditor {
     });
     root.addEventListener("beforeinput", (e) => {
       if (this.composition || e.isComposing) return;
-      const paragraphReplacement = (['insertText','insertReplacementText'].includes(e.inputType) || e.inputType.startsWith('delete')) && this.spansOrdinaryParagraphs();
+      const paragraphReplacement = (['insertText','insertReplacementText','insertParagraph','insertLineBreak'].includes(e.inputType) || e.inputType.startsWith('delete')) && this.spansOrdinaryParagraphs();
       if (this.spansPages() || selectedNativeGlyphs(root) || paragraphReplacement) {
         const changes = {
           insertText: { text: e.data || "" },
@@ -964,7 +964,10 @@ export class VisualEditor {
         const p = first.cloneNode(false);
         if (!inheritStyle) p.style.textDecoration='none';
         delete p.dataset.hardBreak;
-        let content = document.createTextNode(line);
+        // A soft return needs a structural bookmark. A literal newline can
+        // sit at a rendered page edge where the browser places the caret on
+        // its preceding line; BR ordinals preserve the following position.
+        let content = soft && line === '\n' ? document.createElement('br') : document.createTextNode(line);
         if (hardShad) {
           content = document.createElement("span");
           content.dataset.hardShad = "true";

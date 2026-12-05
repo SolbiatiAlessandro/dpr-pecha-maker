@@ -1184,3 +1184,27 @@ PXC/PXP round trips preserve survivor typography. The Tibetan fixture retains
 40 ka and 40 kha, inserts 20 ba and prints one sheet with END and folio 41.
 These are web checks, including CDP composition rather than an OS IME test.
 Original Windows current/pending state, input and exact layout remain OPEN.
+
+
+### Selected paragraph and soft returns
+
+Enter and Shift+Enter across ordinary paragraphs now use the logical replacement
+path. Baseline Enter propagated an underline into an untouched suffix; Shift+Enter
+changed the surviving prefix color. The existing survivor-style handling prevents
+both changes while retaining paragraph versus soft-line structure.
+
+Logical soft returns now insert BR instead of a literal newline. In the one-line
+page fixture, a literal newline left the next typed character before the new
+break after pagination. BR uses the editor's existing break ordinal to restore
+the caret after it. This applies to logical soft-return paths, including pending
+formatting; browser-only collapsed input and same-page structural-marker routes
+keep their existing handling.
+
+Eighteen cases in `rebuild/test/selected-returns.browser.mjs` cover both keys and
+selection directions on one or multiple pages, empty source paragraphs,
+unselected soft breaks, caret/history, structural-route guards, PXC/PXP returns
+and survivor typography, and Tibetan export/print for both return types. Each
+Tibetan fixture keeps 40 ka and 40 kha, then inserts 20 ba after the return, with
+END and folio 41 on one sheet. Native export retains its existing mapping of
+both web return types to native hard returns. Original Windows current/pending
+style after Return, input behavior and exact layout remain OPEN.
