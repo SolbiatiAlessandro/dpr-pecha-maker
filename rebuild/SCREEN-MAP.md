@@ -384,3 +384,11 @@ removed without saved HTML overrides. Seventeen checks cover supported inline
 tags, mixed sizes, editing/history, plain/Wrap modes, native round trips and PDF.
 Large text may still enlarge line boxes. Original Windows font metrics and all
 runtime parity gates remain OPEN.
+
+
+Hard Page Break now preserves each surviving paragraph's typography and alignment
+through one logical edit for menu/keyboard and same/cross-page selections. It
+removes the extra blank paragraph from the former browser route and the font loss
+from the former cross-page route. Twenty checks cover range direction, empty and
+BR positions, history, existing page boundaries, native glyph/font/page exports,
+Wrap/Pecha and a two-sheet Tibetan PDF. Original Windows behavior remains OPEN.

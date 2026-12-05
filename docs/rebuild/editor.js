@@ -905,7 +905,7 @@ export class VisualEditor {
     this.render(this.doc, restored); this.paintSelection(); this.onChange();
     return true;
   }
-  replaceAcrossPages({ text = "", html, soft = false, notify = true, force = false, hardShad = false, textStyle = null, inheritStyle = true, edgeStyles = null }) {
+  replaceAcrossPages({ text = "", html, soft = false, pageBreak = false, notify = true, force = false, hardShad = false, textStyle = null, inheritStyle = true, edgeStyles = null }) {
     if (!force && !this.spansPages()) return false;
     const { host, selection: s } = this.logicalSelection();
     if (!s?.anchor || !s.focus) return false;
@@ -913,7 +913,7 @@ export class VisualEditor {
     // Removing a paragraph boundary must not give its surviving text the
     // other paragraph's inherited typography. Scope differing defaults to
     // each original run; decorations on P otherwise paint through overrides.
-    if (html === undefined && first !== last && !edgeStyles) {
+    if (html === undefined && first !== last && !edgeStyles && !pageBreak) {
       const groups = blocks(this.editors());
       const sources = [s.anchor.block,s.focus.block].map(block=>groups[block]?.[0]);
       if (sources.every(Boolean)) {
@@ -950,7 +950,16 @@ export class VisualEditor {
       }
     }
     const incoming = document.createElement("div");
-    if (html !== undefined) {incoming.innerHTML = sanitizeHTML(html);materializeSectionBreaks(incoming);}
+    if (pageBreak) {
+      // These survivors remain separate paragraphs, so retain each one's
+      // defaults instead of treating the break as an unstyled HTML paste.
+      const before = first.cloneNode(false), after = last.cloneNode(false);
+      for (const p of [before, after]) {
+        delete p.dataset.hardBreak; delete p.dataset.sectionStart;
+      }
+      const marker = document.createElement('p'); marker.dataset.hardBreak = 'true';
+      incoming.append(before, marker, after);
+    } else if (html !== undefined) {incoming.innerHTML = sanitizeHTML(html);materializeSectionBreaks(incoming);}
     else {
       // Replacing selected text inherits its first run, including when its
       // start coincides with the preceding run's end. Collapsed input, empty

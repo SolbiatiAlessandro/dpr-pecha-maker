@@ -1267,3 +1267,21 @@ PXC/PXP text/font round trips and three-sheet print output. Baseline, late-font,
 image, yi-go, Rinchen display, native glyph provenance, paragraph-survivor and
 alignment regressions remain checked. This is a browser consistency repair;
 original Windows mixed-font/GDI metrics and exact print parity remain OPEN.
+
+
+### Hard page break insertion
+
+Insert > Hard Page Break and Ctrl+Enter now use the same structural replacement
+for collapsed carets and selections within or across visual pages. The surviving
+prefix and suffix retain their own paragraph defaults, alignment and nested runs.
+Previously the browser insertion route added an extra blank paragraph when a
+selection crossed same-page paragraphs; the cross-page HTML route instead lost
+paragraph-level font size, emphasis and color. A single logical page marker now
+separates the survivors, with the caret at the beginning of the following text.
+
+Twenty `hard-page-style.browser.mjs` cases cover both commands and selection
+directions, paragraph start/middle/end and empty text, BR ordinals, nested styles,
+existing page boundaries, Wrap/Pecha, history/reopen, PXC/PXP page and font round
+trips, retained native glyph records, and a two-sheet100-glyph Tibetan PDF with
+folios41–42. This preserves the web fallback's existing source-command semantics;
+original Windows insertion/current-font behavior and runtime parity remain OPEN.

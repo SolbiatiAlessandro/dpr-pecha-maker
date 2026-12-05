@@ -628,12 +628,7 @@ async function execute(command) {
     hardBreak: () => {
       checkpoint();
       editor.restore();
-      if (editor.replaceAcrossPages({ html: '<p></p><p data-hard-break="true"></p><p></p>' })) return;
-      document.execCommand(
-        "insertHTML",
-        false,
-        '<p data-hard-break="true"></p><p><br></p>',
-      );
+      editor.replaceAcrossPages({ pageBreak: true, force: true });
     },
     copy: () => {
       editor.restore();
