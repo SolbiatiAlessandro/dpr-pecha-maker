@@ -638,12 +638,20 @@ Test: `rebuild/test/selection-format-copy.browser.mjs`.
 
 ## Caret refresh and pending typing format
 
+**Reference terminology correction (2026-12-05):** the original global used as
+the "pending-state flag" in earlier seeded experiments is the persistent
+Normal/Locked Keyboard mode. The preset it selects is the Locked Keyboard font.
+The web editor's temporary collapsed formatting choice is a separate mechanism.
+See the bounded mode check at the end of this document; neither concept proves
+the original ordinary Font dialog's complete post-Apply typing lifecycle.
+
 61 bounded original-code checks cover a separate caret font/size refresh and
 its paint-call slice. The routine loads the cached font and point size, then
 processes FN/FS records strictly before the caret byte. Other format commands
-do not change these two outputs. Pending-format bytes and the pending-state
-flag remain unchanged in the experiment. Select All followed by this refresh
-uses the initial cached style at byte zero, even with leading FN/FS commands.
+do not change these two outputs. Locked Keyboard preset bytes and its mode
+flag remain unchanged in the experiment (terminology corrected below). Select
+All followed by this refresh uses the initial cached style at byte zero, even
+with leading FN/FS commands.
 Line/style caches are synthetic and MulDiv is an identity at 72 DPI; the complete
 paint path, cache construction and subsequent typing remain unverified.
 
@@ -688,10 +696,12 @@ plus preservation and native export of an explicit slot-five,
 editable web content. These checks do not establish original typing parity.
 Test: `rebuild/test/empty-replacement.browser.mjs` (16 cases total).
 
-## Nonempty pending-format insertion
+## Nonempty Locked Keyboard preparation and web pending-format insertion
 
-36 bounded original-code checks now execute the complete nonempty pending-format
-preparation routine and two byte insertions with synthetic current/cache state.
+36 bounded original-code checks execute the nonempty insertion-preparation
+routine and two byte insertions with synthetic current/cache state and Locked
+Keyboard enabled. Earlier notes called this flag "pending formatting"; the
+keyboard-mode trace below corrects that interpretation.
 A changed font, size, bold/italic/underline/strike or color emits a new-state
 command followed by a restoring command; the caret moves between them. Multiple
 changes nest in that order, with restoring commands in reverse order. Turning
@@ -730,8 +740,8 @@ case-insensitive comparator using synthetic tables and the basic locale path.
 Lookup compares charset and face name, returns the first matching record, and
 returns the record count when absent. The experiment does not execute font
 registration/allocation, installed-font discovery or Windows rendering. The
-previous 36 pending-preparation checks already establish paired FN commands;
-those results are reused rather than rerun as new evidence.
+previous 36 preparation checks establish paired FN commands in seeded Locked
+Keyboard mode; those results are reused rather than rerun as new evidence.
 
 The web family picker does not expose charset. It now retains native source for
 a switch to exactly one existing nonlegacy charset-zero face, matched without
@@ -1018,18 +1028,21 @@ negative guards, EOF, native exports, Tibetan pagination/PDF and mobile:
 ### Formatted replacement state and plain paste (2026-12-05)
 
 Thirty-six new bounded original-code checks combine 12 selected-format
-transactions with selection deletion dispatch, cleanup, pending preparation and
+transactions with selection deletion dispatch, cleanup, insertion preparation and
 byte insertion. Each formatted body and pair of endpoints is reused with three
-explicitly seeded states: pending disabled, pending enabled with the base current
-size, and pending enabled with the selected current size. Interior/visible-EOF,
+explicitly seeded states: Normal Keyboard, Locked Keyboard with the base current
+size, and Locked Keyboard with the selected current size. These mode names
+correct the earlier "pending disabled/enabled" interpretation. Interior/visible-EOF,
 forward/backward, size-only, emphasis/color and compound cases are covered.
-Pending preparation produces different bytes for the same source and endpoints;
+Insertion preparation produces different bytes for the same source and endpoints;
 current size also changes preparation when the chosen size differs. Endpoints
-alone therefore do not establish native replacement semantics.
+alone therefore do not establish native replacement semantics across these modes.
+This does not demonstrate an ambiguous transient pending flag after an ordinary
+Font-dialog change: the experiment changed the keyboard mode explicitly.
 
 The checks use synthetic caches, ChooseFont result fields, 72-DPI substitutions,
 a stubbed menu updater, a disabled repaint flag and direct final byte insertion.
-They deliberately do not infer actual post-dialog current/pending state or run
+They deliberately do not infer actual post-dialog current-font state or run
 the complete keyboard mapping and Windows UI. Native nonempty replacement still
 rejects ambiguous formatted endpoints. No new source-preservation claim is made.
 
@@ -1450,3 +1463,35 @@ Hard Shad/image records, history, Tibetan text and print. Guide return/image/
 Hard Shad references support source preservation; original Windows runtime,
 clipboard/IME behavior and GDI geometry remain OPEN. No new binary experiment
 or original runtime capture is claimed.
+
+
+### Keyboard mode identification and earlier evidence correction (2026-12-05)
+
+A targeted trace identifies the previously named native pending-state flag as
+Normal/Locked Keyboard mode. Fifteen new bounded original-instruction checks
+execute the mode UI routine or the toggle prefix followed by that routine. They
+cover two modes, three distinct current/preset font-size pairs, and toggling zero,
+one and a noncanonical nonzero input. The original branch selects the matching
+Normal/LOCKED menu label, the current or locked font/size, and enabled/disabled
+font selectors and normal Font command. Import-table names and existing menu
+resource identities establish the requested API operations. This agrees with
+the guide's Locked Keyboard description.
+
+The OS calls and font/size UI setters are intercepted recorders. No real window,
+menu, toolbar, font rendering or full toggle continuation runs. The check proves
+the identity and bounded branch behavior of the seeded mode, not Windows runtime
+parity. The original source bytes and caret remain unchanged within this slice.
+
+Earlier 36 paired-format insertion checks ran with Locked Keyboard enabled. The
+36 formatted-replacement checks compare Normal mode with two supplied Locked-mode
+current sizes; their byte results remain valid, but their old pending-flag labels
+were misleading. Selected compound-format probes also supplied Locked mode,
+which bypasses ordinary font/size UI refresh calls. Their selected-stream
+operations do not establish the current-font state after normal Font Apply.
+Historical private results are retained with an explicit correction.
+
+The web pending style and native-source eligibility guards remain unchanged.
+Existing Locked Keyboard, collapsed Font dialog, pending-format and native paired
+command suites check web behavior independently. Next reference work must trace
+the Normal-mode current-font/size updates, complete selection/cache lifecycle and
+subsequent input. Original Windows UI and all runtime acceptance gates stay OPEN.

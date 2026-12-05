@@ -1621,3 +1621,15 @@ HTML/internal packet precedence remains unchanged.
 Run `test/field-rtf-input.browser.mjs` from the rebuild directory. This verifies web
 behavior, including RTF copy/paste between fields, native exports and PDF. Actual
 OS clipboard delivery, original field defaults and Windows rendering remain open.
+
+
+### Native keyboard-mode evidence correction
+
+The original flag previously called “pending formatting” in bounded binary
+experiments controls Normal/Locked Keyboard mode. Fifteen targeted instruction
+checks confirm its label, font/size choice and requested control enablement using
+intercepted UI calls. Earlier paired-command results used a seeded Locked preset;
+they do not establish ordinary Font-dialog pending state. The web's temporary
+collapsed formatting choice remains a separate, tested behavior. See
+[the parity notes](FORMAT-CODE-PARITY.md#keyboard-mode-identification-and-earlier-evidence-correction-2026-12-05).
+Original post-dialog typing and Windows runtime parity remain unverified.
