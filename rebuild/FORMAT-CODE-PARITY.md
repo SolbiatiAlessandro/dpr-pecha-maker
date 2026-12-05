@@ -1208,3 +1208,22 @@ Tibetan fixture keeps 40 ka and 40 kha, then inserts 20 ba after the return, wit
 END and folio 41 on one sheet. Native export retains its existing mapping of
 both web return types to native hard returns. Original Windows current/pending
 style after Return, input behavior and exact layout remain OPEN.
+
+
+### Font controls at element-anchored carets
+
+Toolbar/status font lookup now distinguishes a text-node caret from an element
+caret. Text uses its parent element; paragraph, span and BR-boundary bookmarks
+use their own element. Previously a24-point paragraph or span reported its
+parent's12-point size. This changes font display only; editing routes and pending
+format semantics retain their existing handling.
+
+Thirteen cases in `rebuild/test/toolbar-element-caret.browser.mjs` cover paragraph,
+span, empty paragraph, text and editor-container anchors; forward/backward
+selection; field drafts; Cut/Undo/Redo at a BR bookmark; native round trips; and
+Tibetan print. Two cases also distinguish clearing a newly moved selection before
+its queued update from waiting for it first: controls retain the last observed
+state. The selected-return screenshot suite now waits for the requested caret's
+font update before clearing the range. This resolves its prior timing-dependent
+capture difference without changing cleared-selection behavior. Original Windows
+current/pending font state and UI/runtime parity remain OPEN.

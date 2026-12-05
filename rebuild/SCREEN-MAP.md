@@ -359,3 +359,12 @@ page ranges, soft/empty paragraphs, history/caret, native exports, structural
 route guards and both Tibetan print fixtures. This supersedes the prior ordinary
 selected-return limitation. Original Windows post-return style and full runtime
 parity remain OPEN.
+
+
+Toolbar/status font lookup now uses an element caret's own style instead of its
+parent's, fixing12-point display for24-point paragraphs/spans. Thirteen checks
+cover element/text anchors, directional selection, draft retention, BR bookmark
+history, native round trips and Tibetan print. The earlier cleared-selection
+screenshot discrepancy was reproduced as queued-update timing; captures now wait
+for the requested font state before clearing selection. Original Windows state
+and full runtime parity remain OPEN.

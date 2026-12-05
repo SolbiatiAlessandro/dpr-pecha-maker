@@ -164,7 +164,9 @@ function updateStatus() {
     .querySelectorAll('[data-command="redo"]')
     .forEach((b) => (b.disabled = !redo.length));
   const s = getSelection(),
-    node = s.anchorNode?.parentElement,
+    // BR bookmarks and paragraph boundaries can anchor directly on an
+    // element. Its parent may have different inherited font properties.
+    node = s.anchorNode?.nodeType === Node.ELEMENT_NODE ? s.anchorNode : s.anchorNode?.parentElement,
     p = node?.closest(".page-editor");
   if (p) {
     const style = getComputedStyle(node);
