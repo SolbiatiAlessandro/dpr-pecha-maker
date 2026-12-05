@@ -1398,3 +1398,18 @@ records and history, with exact remaining return counts in native exports.
 Guide§5.3.5 provides the return-as-character reference. These are web consistency
 checks; no new native source editing, binary or original-runtime claim is made.
 Windows selection/insertion affinity, CRLF and Expose Mode remain OPEN.
+
+
+## Tab insertion at return and paragraph boundaries
+
+Both Tab entry points share the break-aware/paragraph-aware insertion path.
+This fixes browser removal of an unselected trailing return and underline
+leakage into the surviving paragraph when Tab replaces a selected boundary.
+Tests cover both page capacities, backward selections, subsequent typing,
+history, typography, images, source glyph bytes, native HT/HR records and PDF.
+
+The installed guide's Format > Lines discussion describes tabs as characters
+advancing to configured stops; section 5.3.5 describes return caret stops.
+These references support source preservation, not exact Windows GDI geometry
+or selection/font affinity. Prior binary evidence is reused; no new original
+runtime or binary experiment is claimed. All original runtime gates stay OPEN.

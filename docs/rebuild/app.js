@@ -609,7 +609,9 @@ async function execute(command) {
     tab: () => {
       checkpoint();
       editor.restore();
-      if (!editor.replaceAcrossPages({ text: "\t", force:editor.lockedKeyboard||!!editor.pendingTypingStyle(), ...editor.typingFormat() })) document.execCommand("insertText", false, "\t");
+      const force = editor.lockedKeyboard || !!editor.pendingTypingStyle() ||
+        editor.needsBreakInsertion() || editor.spansOrdinaryParagraphs();
+      if (!editor.replaceAcrossPages({ text: "\t", force, ...editor.typingFormat() })) document.execCommand("insertText", false, "\t");
     },
     hardShad: () => {
       editor.restore(editor.selection() || editor.savedSelection);

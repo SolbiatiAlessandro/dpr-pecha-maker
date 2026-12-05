@@ -448,3 +448,10 @@ plain/rich paste, returns and composition. Unselected returns and paragraph
 structure survive, including a trailing return beside a blank-only selection.
 Existing native transactions retain precedence. Web source preservation and
 clipboard consistency are tested; original Windows runtime stays OPEN.
+
+
+Keyboard Tab and Insert > Tab use logical insertion at real trailing/selected
+returns and across ordinary paragraphs. Unselected returns, the following
+caret position and each surviving run's typography remain intact. Ordinary
+text and empty placeholders keep their existing path; locked/pending formatting
+and automatic-page continuations remain supported. Windows runtime stays OPEN.
