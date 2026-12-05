@@ -463,3 +463,10 @@ graphemes while keeping real returns and format boundaries. A following
 image/Hard Shad/return stays intact and receives insertion before it. Native
 glyph survivors, pending/locked formatting and history are tested. Original
 Typeover/IME semantics remain OPEN; Unicode graphemes are a web adaptation.
+
+
+Ordinary insertion after a return and before an image or Hard Shad now keeps
+the caret on the correct side of the return. The shared guard covers typing,
+plain/rich/menu paste, composition, Enter/ShiftEnter and Tab. Nested styles,
+source glyphs, image records and subsequent typing/history remain intact.
+Original Windows insertion and clipboard runtime verification stay OPEN.

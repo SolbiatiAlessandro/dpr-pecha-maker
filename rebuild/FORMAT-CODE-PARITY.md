@@ -1431,5 +1431,22 @@ the caret's side of the prior BR. Locked/pending styles retain precedence.
 These tests establish consistent web caret representations, grapheme handling,
 native exports and history. The original resource/menu inventory supports
 Typeover availability, but original runtime character/format/IME affinity is
-unverified. No new binary or runtime experiment is claimed. Ordinary Insert
-mode beside a BR followed by an atom still needs a separate position repair.
+unverified. No new binary or runtime experiment is claimed. The corresponding ordinary
+Insert-mode adjacency repair is described below.
+
+
+## Insert mode between a return and an atom
+
+The shared insertion guard detects a collapsed caret whose preceding visible
+node is BR and following node is an inline image or Hard Shad, including nested
+format wrappers. Logical insertion prevents Chromium from moving new text
+before the BR or splitting the source paragraph during rich paste. This closes
+the ordinary Insert-mode gap recorded in the Typeover element-caret section.
+
+The existing logical paths cover typing, clipboard events/menu paste, IME
+staging/cancel, return keys and Tab. Ordinary text neighbors retain their
+existing route. Tests retain atom identities, source glyph bytes, native HR/
+Hard Shad/image records, history, Tibetan text and print. Guide return/image/
+Hard Shad references support source preservation; original Windows runtime,
+clipboard/IME behavior and GDI geometry remain OPEN. No new binary experiment
+or original runtime capture is claimed.

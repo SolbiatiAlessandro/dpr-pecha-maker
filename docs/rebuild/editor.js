@@ -862,13 +862,26 @@ export class VisualEditor {
     if (group.length > 1) return group.some(p => p.querySelector('br'));
     const p = group[0], breaks = [...p.querySelectorAll('br')];
     if (!breaks.length || !p.textContent && breaks.length === 1) return false;
+    const prefix = document.createRange(); prefix.setStart(p, 0);
+    prefix.setEnd(s.anchorNode, s.anchorOffset);
+    const suffix = document.createRange(); suffix.selectNodeContents(p);
+    suffix.setStart(s.anchorNode, s.anchorOffset);
+    const adjacent = (range, last) => {
+      const walk = document.createTreeWalker(range.cloneContents(), NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+        {acceptNode: n => n.nodeName === 'BR' || n.nodeType === Node.TEXT_NODE && n.length ||
+          n.nodeType === Node.ELEMENT_NODE && n.matches(inlineAtom) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP});
+      let node;
+      while (walk.nextNode()) { node = walk.currentNode; if (!last) break; }
+      return node;
+    };
+    // Browser insertion before a non-editable atom can jump across the BR.
+    if (adjacent(prefix, true)?.nodeName === 'BR' &&
+        adjacent(suffix, false)?.matches?.(inlineAtom)) return true;
     // A real trailing return can also be mistaken for a placeholder on one
     // page. Preserve the caret after it, excluding the empty-P placeholder.
     const tail = document.createRange(); tail.selectNodeContents(p);
     tail.setStartAfter(breaks.at(-1));
     if (tail.toString().length) return false;
-    const prefix = document.createRange(); prefix.setStart(p, 0);
-    prefix.setEnd(s.anchorNode, s.anchorOffset);
     return prefix.toString().length === p.textContent.length &&
       prefix.cloneContents().querySelectorAll('br').length === breaks.length;
   }
