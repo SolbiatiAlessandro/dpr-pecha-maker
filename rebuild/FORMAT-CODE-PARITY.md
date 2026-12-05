@@ -1078,3 +1078,30 @@ The prior36 seeded native state checks remain relevant: explicit source endpoint
 alone cannot determine original current/pending preparation. Native nonempty
 replacement at ambiguous formatted boundaries remains guarded. Full Windows
 state, typography, pagination and print verification remain OPEN.
+
+
+### Multiline plain paste within a paragraph (2026-12-05)
+
+On a single visual page, plain text containing newlines previously became fresh
+unstyled paragraphs. Pasting over 32-point bold italic blue text therefore reset
+the inserted lines to the document's12-point normal black defaults. The same
+paragraph had a different result when it spanned multiple pages.
+
+After native, pending-format and cross-page handling, multiline plain paste within
+one logical source paragraph now uses the existing logical replacement routine.
+It inherits the receiving run's style, normalizes LF/CRLF/CR to paragraph breaks,
+keeps blank/trailing lines and leaves the caret before the surviving suffix.
+Clipboard events and menu ClipboardItem/readText routes share this path. One Undo
+restores the original document and selection; Redo restores the pasted result.
+Single-line browser insertion, rich paste, files and selections across distinct
+source paragraphs keep their existing routes. Different source-paragraph edge
+styles need separate verification before expanding this new path.
+
+Fourteen cases in `rebuild/test/multiline-paste-style.browser.mjs` cover line-ending
+variants and direction, menu routes, blank/trailing/newline-only input, collapsed
+carets, literal Unicode/markup, both surrounding soft breaks, history, PXC/PXP
+paragraphs and Tibetan print. The two-line Tibetan fixture inserts120 glyphs while
+retaining4 original glyphs and END; the reviewed four sheets use folios41–44.
+This is visual fallback: native-body provenance is released and exports rebuild
+supported visible content. No original Windows clipboard/runtime equivalence is
+claimed; current/pending state and full native parity remain OPEN.

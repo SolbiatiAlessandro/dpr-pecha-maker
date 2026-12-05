@@ -414,6 +414,13 @@ export class VisualEditor {
       // insertHTML emits input without a beforeinput checkpoint in Chromium.
       // Save the application snapshot before the single-page paste mutates DOM.
       this.beforeChange?.();
+      // Split plain lines through the logical editor to retain the receiving
+      // run's style and normalize CR/LF. Limit this to one source paragraph;
+      // joins between differently styled paragraphs need their own edge rules.
+      const selection = this.selection() || this.savedSelection;
+      if (!html && !data.files?.length && /[\r\n]/.test(plain) && selection?.anchor &&
+          selection.anchor.block === selection.focus?.block &&
+          this.replaceAcrossPages({text:plain,force:true})) return;
       // Inserting a fresh paragraph for a single line discards the receiving
       // selection's formatting. Use the browser's text insertion, as typing
       // does; native, pending-format and cross-page paths have already run.

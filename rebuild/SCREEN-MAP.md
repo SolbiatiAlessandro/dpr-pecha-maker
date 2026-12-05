@@ -316,3 +316,11 @@ paragraph ends, empty deletion, BR ordinals and explicit pending/Locked Keyboard
 styles retain their own handling. Eighteen browser cases cover typing/paste,
 composition, history, native exports and four-sheet Tibetan print. Original
 Windows current/pending state and exact visual/runtime parity remain OPEN.
+
+
+Multiline plain paste within one logical source paragraph now retains receiving
+font size/emphasis/color through the logical editor, including LF/CRLF/CR and
+blank lines. Event/menu routes, caret before the suffix, Undo/Redo, soft breaks,
+exports and four-sheet Tibetan PDF are covered by14 browser cases. Selections
+across distinct source paragraphs keep their existing route. Original Windows
+clipboard/current-pending state and full runtime parity remain OPEN.
