@@ -307,3 +307,12 @@ Undo/Redo, exports and Tibetan PDF are covered by17 replacement-reference cases.
 36 seeded original checks show that native formatted replacement depends on
 current/pending state beyond known endpoints; its source-retention extension
 remains guarded. Original UI state and Windows runtime remain OPEN.
+
+
+Logical selection replacement now inherits the first selected text run at a
+format boundary, including cross-page input and selected native glyphs. This
+fixes pagination-dependent loss of size/emphasis/color. Collapsed carets,
+paragraph ends, empty deletion, BR ordinals and explicit pending/Locked Keyboard
+styles retain their own handling. Eighteen browser cases cover typing/paste,
+composition, history, native exports and four-sheet Tibetan print. Original
+Windows current/pending state and exact visual/runtime parity remain OPEN.

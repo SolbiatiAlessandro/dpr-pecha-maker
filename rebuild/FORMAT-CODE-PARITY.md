@@ -1047,3 +1047,34 @@ forward/backward typing and plain paste for three formatting combinations,
 menu read/readText, literal Unicode/markup, the native endpoint guard, and
 Tibetan pagination, exports and PDF. These are web behavior checks, not original
 Windows typing/paste equivalence. All original runtime gates remain OPEN.
+
+
+### Style at the start of a replacement selection (2026-12-05)
+
+The web fallback for cross-page replacement and selected native glyphs previously
+looked up the preceding run when the selection started exactly at a formatting
+boundary. A newly formatted 24-point bold italic red selection could therefore
+be replaced with 18-point normal black text. Single-host browser typing used the
+selected style, making the result depend on pagination and source wrappers.
+
+The logical replacement now reads the first selected text run's style. Only
+nonempty replacement of a noncollapsed range opts into the following text run;
+collapsed input, empty deletion and paragraph-end selections keep their previous
+caret-side behavior. Soft-break ordinals remain authoritative: before a BR the
+ordinary boundary is retained, while after it the selected following run can
+supply the style. Explicit pending/Locked Keyboard styles still override inherited
+formats. New text does not acquire a replaced run's native glyph identity.
+
+Eighteen cases in `rebuild/test/selection-insertion-style.browser.mjs` cover
+single-page/cross-page typing and plain paste in both directions, composition
+commit/cancel, eight logical style-boundary cases, Undo/Redo, surviving styles,
+native exports and Tibetan print. The 180-glyph fixture replaces60 selected glyphs
+with40, preserving160 glyphs and END; the formatted replacement produces four
+sheets numbered41–44 in the recorded environment. Browser-generated composition
+checks use CDP; they do not establish OS IME or Windows behavior.
+
+This is a reproduced web consistency repair, not a new original runtime claim.
+The prior36 seeded native state checks remain relevant: explicit source endpoints
+alone cannot determine original current/pending preparation. Native nonempty
+replacement at ambiguous formatted boundaries remains guarded. Full Windows
+state, typography, pagination and print verification remain OPEN.

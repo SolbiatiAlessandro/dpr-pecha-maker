@@ -80,7 +80,8 @@ function compactInsertionRuns(root) {
   }
   root.normalize();
 }
-function point(root, offset, breaks) {
+function point(root, offset, breaks, preferFollowing = false) {
+  const originalOffset = offset, originalBreaks = breaks;
   // A BR occupies no text offset. Keep its ordinal as well, so a caret or
   // selection on either side survives pagination, dialog focus and undo.
   if (Number.isInteger(breaks)) {
@@ -91,11 +92,12 @@ function point(root, offset, breaks) {
       const node = walk.currentNode;
       if (node.nodeName === 'BR') {
         const index = [...node.parentNode.childNodes].indexOf(node);
-        if (offset === 0 && breaks === 0) return [node.parentNode, index];
+        if (offset === 0 && breaks === 0) return preferFollowing
+          ? point(root, originalOffset, originalBreaks) : [node.parentNode, index];
         breaks--;
-        if (offset === 0 && breaks === 0) return [node.parentNode, index + 1];
+        if (offset === 0 && breaks === 0 && !preferFollowing) return [node.parentNode, index + 1];
       } else {
-        if (offset < node.length || (offset === node.length && breaks <= 0)) {
+        if (offset < node.length || (offset === node.length && breaks <= 0 && !preferFollowing)) {
           const atom = node.parentElement.closest(inlineAtom);
           return atom ? [atom.parentNode, [...atom.parentNode.childNodes].indexOf(atom) + (offset ? 1 : 0)] : [node, offset];
         }
@@ -106,7 +108,7 @@ function point(root, offset, breaks) {
   }
   const nodes = textNodes(root);
   for (const node of nodes) {
-    if (offset <= node.length) {
+    if (offset < node.length || (offset === node.length && !preferFollowing)) {
       const atom = node.parentElement.closest(inlineAtom);
       if (atom) return [atom.parentNode, [...atom.parentNode.childNodes].indexOf(atom) + (offset ? 1 : 0)];
       return [node, offset];
@@ -915,7 +917,12 @@ export class VisualEditor {
     const incoming = document.createElement("div");
     if (html !== undefined) {incoming.innerHTML = sanitizeHTML(html);materializeSectionBreaks(incoming);}
     else {
-      const [node] = point(first, s.anchor.offset, s.anchor.breaks), formats = [];
+      // Replacing selected text inherits its first run, including when its
+      // start coincides with the preceding run's end. Collapsed input, empty
+      // deletion and paragraph-end selections retain the ordinary caret side.
+      const selected = s.anchor.block !== s.focus.block || s.anchor.offset !== s.focus.offset || (s.anchor.breaks || 0) !== (s.focus.breaks || 0);
+      const following = text.length > 0 && selected && s.anchor.offset < first.textContent.length;
+      const [node] = point(first, s.anchor.offset, s.anchor.breaks, following), formats = [];
       for (let e = node.nodeType === Node.TEXT_NODE ? node.parentElement : node; e && e !== first; e = e.parentElement)
         formats.push(e);
       for (const line of soft ? [text] : text.replace(/\r\n?/g, "\n").split("\n")) {
