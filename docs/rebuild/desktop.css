@@ -441,6 +441,13 @@ label {
   min-height: 1lh;
   line-height: inherit;
 }
+/* Paragraphs own the configured baseline spacing. Giving every inline font
+   that same fixed height adds incompatible font baselines to the line box,
+   which can strand each character of a short mixed-font run on its own page.
+   Font-relative inline boxes still allow genuinely larger text to expand. */
+.page-editor :is(span, b, strong, i, em, u, s, sub, sup) {
+  line-height: 1;
+}
 .page-editor p[data-hard-break] {
   height: 0;
   min-height: 0;

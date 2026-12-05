@@ -373,5 +373,14 @@ and full runtime parity remain OPEN.
 Alignment from a continued paragraph now updates every fragment of that source
 paragraph, so reflow/save retain Left/Right/Centered/Full Justify. Seventeen cases
 cover menu/toolbar, selection/caret/history, outside paragraphs, Wrap/Pecha,
-native exports and a three-sheet Tibetan PDF. General mixed-font fixed-line-height
-pagination and original Windows alignment/geometry remain OPEN.
+native exports and a three-sheet Tibetan PDF. The mixed-font pagination defect
+is repaired below; original Windows alignment/geometry remain OPEN.
+
+
+Mixed-font inline boxes now use font-relative height while paragraphs retain the
+configured line spacing. A Tibetan paragraph ending with a Georgia label now
+uses three sheets instead of six; the E/N/D single-character overflow pages are
+removed without saved HTML overrides. Seventeen checks cover supported inline
+tags, mixed sizes, editing/history, plain/Wrap modes, native round trips and PDF.
+Large text may still enlarge line boxes. Original Windows font metrics and all
+runtime parity gates remain OPEN.

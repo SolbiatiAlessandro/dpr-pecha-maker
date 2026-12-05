@@ -1243,7 +1243,27 @@ reopen, forward/backward cross-paragraph selection with an outside paragraph,
 Wrap/Pecha transitions, empty paragraphs/hard-page markers, and native PXC/PXP
 alignment round trips. A three-sheet Tibetan fixture retains 120 ka plus END and
 folios 41–43. Its inline Latin end label uses explicit font-relative line height1.
-A separate measured fixture with inherited fixed line height still expands to
-six pages before any alignment command; that mixed-font metrics gap remains open.
+That fixture originally expanded to six pages with inherited inline line height;
+the font-relative inline box repair below supersedes this browser gap and removes
+the explicit height override from the alignment fixture.
 Original alignment commands, distributed justification, GDI geometry and runtime
 comparison remain OPEN. These checks establish web paragraph consistency only.
+
+
+### Mixed-font inline line boxes
+
+Inline text now uses font-relative line height while paragraph struts retain the
+configured baseline spacing. Previously, inheriting the same fixed height into
+fonts with different ascents/descents enlarged a nominal 48px line to 50px. In a
+one-line-per-page document this stranded E, N and D on separate pages after the
+Tibetan text. The repaired 120-ka plus Georgia END fixture takes three sheets,
+with no line-height override in its saved HTML. Larger text can still expand a
+line; inline image and yi-go explicit geometry remains authoritative.
+
+Seventeen `mixed-font-lines.browser.mjs` cases cover all supported inline text
+tags, reversed font roles, nested sizes/emphasis, soft-return baseline spacing,
+large text, normal/Wrap modes, toolbar formatting, history, save/reopen, native
+PXC/PXP text/font round trips and three-sheet print output. Baseline, late-font,
+image, yi-go, Rinchen display, native glyph provenance, paragraph-survivor and
+alignment regressions remain checked. This is a browser consistency repair;
+original Windows mixed-font/GDI metrics and exact print parity remain OPEN.
