@@ -903,6 +903,27 @@ export class VisualEditor {
     const { host, selection: s } = this.logicalSelection();
     if (!s?.anchor || !s.focus) return false;
     const originals = [...host.children], first = originals[s.anchor.block], last = originals[s.focus.block];
+    // Removing a paragraph boundary must not give its surviving text the
+    // other paragraph's inherited typography. Scope differing defaults to
+    // each original run; decorations on P otherwise paint through overrides.
+    if (html === undefined && first !== last && !edgeStyles) {
+      const groups = blocks(this.editors());
+      const sources = [s.anchor.block,s.focus.block].map(block=>groups[block]?.[0]);
+      if (sources.every(Boolean)) {
+        const properties = ['fontFamily','fontSize','fontWeight','fontStyle','textDecoration','color'];
+        const styles = sources.map(p=>{
+          const computed=getComputedStyle(p);
+          return {...Object.fromEntries(properties.map(key=>[key,computed[key]])),fontFamily:logicalFontFamily(p)};
+        });
+        if (properties.some(key=>styles[0][key]!==styles[1][key])) [first,last].forEach((p,i)=>{
+          const span=document.createElement('span');Object.assign(span.style,styles[i]);
+          // A smaller inline font must not inherit the paragraph's fixed
+          // line box; its extra leading can make one line exceed a page.
+          span.style.lineHeight='1';
+          span.append(...p.childNodes);p.append(span);p.style.textDecoration='none';
+        });
+      }
+    }
     const prefix = fragmentBetween(first, null, s.anchor, true);
     const suffix = fragmentBetween(last, s.focus, null, true);
     // Imported paragraph defaults belong to the pasted text. Materialize the

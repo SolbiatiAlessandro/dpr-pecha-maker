@@ -149,6 +149,9 @@ export function sanitizeHTML(html) {
       "textAlign",
     ])
       if (style[key] && !/url|var\(/i.test(style[key])) keep[key] = style[key];
+    // Scoped paragraph typography uses font-relative inline metrics; paragraph
+    // spacing remains controlled by the editor. Do not accept arbitrary heights.
+    if (node.tagName === 'SPAN' && style.lineHeight === '1') keep.lineHeight='1';
     let sourceFamily='';
     if(node.hasAttribute('data-native-glyphs'))for(let p=node;p;p=p.parentElement)if(p.style?.fontFamily){sourceFamily=primaryFont(p.style.fontFamily);break;}
     const nativeGlyphs = node.tagName === 'SPAN' && sourceFamily==='Jomolhari' &&

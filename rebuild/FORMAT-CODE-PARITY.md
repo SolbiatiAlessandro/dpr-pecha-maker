@@ -1105,3 +1105,36 @@ retaining4 original glyphs and END; the reviewed four sheets use folios41–44.
 This is visual fallback: native-body provenance is released and exports rebuild
 supported visible content. No original Windows clipboard/runtime equivalence is
 claimed; current/pending state and full native parity remain OPEN.
+
+
+### Surviving text across paragraph replacement (2026-12-05)
+
+Logical plain replacement could restyle untouched suffix text when joining
+paragraphs with different defaults. A suffix in18-point blue italic Arial became
+24-point red underlined Georgia because its paragraph was removed and the new
+paragraph inherited the first paragraph's defaults.
+
+When the two source paragraphs have different font family, size, weight, style,
+decoration or color, the logical editor now captures their rendered defaults and
+scopes each to its original content before making the selection fragments.
+Paragraph decoration moves onto those runs so it cannot paint through the
+suffix's own setting. Nested inline overrides survive. Equal defaults avoid new
+wrappers. This applies to the existing logical plain typing/paste/deletion and
+composition routes; native transactions, HTML/RTF handling and same-page browser
+paths retain their existing routing. Paragraph alignment still follows the
+surviving paragraph rather than becoming inline text formatting.
+
+The scoped spans use font-relative inline line height1. In the one-line fixture,
+inheriting the paragraph's fixed48px line height made an18-point inline run51px
+high, causing one-glyph pages; natural `normal` height also made the24-point run
+51px high. Line height1 keeps both tested runs within48px while the paragraph
+continues to control baseline spacing. Sanitizing permits only that specific
+value on SPAN, not arbitrary heights or paragraph spacing. This is a measured
+browser correction, not original Windows layout evidence.
+
+Sixteen cases in `rebuild/test/paragraph-edge-style.browser.mjs` cover both
+directions, typing/plain/multiline paste/deletion, default resets, nested styles,
+decoration isolation, composition commit/cancel, PXC/PXP typography round trips,
+sanitizing and a three-sheet Tibetan PDF. The fixture preserves40 ka and40 kha,
+inserts20 ba, and retains END with folios41–43. Full original runtime, native
+current/pending state and exact Windows pagination remain OPEN.

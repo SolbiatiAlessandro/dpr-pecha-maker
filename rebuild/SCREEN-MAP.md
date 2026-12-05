@@ -324,3 +324,11 @@ blank lines. Event/menu routes, caret before the suffix, Undo/Redo, soft breaks,
 exports and four-sheet Tibetan PDF are covered by14 browser cases. Selections
 across distinct source paragraphs keep their existing route. Original Windows
 clipboard/current-pending state and full runtime parity remain OPEN.
+
+
+Logical replacement across differently styled paragraphs now scopes inherited
+font/size/emphasis/decoration/color to the surviving text before joining it.
+Sixteen browser cases include composition, history, native typography round trips
+and a three-sheet Tibetan PDF. Font-relative inline metrics prevent the reproduced
+one-glyph-page regression. Existing native/rich/same-page browser routes remain
+unchanged; exact original Windows state and layout parity remain OPEN.
