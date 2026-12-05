@@ -281,17 +281,28 @@ export function nativeTextReplacement(doc,anchor,focus,text,affinity=null) {
   if(typeof text!=='string'||text.length>256||/[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(text)||typeof Intl.Segmenter!=='function')return null;
   if(!anchor||!focus||anchor.block===focus.block&&anchor.offset===focus.offset)return null;
   const [start,end]=anchor.block<focus.block||anchor.block===focus.block&&anchor.offset<focus.offset?[anchor,focus]:[focus,anchor];
-  // Deletion can consume endpoints returned by a preceding format transaction.
-  // Replacement typing still requires the existing unique-boundary contract.
-  // Original preparation depends on current/pending style after cleanup;
-  // known selection endpoints alone cannot reconstruct that UI state.
-  const known=text===''&&affinity?selectedSourceRange(doc,anchor,focus,affinity):null;
+  // Normal-mode preparation leaves a nonempty body unchanged after deletion.
+  // A preceding format transaction can therefore supply replacement endpoints
+  // for the narrowly checked Western/ASCII path below. Locked/pending input is
+  // excluded by the caller; unknown endpoints keep the unique-boundary contract.
+  const known=affinity?selectedSourceRange(doc,anchor,focus,affinity):null;
   const source=known?.source||normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
   const startId=known?.startId||nativeCaretBoundary(doc,start,sanitizeHTML),endId=known?.endId||nativeCaretBoundary(doc,end,sanitizeHTML);
   if(!startId||!endId)return null;
   const from=boundaryIndex(source,startId),to=boundaryIndex(source,endId);
   if(from<0||to<=from)return null;
   const selected=source.tokens.slice(from,to);
+  let knownFont=null;
+  if(known&&text){
+    if(!/^[\x20-\x7e]+$/.test(text))return null;
+    knownFont=0;
+    for(const t of source.tokens.slice(0,from))if(t.bytes[0]===17&&t.bytes[1]===32)knownFont=t.bytes[2];
+    const font=source.fonts[knownFont];
+    if(!font||font.charset!==0||Pxp.legacyFontName(font.name,LEGACY_TABLE)!==null||Pxp.isSambhotaFont(font.name))return null;
+    if(selected.some(t=>t.bytes[0]===17?
+      t.bytes[1]<32||t.bytes[1]>38||t.bytes[1]===32&&t.bytes[2]!==knownFont:
+      t.bytes.length!==1||t.bytes[0]<32||t.bytes[0]>126))return null;
+  }
   // Ordinary endpoints enclose complete CR/LF records (including CRLF pairs).
   // Hard page and hard-shad intervals still need separate source semantics.
   if(selected.some(t=>t.bytes[0]<32&&![9,10,13,17,20].includes(t.bytes[0])))return null;
@@ -302,6 +313,16 @@ export function nativeTextReplacement(doc,anchor,focus,text,affinity=null) {
     if(!boundaries.has(point.offset))return null;
   }
   const result=nativeSelectedDeletion(source,from,to);if(!result)return null;
+  if(knownFont!==null){
+    if(!result.tokens.length)return null;
+    let font=0,storedFont=false,storedSize=false;
+    for(const t of result.tokens.slice(0,result.at))if(t.bytes[0]===17){
+      if(t.bytes[1]===32){font=t.bytes[2];storedFont=true;}
+      if(t.bytes[1]===33)storedSize=true;
+    }
+    // Do not infer the original layout-cache defaults for an implicit source.
+    if(font!==knownFont||!storedFont||!storedSize)return null;
+  }
   if(!result.tokens.length){
     // This importer contract is limited to unstyled font-zero/12pt source.
     // It does not model the original layout cache initializer (see parity notes).

@@ -95,7 +95,7 @@ export class FormatNavigation {
     });
   }
   reset(){this.cursor=null;}
-  prepare(inputType,text) {
+  prepare(inputType,text,typed=false) {
     const e=this.editor,c=this.cursor;
     if(!e.doc.nativeBody||e.composing||e.composition||e.rendering||e.lockedKeyboard||e.typeover)return null;
     const pending=e.pendingTypingStyle();
@@ -106,7 +106,7 @@ export class FormatNavigation {
     if(compare(selection.anchor,selection.focus)!==0){
       if(pending)return null;
       const replacement=inputType==='insertText'?text:'';
-      next=nativeTextReplacement(doc,selection.anchor,selection.focus,replacement,replacement===''?e.selectedFormatAffinity(selection):null);
+      next=nativeTextReplacement(doc,selection.anchor,selection.focus,replacement,replacement===''||typed?e.selectedFormatAffinity(selection):null);
     }else{
       const tokenId=c?.nativeTokenId&&c.doc===e.doc&&c.signature===signatureOf(doc)&&compare(selection.focus,c.mark)===0?c.nativeTokenId:nativeCaretBoundary(doc,selection.focus,sanitizeHTML);
       if(!tokenId)return;
@@ -128,7 +128,7 @@ export class FormatNavigation {
   }
   transact(event) {
     if(!event.cancelable||event.isComposing||!['insertText','deleteContentBackward','deleteContentForward'].includes(event.inputType))return;
-    const change=this.prepare(event.inputType,event.data);if(!change)return;
+    const change=this.prepare(event.inputType,event.data,true);if(!change)return;
     event.preventDefault();event.stopImmediatePropagation();this.commit(change);
   }
   move(direction) {

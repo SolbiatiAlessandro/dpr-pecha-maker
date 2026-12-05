@@ -1043,8 +1043,9 @@ Font-dialog change: the experiment changed the keyboard mode explicitly.
 The checks use synthetic caches, ChooseFont result fields, 72-DPI substitutions,
 a stubbed menu updater, a disabled repaint flag and direct final byte insertion.
 They deliberately do not infer actual post-dialog current-font state or run
-the complete keyboard mapping and Windows UI. Native nonempty replacement still
-rejects ambiguous formatted endpoints. No new source-preservation claim is made.
+the complete keyboard mapping and Windows UI. At the time, native nonempty
+replacement rejected all ambiguous formatted endpoints. The later Normal-mode
+ASCII continuation below enables a bounded subset with validated endpoints.
 
 Browser checks exposed a separate web defect: single-line plain paste used a new
 paragraph and reset the receiving selection's font size, emphasis and color to
@@ -1495,3 +1496,41 @@ Existing Locked Keyboard, collapsed Font dialog, pending-format and native paire
 command suites check web behavior independently. Next reference work must trace
 the Normal-mode current-font/size updates, complete selection/cache lifecycle and
 subsequent input. Original Windows UI and all runtime acceptance gates stay OPEN.
+
+
+### Normal-mode typing after native selected formatting (2026-12-05)
+
+Twenty-four new bounded original-instruction checks keep the same memory through
+Normal-mode selected size/effect/color formatting, optional explicit caret refresh,
+selected deletion, insertion preparation and direct byte insertion. Forward and
+backward selections end either inside the visible body or at visible EOF. The
+Normal-mode size UI call requests the previous current size; explicit caret
+refresh then reads the selected size. Both variants produce identical replacement
+bytes: preparation leaves a nonempty Normal-mode body unchanged after cleanup.
+Current-size refresh does not cause Locked-mode paired-command insertion.
+
+The web native transaction now accepts known formatting endpoints for typed
+printable ASCII in one Western charset-zero font. It requires explicit FN/FS
+records before the surviving insertion boundary, whole source glyphs/graphemes,
+a matching source signature and logical selection, and a nonempty result after
+deletion. Existing token IDs and surviving commands are retained; new text gets
+fresh IDs. For example, selecting BC in 24pt ABCD, changing it to 32pt and typing X
+produces 24pt AXD through the tested original cleanup path. Immediate further
+typing retains source records, and Undo/Redo restores each document transaction.
+
+This is confined to typed beforeinput. Plain/rich/menu clipboard paths keep their
+existing behavior. Unicode input, legacy/Sambhota/nonzero-charsets, font changes,
+implicit defaults, pointer/reopen changes, composition, Typeover and Locked or
+pending typing styles do not acquire this new endpoint permission. Other unique
+native boundaries retain their previous contract. Restoring a document through
+history does not restore a hidden native insertion cursor; subsequent input at an
+ambiguous boundary can still fall back to visual editing.
+
+Test: `rebuild/test/normal-formatted-replacement.browser.mjs`, including 12 clean
+synthetic original-result fixtures, keyboard events, source identities, history,
+exports, negative guards, Tibetan surroundings, pagination and print. Existing
+formatted deletion/replacement suites distinguish typed Normal-mode behavior from
+clipboard fallback. The original checks use synthetic caches and ChooseFont
+fields, intercepted UI calls, disabled repaint and a direct final byte insertion.
+Actual Windows event ordering, font registration, keyboard mapping and GDI output
+remain unverified; all Windows acceptance gates stay OPEN.

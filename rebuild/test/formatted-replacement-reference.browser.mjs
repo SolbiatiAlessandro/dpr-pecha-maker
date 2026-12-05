@@ -42,9 +42,9 @@ try{
 for(const mode of ['typing','plain paste'])for(const reverse of [false,true])for(const kind of ['size','effects','compound'])await test(mode+' '+kind+' replacement '+(reverse?'backward':'forward'),async p=>{
  await setup(p,nativeBase,western);await select(p,1,3,reverse);
  const values=kind==='size'?{fontSize:'32pt'}:kind==='effects'?allOn:all;
- await apply(p,values);const formatted=await save(p),selectedStyle=await styleOf(p,'BC');assert(formatted.nativeBody);
+ await apply(p,values);const formatted=await save(p),selectedStyle=await styleOf(p,'BC'),baseStyle=await styleOf(p,'A');assert(formatted.nativeBody);
  if(mode==='typing')await p.keyboard.insertText('XY');else await clip(p,'paste',{'text/plain':'XY'});
- const replaced=await save(p);assert(!replaced.nativeBody);assert.equal(await text(p),'AXYD');assert.deepEqual(await styleOf(p,'XY'),selectedStyle);
+ const replaced=await save(p);assert.equal(!!replaced.nativeBody,mode==='typing');assert.equal(await text(p),'AXYD');assert.deepEqual(await styleOf(p,'XY'),mode==='typing'?baseStyle:selectedStyle);
  await menu(p,'Edit','Undo');assert.deepEqual(content(await save(p)),content(formatted));assert.deepEqual(await chosen(p),{text:'BC',backward:reverse});
  await menu(p,'Edit','Redo');assert.deepEqual(content(await save(p)),content(replaced));
  for(const ext of ['pxc','pxp']){const parsed=(await exported(p,replaced,ext)).parsed;assert.equal(P.decodeStream(parsed.body,parsed.fonts,T,0,parsed.fontCharsets).ev.filter(e=>e.t==='text').map(e=>e.s).join(''),'AXYD');}
@@ -58,8 +58,8 @@ for(const read of ['read','readText'])await test('menu '+read+' single-line past
 await test('single-line paste inserts Unicode and markup characters literally',async p=>{
  await setup(p,nativeBase,western);await select(p,1,3);await apply(p,{fontWeight:'bold'});const before=await save(p);await clip(p,'paste',{'text/plain':'<b>😀 & ཀ</b>'});assert.equal(await text(p),'A<b>😀 & ཀ</b>D');assert.equal(await weight(p,'😀'),'700');assert(!(await save(p)).nativeBody);await menu(p,'Edit','Undo');assert.deepEqual(content(await save(p)),content(before));
 });
-await test('explicit formatting endpoints authorize deletion but not nonempty replacement',async p=>{
- const {doc:d}=await setup(p,nativeBase,western);const result=await p.evaluate(async d=>{const n=await import('./native-body-edit.js'),a={block:0,offset:1,breaks:0},b={block:0,offset:3,breaks:0},f=n.nativeSelectedFormat(d,a,b,{size:'32pt',effects:{bold:true},color:'#1234ab'}),next={...d,html:f.html,nativeBody:f.nativeBody};return {deletion:!!n.nativeTextReplacement(next,a,b,'',f.selectionAffinity),replacements:['X','XY',' '].map(text=>n.nativeTextReplacement(next,a,b,text,f.selectionAffinity))};},d);assert.deepEqual(result,{deletion:true,replacements:[null,null,null]});
+await test('explicit formatting endpoints authorize Normal Western ASCII replacement',async p=>{
+ const {doc:d}=await setup(p,nativeBase,western);const result=await p.evaluate(async d=>{const n=await import('./native-body-edit.js'),a={block:0,offset:1,breaks:0},b={block:0,offset:3,breaks:0},f=n.nativeSelectedFormat(d,a,b,{size:'32pt',effects:{bold:true},color:'#1234ab'}),next={...d,html:f.html,nativeBody:f.nativeBody};return {deletion:!!n.nativeTextReplacement(next,a,b,'',f.selectionAffinity),replacements:['X','XY',' '].map(text=>!!n.nativeTextReplacement(next,a,b,text,f.selectionAffinity))};},d);assert.deepEqual(result,{deletion:true,replacements:[true,true,true]});
 });
 
 await test('formatted Tibetan typing fallback keeps visible style pagination exports and print',async p=>{

@@ -252,12 +252,13 @@ export class VisualEditor {
       // Match the existing app shortcuts: B/U toggle emphasis and T opens Font.
       // They preserve the logical selection, so retain its validated endpoints.
       const key=e.key.toLowerCase(),formatShortcut=!this.composing&&!e.isComposing&&e.keyCode!==229&&(e.ctrlKey||e.metaKey)&&(['b','u'].includes(key)||key==='t'&&!e.altKey);
-      // Keep known selection boundaries until the deletion/Cut handler consumes
+      // Keep known selection boundaries until the typing/deletion/Cut handler consumes
       // them. Unsupported beforeinput paths still clear them below.
       const deleteSelection=!this.composing&&!e.isComposing&&e.keyCode!==229&&
         ((!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&['Backspace','Delete'].includes(e.key))||
         ((e.ctrlKey||e.metaKey)&&!e.altKey&&key==='x'));
-      if(!['Control','Meta','Alt','Shift'].includes(e.key)&&!formatShortcut&&!deleteSelection)this.formatSelection=null;
+      const typedSelection=!this.composing&&!e.isComposing&&e.keyCode!==229&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[\x20-\x7e]$/.test(e.key);
+      if(!['Control','Meta','Alt','Shift'].includes(e.key)&&!formatShortcut&&!deleteSelection&&!typedSelection)this.formatSelection=null;
       this.queuePageScroll(e);
       this.navigatePages(e);
     });

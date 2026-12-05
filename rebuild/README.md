@@ -1633,3 +1633,16 @@ they do not establish ordinary Font-dialog pending state. The web's temporary
 collapsed formatting choice remains a separate, tested behavior. See
 [the parity notes](FORMAT-CODE-PARITY.md#keyboard-mode-identification-and-earlier-evidence-correction-2026-12-05).
 Original post-dialog typing and Windows runtime parity remain unverified.
+
+
+### Normal typing after formatting native text
+
+For a retained native document, typing printable ASCII immediately after formatting
+a selection in one Western font can now preserve the original source records.
+The transaction follows the bounded original Normal-mode cleanup: replacing a
+newly formatted selection removes its selected formatting and uses the surviving
+prefix style. Undo restores the formatted selection, and native exports retain
+the surviving records. Explicit source font/size and validated endpoints are
+required. Clipboard input, Tibetan/Unicode text, implicit defaults and uncertain
+selection positions retain their existing paths. Original Windows runtime
+verification remains open; see the parity notes for evidence and limits.
