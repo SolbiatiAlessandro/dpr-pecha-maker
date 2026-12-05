@@ -392,3 +392,12 @@ removes the extra blank paragraph from the former browser route and the font los
 from the former cross-page route. Twenty checks cover range direction, empty and
 BR positions, history, existing page boundaries, native glyph/font/page exports,
 Wrap/Pecha and a two-sheet Tibetan PDF. Original Windows behavior remains OPEN.
+
+
+Collapsed Backspace/Delete at ordinary paragraph boundaries now preserve each
+surviving run's typography using the tested range-edit path. Same-page underline
+leakage and cross-page suffix-style loss are repaired. Twenty-three checks cover
+empty paragraphs, real soft breaks, images, native glyphs/exports, volume anchors,
+history and an80-glyph one-sheet PDF. Native transactions still precede; explicit
+page/section markers and interior deletions keep existing handling. Adjacent
+trailing/leading BR browser normalization and original Windows parity stay OPEN.

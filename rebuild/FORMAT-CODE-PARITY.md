@@ -1285,3 +1285,25 @@ existing page boundaries, Wrap/Pecha, history/reopen, PXC/PXP page and font roun
 trips, retained native glyph records, and a two-sheet100-glyph Tibetan PDF with
 folios41–42. This preserves the web fallback's existing source-command semantics;
 original Windows insertion/current-font behavior and runtime parity remain OPEN.
+
+
+### Collapsed paragraph-boundary deletion
+
+Backspace at an ordinary paragraph start and Delete at its end now select only
+that paragraph boundary and use the existing survivor-preserving range edit.
+Previously same-page browser joins propagated underline into the suffix, while
+cross-page DOM joins replaced all of its paragraph-level typography. Both paths
+now keep surviving family, size, emphasis, color and native glyph/image records;
+left paragraph alignment remains the receiving alignment. Empty-paragraph BR
+placeholders are removed, while real soft breaks on either side are retained.
+Native source transactions still precede this fallback. Explicit page/section
+markers and deletions within a paragraph retain their existing routes.
+
+Twenty-three `paragraph-boundary-delete.browser.mjs` cases cover both keys and
+page arrangements, empty left/right/both, real BR edges and interior deletion,
+nested styles, outside paragraphs, hard-page removal, Wrap/history/reopen,
+inline image assets, native text/font/glyph exports, volume anchors and an
+80-glyph Tibetan PDF. A separate baseline probe confirms the browser's existing
+Delete normalization across adjacent trailing/leading BRs can remove both; that
+non-join path is unchanged and original equivalence remains unverified. Original
+Windows current-font, line-breaking and runtime comparison remain OPEN.

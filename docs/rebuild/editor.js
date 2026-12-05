@@ -324,6 +324,7 @@ export class VisualEditor {
         this.replaceAcrossPages({text:e.data,force:true,...this.typingFormat()});
         return;
       }
+      if (this.deleteAtParagraphBoundary(e)) return;
       this.deleteAtPageBoundary(e);
     });
     root.addEventListener("input", (e) => {
@@ -1015,6 +1016,29 @@ export class VisualEditor {
     this.paintSelection();
     if (notify) this.onChange();
     return true;
+  }
+  deleteAtParagraphBoundary(event) {
+    if (!['deleteContentBackward','deleteContentForward'].includes(event.inputType) || !getSelection().isCollapsed) return false;
+    const { host, selection } = this.logicalSelection(), mark = selection?.anchor;
+    if (!mark) return false;
+    const backward = event.inputType === 'deleteContentBackward';
+    const index = mark.block - (backward ? 1 : 0);
+    const left = host.children[index], right = host.children[index + 1];
+    if (![left, right].every(p => p?.tagName === 'P' && !p.dataset.hardBreak && !p.dataset.sectionStart)) return false;
+    const breaks = p => p.querySelectorAll('br').length;
+    const placeholder = p => !p.textContent && breaks(p) === 1;
+    const current = backward ? right : left;
+    if (mark.offset !== (backward ? 0 : current.textContent.length) ||
+        !placeholder(current) && (mark.breaks || 0) !== (backward ? 0 : breaks(current))) return false;
+    // Select only the paragraph boundary, including disposable empty-line
+    // placeholders. The existing range replacement scopes survivor typography
+    // and retains real BRs, glyph records and image atoms on either side.
+    event.preventDefault();
+    this.restore({
+      anchor: { block: index, offset: left.textContent.length, breaks: placeholder(left) ? 0 : breaks(left) },
+      focus: { block: index + 1, offset: 0, breaks: placeholder(right) ? 1 : 0 },
+    });
+    return this.replaceAcrossPages({ text: '', force: true });
   }
   deleteAtPageBoundary(event) {
     const backward = event.inputType === "deleteContentBackward";
