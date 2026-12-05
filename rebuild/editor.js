@@ -269,7 +269,7 @@ export class VisualEditor {
       const selection = getSelection(), range = selection.rangeCount ? selection.getRangeAt(0) : null;
       const selectedAtom = range && !selection.isCollapsed &&
         [...root.querySelectorAll(inlineAtom)].some(image => range.intersectsNode(image));
-      if ((this.lockedKeyboard || this.pendingTypingStyle() || this.spansPages() || selectedAtom || selectedNativeGlyphs(root)) && this.replaceAcrossPages({ text: "\u200b", notify: false, force: true, ...this.typingFormat() })) {
+      if ((this.lockedKeyboard || this.pendingTypingStyle() || this.spansPages() || this.spansOrdinaryParagraphs() || selectedAtom || selectedNativeGlyphs(root)) && this.replaceAcrossPages({ text: "\u200b", notify: false, force: true, ...this.typingFormat() })) {
         const end = this.selection().focus;
         this.restore({ anchor: { ...end, offset: end.offset - 1 }, focus: end });
         this.doc.html = original.html;
@@ -291,7 +291,8 @@ export class VisualEditor {
     });
     root.addEventListener("beforeinput", (e) => {
       if (this.composition || e.isComposing) return;
-      if (this.spansPages() || selectedNativeGlyphs(root)) {
+      const paragraphReplacement = (['insertText','insertReplacementText'].includes(e.inputType) || e.inputType.startsWith('delete')) && this.spansOrdinaryParagraphs();
+      if (this.spansPages() || selectedNativeGlyphs(root) || paragraphReplacement) {
         const changes = {
           insertText: { text: e.data || "" },
           insertReplacementText: { text: e.data || "" },
@@ -414,16 +415,12 @@ export class VisualEditor {
       // insertHTML emits input without a beforeinput checkpoint in Chromium.
       // Save the application snapshot before the single-page paste mutates DOM.
       this.beforeChange?.();
-      // Split plain lines through the logical editor to retain the receiving
-      // run's style and normalize CR/LF. Ordinary paragraph ranges use the
-      // logical editor's survivor-style handling; structural markers retain
-      // their existing route.
+      // Logical replacement preserves receiving/surviving styles across
+      // ordinary paragraphs and normalizes pasted CR/LF within one paragraph.
+      // Structural markers retain their existing route.
       const selection = this.selection() || this.savedSelection;
-      const ordinaryRange = selection?.anchor && selection.focus &&
-        blocks(this.editors()).slice(selection.anchor.block, selection.focus.block + 1)
-          .every(group => group.every(p => p.tagName === 'P' && !p.dataset.hardBreak && !p.dataset.sectionStart));
-      if (!html && !data.files?.length && /[\r\n]/.test(plain) && selection?.anchor &&
-          (selection.anchor.block === selection.focus?.block || ordinaryRange) &&
+      if (!html && !data.files?.length && plain && selection?.anchor &&
+          ((/[\r\n]/.test(plain) && selection.anchor.block === selection.focus?.block) || this.spansOrdinaryParagraphs(selection)) &&
           this.replaceAcrossPages({text:plain,force:true})) return;
       // Inserting a fresh paragraph for a single line discards the receiving
       // selection's formatting. Use the browser's text insertion, as typing
@@ -780,6 +777,12 @@ export class VisualEditor {
     const first = pages.find((p) => p.contains(r.startContainer));
     const last = pages.find((p) => p.contains(r.endContainer));
     return !!first && !!last && first !== last;
+  }
+  spansOrdinaryParagraphs(selection = this.selection()) {
+    if (!selection?.anchor || !selection.focus || selection.anchor.block >= selection.focus.block) return false;
+    const range = blocks(this.editors()).slice(selection.anchor.block, selection.focus.block + 1);
+    return range.length === selection.focus.block - selection.anchor.block + 1 &&
+      range.every(group => group.every(p => p.tagName === 'P' && !p.dataset.hardBreak && !p.dataset.sectionStart));
   }
   paintSelection() {
     if (!globalThis.Highlight || !CSS.highlights) return;

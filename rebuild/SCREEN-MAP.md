@@ -341,3 +341,12 @@ caret/history, native round trips, structural-route isolation and one-sheet
 Tibetan print. Native/rich/single-line and structural routes retain their existing
 handling. This supersedes the earlier same-page multiline limitation for ordinary
 paragraph ranges only. All original Windows runtime gates remain OPEN.
+
+
+Single-line typing, plain paste and deletion across ordinary paragraphs now
+preserve surviving decorations through logical replacement; composition uses
+that path with cancellation recovery. A reproduced paragraph underline leak is
+covered in both directions. Twenty-four cases include history, soft breaks,
+menu/Cut/Backspace, composition, structural-route guards, native round trips and
+one-sheet Tibetan print. Same-page Enter/Shift+Enter and structural selections
+retain their existing handling. All original Windows runtime gates remain OPEN.

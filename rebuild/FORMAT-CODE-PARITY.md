@@ -1159,3 +1159,28 @@ PXC/PXP typography round trips, history and a structural-route guard. The Tibeta
 fixture retains 40 ka and 40 kha, inserts 20 ba across two paragraphs and prints
 one sheet with END and folio 41. This is web test evidence; original Windows
 clipboard/current-pending state, OS input and exact layout remain OPEN.
+
+
+### Same-page text replacement and surviving decorations
+
+Single-line typing, plain paste and deletion across ordinary paragraphs could
+propagate the first paragraph's underline into the untouched suffix. The browser
+preserved its other font properties but could not cancel the paragraph-level
+text decoration. Forward and backward baseline tests reproduced all three paths.
+
+These selections now use the logical editor's existing survivor-style handling.
+Composition across ordinary paragraphs also stages its candidate through that
+path, with cancellation restoring the original content. A shared range check
+requires distinct ordinary paragraphs and excludes hard-page and section markers.
+Native transactions still run first. Collapsed carets, one-paragraph typing,
+HTML/RTF, and same-page structural-marker selections keep their existing routes;
+Enter/Shift+Enter are outside this new beforeinput route.
+
+Twenty-four cases in `rebuild/test/same-page-replacement.browser.mjs` cover
+selection directions, typing, plain/multiline paste, Delete/Backspace/Cut, menu
+clipboard paths, default resets, decoration isolation, nested overrides, soft
+breaks, caret/history, composition commit/cancel and structural-route isolation.
+PXC/PXP round trips preserve survivor typography. The Tibetan fixture retains
+40 ka and 40 kha, inserts 20 ba and prints one sheet with END and folio 41.
+These are web checks, including CDP composition rather than an OS IME test.
+Original Windows current/pending state, input and exact layout remain OPEN.
