@@ -1371,3 +1371,17 @@ dropped the final selected return from a copied backward range. Existing Home/En
 shortcuts are repaired, not asserted to be original Windows shortcut evidence.
 Native format/stack navigation and unchanged save/export/PDF paths are checked.
 Original keyboard dispatch, CRLF and runtime equivalence remain OPEN.
+
+
+## Input after trailing returns
+
+The logical insertion guard also recognizes a collapsed caret after all real
+trailing BRs in one rendered paragraph. Text, paste, returns and composition use
+the existing logical replacement path there, preserving the returns and caret
+side instead of browser placeholder normalization. A sole BR in an empty P is
+still a placeholder. Internal-text positions retain their existing routes.
+
+Guide§5.3.5 supplies the return-as-character reference; tests establish web
+consistency, including nested styles, native glyph bytes/returns, image records,
+history/reopen, Tibetan PDF and Wrap. No new native stream editing or original
+binary/runtime claim is made. Original insertion affinity remains OPEN.

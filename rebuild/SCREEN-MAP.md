@@ -433,3 +433,11 @@ remain reachable. Left/right page navigation consumes adjacent BRs individually,
 and Shift-arrow keeps a selected trailing break in its anchor. Ordinary text
 within a page retains native movement. Navigation preserves document content,
 clipboard ranges, exports and print. Original Windows runtime remains OPEN.
+
+
+Typing, plain/rich paste, Enter/ShiftEnter and composition after a real trailing
+return now preserve its ordinal even in a single rendered paragraph. Chromium
+previously inserted before the last BR, removed it or created a new paragraph.
+The empty-paragraph placeholder retains normal typing behavior. Existing split
+paragraph handling and native transactions remain in place. Original Windows
+current-font and insertion/CRLF runtime verification remain OPEN.

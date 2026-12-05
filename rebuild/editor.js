@@ -270,7 +270,7 @@ export class VisualEditor {
       const selection = getSelection(), range = selection.rangeCount ? selection.getRangeAt(0) : null;
       const selectedAtom = range && !selection.isCollapsed &&
         [...root.querySelectorAll(inlineAtom)].some(image => range.intersectsNode(image));
-      if ((this.lockedKeyboard || this.pendingTypingStyle() || this.spansPages() || this.spansOrdinaryParagraphs() || this.inBreakContinuation() || selectedAtom || selectedNativeGlyphs(root)) && this.replaceAcrossPages({ text: "\u200b", notify: false, force: true, ...this.typingFormat() })) {
+      if ((this.lockedKeyboard || this.pendingTypingStyle() || this.spansPages() || this.spansOrdinaryParagraphs() || this.needsBreakInsertion() || selectedAtom || selectedNativeGlyphs(root)) && this.replaceAcrossPages({ text: "\u200b", notify: false, force: true, ...this.typingFormat() })) {
         const end = this.selection().focus;
         // Select the staged character in its own editing host, rather than
         // the equivalent end-of-previous-page point after a BR.
@@ -318,7 +318,7 @@ export class VisualEditor {
           return;
         }
       }
-      if ((this.pendingTypingStyle() || this.inBreakContinuation()) && ['insertParagraph','insertLineBreak'].includes(e.inputType)) {
+      if ((this.pendingTypingStyle() || this.needsBreakInsertion()) && ['insertParagraph','insertLineBreak'].includes(e.inputType)) {
         const style=this.pendingTypingStyle() && {...this.pendingTypingStyle()};
         e.preventDefault();
         this.replaceAcrossPages({text:'\n',soft:e.inputType==='insertLineBreak',force:true,...this.typingFormat()});
@@ -328,7 +328,7 @@ export class VisualEditor {
       }
       if (this.deleteInlineAtCaret(e)) return;
       if (this.typeoverInput(e)) return;
-      if ((this.lockedKeyboard || this.pendingTypingStyle() || this.inBreakContinuation()) && ['insertText','insertReplacementText'].includes(e.inputType) && e.data) {
+      if ((this.lockedKeyboard || this.pendingTypingStyle() || this.needsBreakInsertion()) && ['insertText','insertReplacementText'].includes(e.inputType) && e.data) {
         e.preventDefault();
         this.replaceAcrossPages({text:e.data,force:true,...this.typingFormat()});
         return;
@@ -418,7 +418,7 @@ export class VisualEditor {
         return;
       }
       const safeHTML = html ? this.textOnlyPaste(html) : '';
-      if (this.spansPages() || this.inBreakContinuation() || safeHTML.includes('data-hard-shad="true"')) {
+      if (this.spansPages() || this.needsBreakInsertion() || safeHTML.includes('data-hard-shad="true"')) {
         this.beforeChange?.();
         this.replaceAcrossPages(html ? { html: safeHTML, force: true } : { text: plain, force: true });
         return;
@@ -815,13 +815,25 @@ export class VisualEditor {
     const last = pages.find((p) => p.contains(r.endContainer));
     return !!first && !!last && first !== last;
   }
-  inBreakContinuation() {
+  needsBreakInsertion() {
     const s = getSelection();
     if (!s.rangeCount || !s.isCollapsed) return false;
     // A split BR is real source content even when Chromium treats it as an
     // empty/trailing placeholder in an individual contenteditable page.
     const group = blocks(this.editors()).find(parts => parts.some(p => p.contains(s.anchorNode)));
-    return !!group && group.length > 1 && group.some(p => p.querySelector('br'));
+    if (!group) return false;
+    if (group.length > 1) return group.some(p => p.querySelector('br'));
+    const p = group[0], breaks = [...p.querySelectorAll('br')];
+    if (!breaks.length || !p.textContent && breaks.length === 1) return false;
+    // A real trailing return can also be mistaken for a placeholder on one
+    // page. Preserve the caret after it, excluding the empty-P placeholder.
+    const tail = document.createRange(); tail.selectNodeContents(p);
+    tail.setStartAfter(breaks.at(-1));
+    if (tail.toString().length) return false;
+    const prefix = document.createRange(); prefix.setStart(p, 0);
+    prefix.setEnd(s.anchorNode, s.anchorOffset);
+    return prefix.toString().length === p.textContent.length &&
+      prefix.cloneContents().querySelectorAll('br').length === breaks.length;
   }
   spansOrdinaryParagraphs(selection = this.selection()) {
     if (!selection?.anchor || !selection.focus || selection.anchor.block >= selection.focus.block) return false;
