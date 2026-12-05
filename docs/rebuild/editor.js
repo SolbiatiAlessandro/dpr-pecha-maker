@@ -817,7 +817,9 @@ export class VisualEditor {
   }
   needsBreakInsertion() {
     const s = getSelection();
-    if (!s.rangeCount || !s.isCollapsed) return false;
+    if (!s.rangeCount) return false;
+    // Replacing selected BRs must retain every unselected return as well.
+    if (!s.isCollapsed) return !!s.getRangeAt(0).cloneContents().querySelector('br');
     // A split BR is real source content even when Chromium treats it as an
     // empty/trailing placeholder in an individual contenteditable page.
     const group = blocks(this.editors()).find(parts => parts.some(p => p.contains(s.anchorNode)));

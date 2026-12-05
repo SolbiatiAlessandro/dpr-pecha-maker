@@ -441,3 +441,10 @@ previously inserted before the last BR, removed it or created a new paragraph.
 The empty-paragraph placeholder retains normal typing behavior. Existing split
 paragraph handling and native transactions remain in place. Original Windows
 current-font and insertion/CRLF runtime verification remain OPEN.
+
+
+Replacing a selection containing BR now uses logical insertion for typing,
+plain/rich paste, returns and composition. Unselected returns and paragraph
+structure survive, including a trailing return beside a blank-only selection.
+Existing native transactions retain precedence. Web source preservation and
+clipboard consistency are tested; original Windows runtime stays OPEN.

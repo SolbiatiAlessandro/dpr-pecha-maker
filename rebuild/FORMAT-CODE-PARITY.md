@@ -1385,3 +1385,16 @@ Guide§5.3.5 supplies the return-as-character reference; tests establish web
 consistency, including nested styles, native glyph bytes/returns, image records,
 history/reopen, Tibetan PDF and Wrap. No new native stream editing or original
 binary/runtime claim is made. Original insertion affinity remains OPEN.
+
+
+## Replacement of selected returns
+
+The logical insertion guard recognizes a noncollapsed range containing BR.
+This prevents browser rich paste from adding paragraph boundaries and prevents
+blank-line typing/plain paste from removing an unselected trailing return.
+The existing replacement implementation retains styles, glyph bytes, image
+records and history, with exact remaining return counts in native exports.
+
+Guide§5.3.5 provides the return-as-character reference. These are web consistency
+checks; no new native source editing, binary or original-runtime claim is made.
+Windows selection/insertion affinity, CRLF and Expose Mode remain OPEN.
