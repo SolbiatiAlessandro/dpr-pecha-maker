@@ -412,6 +412,13 @@ export class VisualEditor {
       // insertHTML emits input without a beforeinput checkpoint in Chromium.
       // Save the application snapshot before the single-page paste mutates DOM.
       this.beforeChange?.();
+      // Inserting a fresh paragraph for a single line discards the receiving
+      // selection's formatting. Use the browser's text insertion, as typing
+      // does; native, pending-format and cross-page paths have already run.
+      if (!html && plain && !/[\r\n]/.test(plain)) {
+        document.execCommand("insertText", false, plain);
+        return;
+      }
       document.execCommand(
         "insertHTML",
         false,

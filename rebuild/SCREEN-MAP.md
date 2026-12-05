@@ -299,3 +299,11 @@ or stale selections and unsupported modes still fall back. Fifteen browser cases
 include24 original-output fixtures;30 new original seeded format/delete sequences
 verify body cleanup, including retained restorers. Original key/Cut runtime and
 OS clipboard delivery remain OPEN.
+
+
+Single-line plain paste now keeps the receiving run formatting through browser text
+insertion after native/pending/cross-page routes decline. Event and menu paste,
+Undo/Redo, exports and Tibetan PDF are covered by17 replacement-reference cases.
+36 seeded original checks show that native formatted replacement depends on
+current/pending state beyond known endpoints; its source-retention extension
+remains guarded. Original UI state and Windows runtime remain OPEN.

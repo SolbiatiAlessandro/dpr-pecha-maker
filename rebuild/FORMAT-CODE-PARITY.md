@@ -1013,3 +1013,37 @@ inference is introduced. Fifteen browser cases include24 byte/caret fixture
 comparisons, both deletion keys/directions, Cut/menu/key dispatch, Undo/Redo,
 negative guards, EOF, native exports, Tibetan pagination/PDF and mobile:
 `rebuild/test/formatted-selection-delete.browser.mjs`. Windows runtime stays OPEN.
+
+
+### Formatted replacement state and plain paste (2026-12-05)
+
+Thirty-six new bounded original-code checks combine 12 selected-format
+transactions with selection deletion dispatch, cleanup, pending preparation and
+byte insertion. Each formatted body and pair of endpoints is reused with three
+explicitly seeded states: pending disabled, pending enabled with the base current
+size, and pending enabled with the selected current size. Interior/visible-EOF,
+forward/backward, size-only, emphasis/color and compound cases are covered.
+Pending preparation produces different bytes for the same source and endpoints;
+current size also changes preparation when the chosen size differs. Endpoints
+alone therefore do not establish native replacement semantics.
+
+The checks use synthetic caches, ChooseFont result fields, 72-DPI substitutions,
+a stubbed menu updater, a disabled repaint flag and direct final byte insertion.
+They deliberately do not infer actual post-dialog current/pending state or run
+the complete keyboard mapping and Windows UI. Native nonempty replacement still
+rejects ambiguous formatted endpoints. No new source-preservation claim is made.
+
+Browser checks exposed a separate web defect: single-line plain paste used a new
+paragraph and reset the receiving selection's font size, emphasis and color to
+document defaults. That fallback now uses browser text insertion, like typing.
+Native record edits, pending-format insertion, cross-page edits, multiline paste
+and HTML/RTF input retain their existing routes. Menu ClipboardItem/readText and
+event paste share the fix. One Undo restores the formatted selection and source;
+Redo restores the inserted result. The visual fallback still drops native-body
+provenance, and native exports reconstruct the edited visible content.
+
+`rebuild/test/formatted-replacement-reference.browser.mjs` covers 17 cases:
+forward/backward typing and plain paste for three formatting combinations,
+menu read/readText, literal Unicode/markup, the native endpoint guard, and
+Tibetan pagination, exports and PDF. These are web behavior checks, not original
+Windows typing/paste equivalence. All original runtime gates remain OPEN.

@@ -283,6 +283,8 @@ export function nativeTextReplacement(doc,anchor,focus,text,affinity=null) {
   const [start,end]=anchor.block<focus.block||anchor.block===focus.block&&anchor.offset<focus.offset?[anchor,focus]:[focus,anchor];
   // Deletion can consume endpoints returned by a preceding format transaction.
   // Replacement typing still requires the existing unique-boundary contract.
+  // Original preparation depends on current/pending style after cleanup;
+  // known selection endpoints alone cannot reconstruct that UI state.
   const known=text===''&&affinity?selectedSourceRange(doc,anchor,focus,affinity):null;
   const source=known?.source||normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
   const startId=known?.startId||nativeCaretBoundary(doc,start,sanitizeHTML),endId=known?.endId||nativeCaretBoundary(doc,end,sanitizeHTML);
