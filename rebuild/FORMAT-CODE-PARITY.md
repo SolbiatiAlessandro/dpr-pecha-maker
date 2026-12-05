@@ -1138,3 +1138,24 @@ decoration isolation, composition commit/cancel, PXC/PXP typography round trips,
 sanitizing and a three-sheet Tibetan PDF. The fixture preserves40 ka and40 kha,
 inserts20 ba, and retains END with folios41–43. Full original runtime, native
 current/pending state and exact Windows pagination remain OPEN.
+
+
+### Same-page multiline paste across ordinary paragraphs
+
+Multiline plain paste now uses the logical editor across ordinary source
+paragraphs on one page, retaining the first selected run's typography and both
+surviving paragraph styles. The previous browser HTML insertion dropped the
+inserted text from24-point bold red to12-point normal black in the reproduced
+fixture. LF, CRLF and CR normalize to paragraph boundaries; blank paragraphs and
+the caret before the suffix survive. Native transactions, pending styles,
+HTML/RTF, files, single-line paste and structural marker routes retain their
+existing handling. Ranges containing hard-page or section markers are excluded
+from this new same-page route.
+
+Sixteen cases in `rebuild/test/cross-paragraph-paste.browser.mjs` cover forward
+and backward selection, event and menu clipboard paths, empty paragraphs,
+Unicode/literal markup, default resets, nested overrides, decoration isolation,
+PXC/PXP typography round trips, history and a structural-route guard. The Tibetan
+fixture retains 40 ka and 40 kha, inserts 20 ba across two paragraphs and prints
+one sheet with END and folio 41. This is web test evidence; original Windows
+clipboard/current-pending state, OS input and exact layout remain OPEN.

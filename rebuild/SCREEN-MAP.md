@@ -332,3 +332,12 @@ Sixteen browser cases include composition, history, native typography round trip
 and a three-sheet Tibetan PDF. Font-relative inline metrics prevent the reproduced
 one-glyph-page regression. Existing native/rich/same-page browser routes remain
 unchanged; exact original Windows state and layout parity remain OPEN.
+
+
+Same-page multiline plain paste across ordinary source paragraphs now preserves
+receiving and surviving typography through the logical editor. Sixteen cases
+cover line endings, selection direction, menu/event paste, blank paragraphs,
+caret/history, native round trips, structural-route isolation and one-sheet
+Tibetan print. Native/rich/single-line and structural routes retain their existing
+handling. This supersedes the earlier same-page multiline limitation for ordinary
+paragraph ranges only. All original Windows runtime gates remain OPEN.

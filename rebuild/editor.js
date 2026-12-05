@@ -415,11 +415,15 @@ export class VisualEditor {
       // Save the application snapshot before the single-page paste mutates DOM.
       this.beforeChange?.();
       // Split plain lines through the logical editor to retain the receiving
-      // run's style and normalize CR/LF. Limit this to one source paragraph;
-      // joins between differently styled paragraphs need their own edge rules.
+      // run's style and normalize CR/LF. Ordinary paragraph ranges use the
+      // logical editor's survivor-style handling; structural markers retain
+      // their existing route.
       const selection = this.selection() || this.savedSelection;
+      const ordinaryRange = selection?.anchor && selection.focus &&
+        blocks(this.editors()).slice(selection.anchor.block, selection.focus.block + 1)
+          .every(group => group.every(p => p.tagName === 'P' && !p.dataset.hardBreak && !p.dataset.sectionStart));
       if (!html && !data.files?.length && /[\r\n]/.test(plain) && selection?.anchor &&
-          selection.anchor.block === selection.focus?.block &&
+          (selection.anchor.block === selection.focus?.block || ordinaryRange) &&
           this.replaceAcrossPages({text:plain,force:true})) return;
       // Inserting a fresh paragraph for a single line discards the receiving
       // selection's formatting. Use the browser's text insertion, as typing
