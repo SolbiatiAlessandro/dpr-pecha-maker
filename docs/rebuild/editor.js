@@ -1735,8 +1735,11 @@ export class VisualEditor {
     const sel = getSelection();
     if (!sel.rangeCount) return;
     const range = sel.getRangeAt(0);
-    for (const p of this.root.querySelectorAll(".page-editor p"))
-      if (range.intersectsNode(p)) p.style.textAlign = value;
+    // Alignment belongs to a source paragraph, including every visual-page
+    // continuation. collect() retains the first fragment's paragraph style.
+    for (const group of blocks(this.editors()))
+      if (group.some(p => range.intersectsNode(p)))
+        for (const p of group) p.style.textAlign = value;
     const s = this.selection();
     this.doc.html = this.collect();
     this.render(this.doc, s);

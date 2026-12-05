@@ -1227,3 +1227,23 @@ state. The selected-return screenshot suite now waits for the requested caret's
 font update before clearing the range. This resolves its prior timing-dependent
 capture difference without changing cleared-selection behavior. Original Windows
 current/pending font state and UI/runtime parity remain OPEN.
+
+
+### Alignment of continued paragraphs
+
+Alignment now applies to every page fragment of each affected source paragraph.
+Previously, a caret in a later fragment changed only that visible P element;
+collecting and reflowing retained the first fragment's old style, immediately
+losing the requested alignment. Grouping the already-tracked continuations fixes
+Left, Right, Centered and Full Justify without changing text or inline typography.
+
+Seventeen cases in `rebuild/test/paragraph-alignment.browser.mjs` cover all four
+modes through menu and toolbar, continued carets, following typing, history and
+reopen, forward/backward cross-paragraph selection with an outside paragraph,
+Wrap/Pecha transitions, empty paragraphs/hard-page markers, and native PXC/PXP
+alignment round trips. A three-sheet Tibetan fixture retains 120 ka plus END and
+folios 41–43. Its inline Latin end label uses explicit font-relative line height1.
+A separate measured fixture with inherited fixed line height still expands to
+six pages before any alignment command; that mixed-font metrics gap remains open.
+Original alignment commands, distributed justification, GDI geometry and runtime
+comparison remain OPEN. These checks establish web paragraph consistency only.

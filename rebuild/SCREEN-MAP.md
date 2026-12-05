@@ -368,3 +368,10 @@ history, native round trips and Tibetan print. The earlier cleared-selection
 screenshot discrepancy was reproduced as queued-update timing; captures now wait
 for the requested font state before clearing selection. Original Windows state
 and full runtime parity remain OPEN.
+
+
+Alignment from a continued paragraph now updates every fragment of that source
+paragraph, so reflow/save retain Left/Right/Centered/Full Justify. Seventeen cases
+cover menu/toolbar, selection/caret/history, outside paragraphs, Wrap/Pecha,
+native exports and a three-sheet Tibetan PDF. General mixed-font fixed-line-height
+pagination and original Windows alignment/geometry remain OPEN.
