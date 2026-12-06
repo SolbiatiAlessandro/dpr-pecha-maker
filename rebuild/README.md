@@ -315,13 +315,18 @@ chart preserves the clicked byte (including aliases) and all existing records.
 This requires the same active source font, charset 0 or 2, Jomolhari display and
 Normal keyboard/insert mode with no pending style. The decoded byte must exactly
 match the chart text. Font changes, selected replacement, unsupported boundaries
-and ordinary web documents keep the Unicode insertion path. Full web saves,
+and ordinary web documents keep the Unicode insertion path. Opening through
+Ctrl+I or the platform Command-key equivalent preserves the same source boundary as the Insert menu, including adjacent format codes.
+Escape returns without discarding the source position; actual caret movement
+still resets it. Full web saves,
 recovery and native exports retain supported byte-preserving edits. Complete
 native font coverage, TCC/Sambhota keyboard mapping and native window behavior
 remain unverified; browser fallback may display glyphs absent from a chosen face.
 
 `test/character-source.browser.mjs` checks aliases, whole stacks, combining marks,
 source IDs, history, fallback guards, recovery, web/native persistence and PDF.
+`test/character-shortcut.browser.mjs` compares menu/Control/Command entry,
+Cancel/navigation/history, composition guards and source-preserving exports.
 A bounded original palette trace confirms byte/font dispatch only; it does not
 verify the original receiver, event loop, installed fonts or runtime appearance.
 

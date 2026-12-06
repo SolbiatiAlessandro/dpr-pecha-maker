@@ -94,6 +94,9 @@ export class FormatNavigation {
     editor.root.addEventListener('keydown',e=>{
       if(['Control','Meta','Shift','Alt'].includes(e.key))return;
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.isComposing&&e.keyCode!==229)return;
+      // Opening Character Select does not move the caret. Keep the same source
+      // affinity as the Insert menu, including adjacent same-position codes.
+      if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='i'&&!e.isComposing&&e.keyCode!==229)return;
       if(this.cursor?.nativeTokenId&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key.length===1||['Backspace','Delete'].includes(e.key)))return;
       if(!((e.ctrlKey||e.metaKey)&&['<','>',',','.'].includes(e.key)))this.reset();
     });
