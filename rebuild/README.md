@@ -1758,3 +1758,12 @@ Test: `rebuild/test/font-registration.browser.mjs`, with 8 synthetic original
 examples, all four families and both selection directions, compound/repeated
 changes, table limits, atomic rejection, history, native exports and Tibetan
 pagination/save/reopen/PDF/mobile checks.
+
+
+Pending font choices can register Arial, Courier New, Georgia or Times New Roman
+when typing or plain Paste succeeds from a retained Western charset-zero source.
+The record and inserted text share one transaction; choosing or canceling a font
+alone leaves the native table unchanged. Existing record limits, representability
+checks and suffix restoration remain. See `FORMAT-CODE-PARITY.md` and
+`test/pending-registration.browser.mjs` for the bounded evidence and remaining
+Windows runtime limitations.

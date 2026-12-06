@@ -1662,3 +1662,36 @@ Test: `rebuild/test/font-registration.browser.mjs`, with 8 synthetic original
 examples, all four families and both selection directions, compound/repeated
 changes, table limits, atomic rejection, history, native exports and Tibetan
 pagination/save/reopen/PDF/mobile checks.
+
+
+### Pending standard Western font registration (2026-12-06)
+
+Choosing Arial, Courier New, Georgia or Times New Roman at a collapsed caret
+can now retain native source when the chosen charset-zero record is absent.
+Registration happens atomically with successfully encoded typing or plain Paste;
+the choice alone adds no record. This extends the existing web pending-style
+transaction, with its paired FN/size/effect/color commands and reversed suffix
+restorers. New registration requires a nonlegacy Western charset-zero source,
+representable input and the existing 240-record limit. Existing targets retain
+their prior charset-aware first-match behavior, including supported transitions
+from explicitly sized mapped Tibetan fonts. Other new families, nonzero source
+charsets, legacy registration, unsupported styles and unrepresentable strings
+keep fallback without partially modifying the original document.
+
+Twenty-four new bounded original-code sequences register one of these four faces,
+then execute insertion preparation and two byte insertions in shared memory at
+interior and end positions, with family-only or compound formatting. Desired
+Locked Keyboard state is explicitly seeded after registration. Original lookup,
+record writes, preparation/scanning and insertion execute; font enumeration,
+allocator and warning/UI helpers are substituted as in the selected registration
+experiment. These results support the byte transaction, not actual Font dialog
+state capture, Normal-mode event ordering, Windows keyboard mapping, availability
+or rendering. The web pending choice behavior remains a web interaction contract;
+full native runtime verification stays OPEN.
+
+Test: `rebuild/test/pending-registration.browser.mjs`, including 24 synthetic
+instruction examples, toolbar/dialog input, Apply/Cancel, both plain Paste paths,
+source records/charsets, no partial mutation on rejection, repeated typing,
+Undo/Redo, native exports, save/reopen, Tibetan pagination, numbering, PDF and
+mobile rendering. Earlier statements that all absent pending target faces require
+fallback are superseded only for the four guarded standard families above.

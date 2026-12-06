@@ -31,8 +31,8 @@ export function nativeTextInsertion(doc,tokenId,text) {
 }
 
 // Bracket pending formatting around inserted text, retaining the original
-// suffix style and byte identities. A new family uses the first existing
-// nonlegacy charset-zero record; never invent a font or legacy keyboard map.
+// suffix style and byte identities. Reuse the first matching charset-zero
+// record, or register a standard Western family from a Western source font.
 export function nativeStyledTextInsertion(doc,tokenId,text,style) {
   if(typeof text!=='string'||!text.length||text.length>256||/[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(text)||!style)return null;
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
@@ -50,12 +50,17 @@ export function nativeStyledTextInsertion(doc,tokenId,text,style) {
   }
   const name=source.fonts[font].name,legacy=Pxp.legacyFontName(name,LEGACY_TABLE)!==null;
   const canonical=value=>{const e=document.createElement('span');e.style.fontFamily=value;return e.style.fontFamily.toLowerCase();};
-  const family=canonical(style.fontFamily);let nextFont=font;
+  const family=canonical(style.fontFamily);let nextFont=font,fonts=source.fonts;
   if(family!==canonical(JSON.stringify(legacy?'Jomolhari':name))){
     // Original lookup keys by charset and case-folded name, first match wins.
     const matches=source.fonts.flatMap((f,i)=>f.charset===0&&canonical(JSON.stringify(f.name))===family?[i]:[]);
-    if(!matches.length)return null;
-    nextFont=matches[0];const target=source.fonts[nextFont];
+    nextFont=matches[0];
+    if(nextFont===undefined){
+      const standard=['Arial','Courier New','Georgia','Times New Roman'].find(n=>canonical(JSON.stringify(n))===family);
+      if(!standard||fonts.length>=240||legacy||source.fonts[font].charset!==0||Pxp.isSambhotaFont(name))return null;
+      nextFont=fonts.length;fonts=[...fonts,{name:standard,charset:0}];
+    }
+    const target=fonts[nextFont];
     if(target.charset!==0||Pxp.legacyFontName(target.name,LEGACY_TABLE)!==null||Pxp.isSambhotaFont(target.name))return null;
   }
   // An implicit legacy size is a web receiving size, not a stored native size.
@@ -73,12 +78,13 @@ export function nativeStyledTextInsertion(doc,tokenId,text,style) {
   const current=[font,size,weight,italic,underline,strike,color],wanted=[nextFont,Math.round(nativeSize),+['bold','700'].includes(String(style.fontWeight)),+(style.fontStyle==='italic'),+decorations.includes('underline'),+decorations.includes('line-through'),rgb];
   const command=(i,v)=>i===0?[17,32,v,127,127,17]:i===1?[17,33,127,v&255,v>>8,17]:i===6?[17,34,...v,17]:[17,33+i,v,127,127,17];
   const changed=current.flatMap((v,i)=>JSON.stringify(v)===JSON.stringify(wanted[i])?[]:[i]);
-  const inserted=encodeInsertion(source,at,text,source,nextFont);if(!inserted)return null;
+  const candidate={...source,fonts};
+  const inserted=encodeInsertion(candidate,at,text,source,nextFont);if(!inserted)return null;
   let id=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);
   if(id+inserted.length+2*changed.length>9999999999)return null;
   const fresh=bytes=>({id:'n'+(++id),bytes}),before=changed.map(i=>fresh(command(i,wanted[i]))),letters=inserted.map(t=>fresh(t.bytes)),after=[...changed].reverse().map(i=>fresh(command(i,current[i])));
   const tokens=[...source.tokens.slice(0,at),...before,...letters,...after,...source.tokens.slice(at)];
-  return projectTransaction(doc,{...source,tokens},after[0]?.id??tokenId);
+  return projectTransaction(doc,{...candidate,tokens},after[0]?.id??tokenId);
 }
 
 // The selected FN branch always brackets the range, even for the same family,
