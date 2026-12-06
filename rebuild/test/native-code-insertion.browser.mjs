@@ -51,7 +51,7 @@ await test('moving to a unique caret re-resolves source affinity while selected 
  const {doc:d}=await setup(p);await at(p,2);await p.keyboard.press('ArrowRight');await p.keyboard.insertText('ཀ');const moved=await save(p);assert(moved.nativeBody);assert.deepEqual(moved.nativeBody.tokens.filter(t=>d.nativeBody.tokens.some(o=>o.id===t.id)),d.nativeBody.tokens);await load(p,d);await at(p,2);await p.keyboard.press('Shift+ArrowRight');await p.keyboard.insertText('ཀ');assert(!(await save(p)).nativeBody);
 });
 await test('structural positions stale metadata and lossy new projections cannot use source insertion',async p=>{
- const {doc:d}=await setup(p);for(const id of ['missing','n26','n41'])assert.equal(await model(p,d,id,'ཀ'),null);assert.equal(await model(p,{...d,html:'<p>CHANGED</p>'},'n12','ཀ'),null);
+ const {doc:d}=await setup(p);const stackInsert=await model(p,d,'n26','ཀ');assert(stackInsert.nativeBody);assert.equal(stackInsert.nativeTokenId,'n26');assert.deepEqual(stackInsert.nativeBody.tokens.filter(t=>d.nativeBody.tokens.some(o=>o.id===t.id)),d.nativeBody.tokens);for(const id of ['missing','n41'])assert.equal(await model(p,d,id,'ཀ'),null);assert.equal(await model(p,{...d,html:'<p>CHANGED</p>'},'n12','ཀ'),null);
  const r=await setup(p,[...font(2),17,52,127,127,127,17,65]);assert(r.doc.nativeBody);assert.equal(await model(p,r.doc,'n6','X'),null);
  const nondefault=await setup(p,[...font(2),17,33,127,24,0,17,65]);nondefault.doc.nativeBody.size=18;assert.equal(await model(p,nondefault.doc,'n6','X'),null);
 });

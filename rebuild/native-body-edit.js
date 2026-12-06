@@ -24,7 +24,7 @@ function alphabet(font) {
 export function nativeTextInsertion(doc,tokenId,text) {
   if(typeof text!=='string'||!text.length||text.length>256||/[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(text))return null;
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
-  const at=boundaryIndex(source,tokenId);if(at<0)return null;
+  const at=boundaryIndex(source,tokenId,true);if(at<0)return null;
   const inserted=encodeInsertion(source,at,text);if(!inserted)return null;
   const candidate={...source,tokens:[...source.tokens.slice(0,at),...inserted,...source.tokens.slice(at)]};
   return projectTransaction(doc,candidate,tokenId);

@@ -63,8 +63,9 @@ Find Next/Previous Format Code supplies the exact ST token ID. Character Select
 can insert before that whole record while preserving its bytes and ID. Existing
 same-font, special-slot and general-font rules still apply, and repeated clicks,
 keyboard opening, history and recovery retain source affinity. A visible caret
-alone does not establish this boundary. Typing, deletion, selected replacement
-and collapsed Font transactions retain their previous guards.
+alone does not establish this boundary. Representable text input also supports
+this explicit cursor (see below); deletion, selected replacement and collapsed
+Font transactions retain their previous guards.
 
 Ninety-six bounded original receiver executions cover current font0/6, four
 existing ST fonts, neutral/custom record bytes, paragraph-start/interior and
@@ -1842,3 +1843,23 @@ identity. The fixtures use canonical byte 33 for newly inserted Tibetan ka while
 preserving existing alias byte 180. Neither that choice nor direct original byte
 insertion proves native keyboard behavior. Original Windows runtime gates remain
 OPEN; this extends only the bounded Font transaction.
+
+
+## Text insertion before an explicit ST boundary
+
+Representable text insertion now accepts a validated source cursor immediately
+before an ST record. Existing payloads and IDs are unchanged; new text receives
+canonical bytes in the preceding source font. The same atomic transaction serves
+plain paste. Deletion and pending/collapsed Font transactions retain their guards.
+
+Bounded original WM_CHAR dispatch, Normal preparation, ASCII-locale font-name
+checks and raw-byte insertion passed 80 synthetic cases: Tibetan/Western source,
+four stack fonts, neutral/custom bytes and paragraph-initial/interior boundaries.
+The web matches 64 canonical byte/caret/font cases. The other 16 native cases
+insert alias180; Unicode input canonicalizes that glyph to33, so they are not
+claimed as exact web comparisons. TCC/Sambhota maps were disabled; memory/cache
+helpers were substituted, and execution stopped before repaint/delegation. No
+original UI, clipboard, native caret establishment or Windows rendering claim.
+
+See `test/stack-text-input.browser.mjs` for explicit cursor input, Western keys,
+atomic paste, history, fallback guards, custom ST export, recovery and PDF.

@@ -324,8 +324,9 @@ web documents keep the Unicode insertion path. Opening through
 Ctrl+I or the platform Command-key equivalent preserves the same source boundary as the Insert menu, including adjacent format codes.
 Find Format Code can also supply an exact boundary before an ST stack record.
 Palette clicks at that boundary retain the whole original record, its ID and
-custom bytes. Ordinary visible carets before ST, typing/deletion and font changes
-at ST remain on their prior paths; this is a palette-only extension.
+custom bytes. Representable typing and plain paste also retain source at that
+explicit boundary, using the already-active font and canonical byte encoding.
+Ordinary visible ST carets, deletion and font changes remain guarded.
 Escape returns without discarding the source position; actual caret movement
 still resets it. Full web saves,
 recovery and native exports retain supported byte-preserving edits. Complete
@@ -1857,3 +1858,20 @@ Windows metrics and physical print verification remain open.
 Front-left note spacing now follows the original asymmetric endpoint rules:
 7 CSS units above and 5 below in the 96-unit document model, replacing 9 on both
 edges. Native font metrics, device rounding and Windows verification remain open.
+
+
+### Text input before retained stack records
+
+Find Format Code supplies an exact source boundary before an imported ST record.
+In Normal/Insert mode, representable typing and plain paste at that boundary
+retain the original record, custom bytes, IDs and earlier glyph aliases. New
+text uses the existing canonical encoding; typing does not preserve an alias
+that only a palette slot can identify. Multi-character input is atomic.
+
+`test/stack-text-input.browser.mjs` covers 64 byte/caret/current-font comparisons
+with bounded original WM_CHAR execution, repeated input, history, web/native
+exports, recovery, pagination and PDF. Original keyboard maps were disabled and
+the native caret was seeded. These comparisons establish neither keyboard-map
+parity nor Windows runtime behavior; clipboard integration is a web self-test.
+Unrepresentable text, ordinary ambiguous carets, selected stacks, pending Font,
+Locked and Typeover contexts retain their existing handling.

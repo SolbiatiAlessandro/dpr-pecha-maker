@@ -490,3 +490,10 @@ original Windows runtime and exact metrics remain OPEN. See
 UI-16 front-left endpoints now use original .08/.06-inch padding truncated in
 the web's 96-unit model (7/5 units). A 126-case bounded original placement check
 supports the rule; original font measurement, arbitrary DPI and runtime are OPEN.
+
+
+Explicit native ST cursors now support representable text input and plain paste
+while preserving original records. `test/stack-text-input.browser.mjs` covers
+input/history/native exports/recovery/PDF and 64 canonical byte/caret/font
+comparisons against bounded original WM_CHAR execution. Native keyboard maps
+were disabled and caret state seeded; all original runtime gates remain OPEN.
