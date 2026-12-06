@@ -1663,7 +1663,7 @@ feature, and Windows runtime parity remains unverified.
 
 Font family changes can retain native body records for a whole-grapheme Western
 selection in one paragraph with explicit, known Western charset-zero fonts. The
-target must uniquely match an existing native font record. The transaction adds
+target uses the first existing record matching its name and Western charset. The transaction adds
 FN before the selection, restores its ending font afterward, and removes only
 interior FN records. The original selected branch brackets even a same-family
 request. Unselected records, glyph bytes and supported formatting remain intact.
@@ -1679,7 +1679,7 @@ UI do not. The size UI update is stubbed without changing globals; MulDiv uses
 72 DPI and memory movement is substituted. These checks are static behavioral
 evidence, not original Windows runtime or visual verification.
 
-Missing or duplicate target records, legacy/Sambhota/nonzero charsets, undecodable
+Missing supported target records, legacy/Sambhota/nonzero charsets, undecodable
 selected bytes, implicit initial fonts, structural boundaries and ambiguous
 endpoints retain visual fallback. Compound size changes still require their
 existing single-font contract. New font registration, legacy conversion, actual
@@ -1697,8 +1697,29 @@ Undefined/control bytes still use visual fallback. The original raw-byte FN
 transaction was checked for all bytes32–255 in both directions (448 bounded
 instruction cases); web eligibility intentionally excludes six invalid/control
 values. These byte checks do not verify Windows font rendering or registration.
-The existing Western charset-zero, unique-font, whole-grapheme and explicit-source
+The existing Western charset-zero, existing-font, whole-grapheme and explicit-source
 boundaries remain. Typed replacement retains its separate ASCII contract.
 Test: `rebuild/test/western-family.browser.mjs`, including an exhaustive218-byte
 projection check,12 synthetic original byte examples, mixed-font restorers,
 combined formatting, history, exports and Tibetan pagination/print/mobile.
+
+
+### Font lookup includes charset (2026-12-06)
+
+Selected-family formatting and pending typed font changes now look up an existing
+Western target by charset zero and case-insensitive family name. A same-name
+Cyrillic or symbol record does not make a Western record ambiguous. If identical
+name/charset records repeat, the first matching table entry wins. Stored names,
+font-table order, other charset records and original source identities remain
+unchanged. Missing Western targets, legacy mappings and unsupported encodings
+retain their existing fallback; this change does not register new font records.
+
+Twenty-four bounded original lookup checks execute the lookup and ASCII
+case-insensitive comparator with synthetic font records and C locale. They
+confirm exact charset matching, table-order selection and the font-count sentinel
+for no match. No Win32 font enumeration, registration, dialog lifecycle or glyph
+rendering is verified. The registration path separately checks installed fonts,
+capacity and cached font classification; it still needs further verification.
+Test: `rebuild/test/font-charset-lookup.browser.mjs`, covering both table orders,
+repeated identical records, selected and pending UI paths, source/export/history,
+negative guards and mixed Tibetan/Cyrillic/Western pagination and PDF.

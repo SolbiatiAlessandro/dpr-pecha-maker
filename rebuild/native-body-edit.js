@@ -31,7 +31,7 @@ export function nativeTextInsertion(doc,tokenId,text) {
 }
 
 // Bracket pending formatting around inserted text, retaining the original
-// suffix style and byte identities. A new family must identify one existing
+// suffix style and byte identities. A new family uses the first existing
 // nonlegacy charset-zero record; never invent a font or legacy keyboard map.
 export function nativeStyledTextInsertion(doc,tokenId,text,style) {
   if(typeof text!=='string'||!text.length||text.length>256||/[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(text)||!style)return null;
@@ -52,8 +52,9 @@ export function nativeStyledTextInsertion(doc,tokenId,text,style) {
   const canonical=value=>{const e=document.createElement('span');e.style.fontFamily=value;return e.style.fontFamily.toLowerCase();};
   const family=canonical(style.fontFamily);let nextFont=font;
   if(family!==canonical(JSON.stringify(legacy?'Jomolhari':name))){
-    const matches=source.fonts.flatMap((f,i)=>canonical(JSON.stringify(f.name))===family?[i]:[]);
-    if(matches.length!==1)return null;
+    // Original lookup keys by charset and case-folded name, first match wins.
+    const matches=source.fonts.flatMap((f,i)=>f.charset===0&&canonical(JSON.stringify(f.name))===family?[i]:[]);
+    if(!matches.length)return null;
     nextFont=matches[0];const target=source.fonts[nextFont];
     if(target.charset!==0||Pxp.legacyFontName(target.name,LEGACY_TABLE)!==null||Pxp.isSambhotaFont(target.name))return null;
   }
@@ -88,8 +89,8 @@ export function nativeSelectedFamily(doc,anchor,focus,value,affinity=null) {
   const range=selectedSourceRange(doc,anchor,focus,affinity);if(!range)return null;
   const {source,from,to,startId}=range;
   const canonical=value=>{const e=document.createElement('span');e.style.fontFamily=value;return e.style.fontFamily.toLowerCase();};
-  const family=canonical(value),matches=source.fonts.flatMap((f,i)=>canonical(JSON.stringify(f.name))===family?[i]:[]);
-  if(!family||matches.length!==1)return null;
+  const family=canonical(value),matches=source.fonts.flatMap((f,i)=>f.charset===0&&canonical(JSON.stringify(f.name))===family?[i]:[]);
+  if(!family||!matches.length)return null;
   const western=i=>{const f=source.fonts[i];return f&&f.charset===0&&Pxp.legacyFontName(f.name,LEGACY_TABLE)===null&&!Pxp.isSambhotaFont(f.name);};
   const target=matches[0];if(!western(target))return null;
   let font=null;
