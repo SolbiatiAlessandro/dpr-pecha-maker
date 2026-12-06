@@ -1695,3 +1695,40 @@ source records/charsets, no partial mutation on rejection, repeated typing,
 Undo/Redo, native exports, save/reopen, Tibetan pagination, numbering, PDF and
 mobile rendering. Earlier statements that all absent pending target faces require
 fallback are superseded only for the four guarded standard families above.
+
+
+### New Western fonts inside retained Tibetan/charset-204 text (2026-12-06)
+
+The pending registration transaction now also accepts a mapped Tibetan source
+with an explicit stored native size, or a nonlegacy charset-204 source. Existing
+glyph records are not re-encoded. Only the newly inserted text uses the registered
+Western charset-zero face; paired FN/FS commands preserve the source font and
+native size after the insertion. Mapped Tibetan keeps its existing 0.75 web size
+conversion when inheriting a visual size. The change makes a missing standard
+Western target behave like the already-supported existing-target switch.
+
+The target remains limited to Arial, Courier New, Georgia or Times New Roman.
+The 240-record limit, strict character encoding, projection/bookmark validation,
+implicit legacy-size guard and unsupported-style rejection remain. Other new
+nonlegacy source charsets and unmapped Sambhota sources stay unsupported. Choosing
+the same current family does not infer an unrequested charset change. Selected
+family conversion is unchanged and retains its Western-source restrictions.
+
+32 new bounded original shared-memory sequences register one of four Western
+faces from synthetic TibetanMachine/charset2 or Verdana/charset204 records, then
+run seeded Locked Keyboard preparation and two byte insertions at interior/end
+positions, with family-only or compound formatting. Original registration,
+lookup, scanning and byte insertion execute; desired size/state and line/font
+caches are supplied, while enumeration, allocator and UI helpers are substituted.
+The desired18-point size in Tibetan cases models the existing web display
+conversion; it is not a claim about original Font dialog choices or Windows DPI.
+These checks verify the byte transaction, not original font rendering, full
+keyboard/Unicode processing or Normal-mode dialog event ordering.
+
+Test: `rebuild/test/source-font-registration.browser.mjs` covers the 32 synthetic
+examples, both source families and four targets, toolbar/dialog, plain Paste,
+compound Apply, original alias/ID retention, case-folded names, rejected inputs,
+capacity, same-family charset semantics, history, native exports, save/reopen,
+Tibetan pagination/folios, PDF and mobile. Original Windows runtime remains OPEN.
+Earlier statements that all new registration from legacy/nonzero source fonts is
+blocked are superseded only within these guards.

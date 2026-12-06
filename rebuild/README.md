@@ -1767,3 +1767,10 @@ alone leaves the native table unchanged. Existing record limits, representabilit
 checks and suffix restoration remain. See `FORMAT-CODE-PARITY.md` and
 `test/pending-registration.browser.mjs` for the bounded evidence and remaining
 Windows runtime limitations.
+
+
+Registering a standard Western font while typing now also preserves mapped
+Tibetan source records with a stored size and nonlegacy charset-204 records.
+Existing glyph bytes and the suffix font/size remain intact; new text must still
+encode completely in the target. See `test/source-font-registration.browser.mjs`
+and the parity notes for evidence and original runtime limitations.

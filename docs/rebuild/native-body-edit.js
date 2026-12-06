@@ -32,7 +32,7 @@ export function nativeTextInsertion(doc,tokenId,text) {
 
 // Bracket pending formatting around inserted text, retaining the original
 // suffix style and byte identities. Reuse the first matching charset-zero
-// record, or register a standard Western family from a Western source font.
+// record, or register a standard Western family while retaining the source font.
 export function nativeStyledTextInsertion(doc,tokenId,text,style) {
   if(typeof text!=='string'||!text.length||text.length>256||/[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(text)||!style)return null;
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
@@ -57,7 +57,9 @@ export function nativeStyledTextInsertion(doc,tokenId,text,style) {
     nextFont=matches[0];
     if(nextFont===undefined){
       const standard=['Arial','Courier New','Georgia','Times New Roman'].find(n=>canonical(JSON.stringify(n))===family);
-      if(!standard||fonts.length>=240||legacy||source.fonts[font].charset!==0||Pxp.isSambhotaFont(name))return null;
+      // Registration does not re-encode existing glyphs. Mapped Tibetan needs
+      // a stored size (checked below); other supported sources use known charsets.
+      if(!standard||fonts.length>=240||(!legacy&&![0,204].includes(source.fonts[font].charset))||Pxp.isSambhotaFont(name))return null;
       nextFont=fonts.length;fonts=[...fonts,{name:standard,charset:0}];
     }
     const target=fonts[nextFont];
