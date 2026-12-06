@@ -511,3 +511,8 @@ Explicit ST source cursors supply preceding font state and support immediate
 Normal Font Apply/OK. `test/stack-font.browser.mjs` covers chooser defaults,
 96 original byte/caret comparisons before/after input, history, exports, recovery
 and PDF. Modeled native UI/cache calls do not verify Windows runtime gates.
+
+Explicit ST cursors support bounded deferred toolbar input with retained native
+records. `test/stack-pending.browser.mjs` covers96 original preparation/insertion
+byte/caret comparisons and web toolbar/history/clipboard/export/recovery/PDF.
+Native preparation mode is seeded; Windows toolbar/keyboard gates remain OPEN.

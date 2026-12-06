@@ -81,8 +81,8 @@ export function nativeCollapsedFont(doc,tokenId,style) {
 function styledTransaction(doc,tokenId,text,style,collapsed) {
   if(typeof text!=='string'||(!collapsed&&!text.length)||text.length>256||/[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(text)||!style)return null;
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
-  const at=boundaryIndex(source,tokenId,collapsed);if(at<0)return null;
-  if(collapsed&&!supportedCaretStyle(source,at))return null;
+  const at=boundaryIndex(source,tokenId,true);if(at<0)return null;
+  if((collapsed||source.tokens[at]?.bytes[0]===20)&&!supportedCaretStyle(source,at))return null;
   let font=0,size=source.size,weight=0,italic=0,underline=0,strike=0,color=[0,0,0],storedSize=false;
   for(const t of source.tokens.slice(0,at)){
     const [c,op,a,b,d]=t.bytes;if(c!==17)continue;

@@ -1885,7 +1885,7 @@ record and Backspace removes the preceding complete grapheme. Other source IDs,
 aliases and custom record bytes survive. Repeated deletion, undo/redo and fresh
 typing retain the source cursor. The existing whole-grapheme and projection
 checks reject partial or ambiguous deletions; ordinary visible carets, selected
-stacks and pending styled input retain their existing handling.
+stacks retain their existing handling.
 
 `test/stack-text-delete.browser.mjs` covers 80 body/caret comparisons with bounded
 original Normal Delete/Backspace branches, plus history, exports, recovery and
@@ -1905,7 +1905,7 @@ Font, including when the stack is the paragraph's first glyph. Supported Normal
 Font Apply/OK commits records immediately before input, restores the old suffix
 style and preserves the existing stack's custom bytes and ID. Repeated Apply,
 Cancel, history, subsequent typing and native exports retain source affinity.
-Pending styled-input and ordinary ambiguous caret paths remain unchanged.
+Ordinary ambiguous caret paths remain unchanged.
 
 `test/stack-font.browser.mjs` covers 96 before/after byte-and-caret comparisons
 with bounded original Font execution, chooser defaults, registration, history,
@@ -1918,3 +1918,21 @@ Partial Font choices use this same preceding source state when applied. An
 accepted native commit clears deferred formatting, so an unchanged Font choice
 does not cause the next input to abandon retained source records. The dialog
 lookup is separate from ordinary typing/deletion state.
+
+
+### Deferred toolbar input before stack records
+
+At an explicit Find Format Code ST cursor, supported deferred size, emphasis
+and Western-font choices retain source records when typing or plain paste
+commits the change. The inserted text is bracketed by native formatting and
+reverse-order restorers. Original stack payloads, IDs and glyph aliases survive.
+Choosing the style reads the preceding source font even at paragraph start;
+that read does not itself activate deferred typing or alter deletion behavior.
+
+`test/stack-pending.browser.mjs` covers 96 byte/caret comparisons with bounded
+original formatting preparation and insertion, plus toolbar/history/clipboard,
+Font Cancel/reset, exports, recovery and print. The original preparation mode
+is seeded to1; this establishes record bracketing, not native Normal-toolbar
+event timing or Windows Locked-keyboard parity. Those UI/keyboard paths remain
+unverified. Explicit source font/size are required at ST; implicit state, invalid
+styles, unrepresentable text and ambiguous ordinary carets retain fallback.

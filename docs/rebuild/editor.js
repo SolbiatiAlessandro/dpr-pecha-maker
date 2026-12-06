@@ -538,6 +538,9 @@ export class VisualEditor {
   caretTypingStyle() {
     const pending=this.pendingTypingStyle();
     if(pending)return {...pending};
+    // Read source state for a style choice without creating deferred input.
+    const sourceStyle=this.nativeSourceCaretStyle?.();
+    if(sourceStyle)return {...sourceStyle};
     const s=this.selection()||this.savedSelection,node=getSelection().anchorNode;
     if(!s || s.start!==s.end || !node || !this.root.contains(node))return null;
     const element=node.nodeType===Node.TEXT_NODE?node.parentElement:node;
@@ -1802,7 +1805,7 @@ export class VisualEditor {
     }
     this.formatSelection=null;
     if (s.start === s.end) {
-      const style=nativeFontDialog?(this.pendingTypingStyle()||this.nativeFontDialogStyle?.()||this.caretTypingStyle()):this.caretTypingStyle();
+      const style=this.caretTypingStyle();
       if(!style)return;
       if(nativeFontDialog&&this.nativeFontChoice?.({...style,...properties},beforeChange)){
         this.pendingFormat=null;this.onSelection?.();return;

@@ -1850,7 +1850,7 @@ OPEN; this extends only the bounded Font transaction.
 Representable text insertion now accepts a validated source cursor immediately
 before an ST record. Existing payloads and IDs are unchanged; new text receives
 canonical bytes in the preceding source font. The same atomic transaction serves
-plain paste. Pending styled-input transactions retain their guards.
+plain paste. Supported deferred styles are described below.
 
 Bounded original WM_CHAR dispatch, Normal preparation, ASCII-locale font-name
 checks and raw-byte insertion passed 80 synthetic cases: Tibetan/Western source,
@@ -1892,8 +1892,7 @@ The validated ST cursor now supplies preceding source font state to the chooser
 and accepts supported immediate Normal Font commits. A paragraph-initial stack
 no longer causes the chooser to substitute its displayed Jomolhari glyph font
 for a preceding Western font. Formatting records bracket subsequent input while
-restoring the original suffix, including the whole original ST record. Pending
-styled input and selected/ambiguous source contexts retain their guards.
+restoring the original suffix, including the whole original ST record. Selected/ambiguous source contexts retain their guards.
 
 128 bounded original cases execute the collapsed scanner, modeled ChooseFont
 return, registration, record writes, explicit caret refresh and Normal preparation
@@ -1909,3 +1908,22 @@ Partial Font choices use this same preceding source state when applied. An
 accepted native commit clears deferred formatting, so an unchanged Font choice
 does not cause the next input to abandon retained source records. The dialog
 lookup is separate from ordinary typing/deletion state.
+
+
+## Deferred style insertion before ST
+
+The validated whole-ST boundary also supports the existing styled insertion
+transaction. A complete explicit source font/size state is required. New bytes
+are encoded atomically in the requested supported font, with formatting before
+and reverse-order restoration after. Existing ST records and IDs are unchanged.
+Read-only source state now feeds style selection through caretTypingStyle; it is
+kept separate from pendingTypingStyle, which controls actual edit routing.
+
+96 bounded original412890 preparation plus411cf0 direct insertion cases cover
+two source fonts, four ST fonts, neutral/custom records, initial/interior
+boundaries, size/effects and existing Arial switches. Complete result bytes and
+byte caret match web transactions. Desired/current state, font table/cache and
+72DPI are seeded; preparation mode525038=1. This validates a formatting-record
+contract used by the web deferred-style adaptation, not native Normal toolbar
+events, real keyboard mapping, Locked-mode behavior or Windows rendering.
+See `test/stack-pending.browser.mjs` for UI, history, paste, export and PDF checks.

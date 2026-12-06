@@ -87,7 +87,7 @@ export class FormatNavigation {
     editor.nativePaletteEdit=(name,byte,text)=>this.insertPalette(name,byte,text);
     editor.nativeFontChoice=(style,beforeChange)=>this.formatCollapsed(style,beforeChange);
     editor.nativeCaretStyle=()=>this.caretStyle();
-    editor.nativeFontDialogStyle=()=>this.caretStyle(true);
+    editor.nativeSourceCaretStyle=()=>this.caretStyle(true);
     editor.root.addEventListener('pointerdown',()=>this.reset());
     editor.root.addEventListener('compositionstart',()=>this.reset());
     editor.root.addEventListener('beforeinput',event=>this.transact(event),true);

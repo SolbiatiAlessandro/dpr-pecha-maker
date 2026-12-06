@@ -68,7 +68,7 @@ export class Dialogs {
       color: "#000000",
     };
     if(kind==='font') {
-      const style=this.editor.pendingTypingStyle()||this.editor.nativeFontDialogStyle?.()||this.editor.caretTypingStyle();
+      const style=this.editor.caretTypingStyle();
       if(style) {
         const size=Math.round(parseFloat(style.fontSize)*(style.fontSize.endsWith('px')?.75:1)*1000)/1000;
         const rgb=style.color.match(/^rgba?\(\s*([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)/);
