@@ -1567,7 +1567,8 @@ mixed Tibetan/Western paginated PDF. Original runtime gates remain OPEN.
 
 Font family changes can retain native body records for a whole-grapheme Western
 selection in one paragraph with explicit, known Western charset-zero fonts. The
-target uses the first existing record matching its name and Western charset. The transaction adds
+target uses the first existing record matching its name and Western charset;
+four standard families may also be appended as described below. The transaction adds
 FN before the selection, restores its ending font afterward, and removes only
 interior FN records. The original selected branch brackets even a same-family
 request. Unselected records, glyph bytes and supported formatting remain intact.
@@ -1583,10 +1584,10 @@ UI do not. The size UI update is stubbed without changing globals; MulDiv uses
 72 DPI and memory movement is substituted. These checks are static behavioral
 evidence, not original Windows runtime or visual verification.
 
-Missing supported target records, legacy/Sambhota/nonzero charsets, undecodable
+Other missing target families, legacy/Sambhota/nonzero charsets, undecodable
 selected bytes, implicit initial fonts, structural boundaries and ambiguous
 endpoints retain visual fallback. Compound size changes still require their
-existing single-font contract. New font registration, legacy conversion, actual
+existing single-font contract. Other font registration, legacy conversion, actual
 Font-dialog lifecycle, GDI layout and original runtime remain unverified.
 Test: `rebuild/test/selected-family.browser.mjs`, including 16 synthetic byte
 fixtures, selection direction, repeated changes, history, fallback guards, native
@@ -1615,8 +1616,9 @@ Western target by charset zero and case-insensitive family name. A same-name
 Cyrillic or symbol record does not make a Western record ambiguous. If identical
 name/charset records repeat, the first matching table entry wins. Stored names,
 font-table order, other charset records and original source identities remain
-unchanged. Missing Western targets, legacy mappings and unsupported encodings
-retain their existing fallback; this change does not register new font records.
+unchanged. Pending missing targets, unsupported selected families, legacy mappings and
+unsupported encodings retain fallback. The lookup itself never rewrites font
+records; selected registration is described below.
 
 Twenty-four bounded original lookup checks execute the lookup and ASCII
 case-insensitive comparator with synthetic font records and C locale. They
@@ -1627,3 +1629,36 @@ capacity and cached font classification; it still needs further verification.
 Test: `rebuild/test/font-charset-lookup.browser.mjs`, covering both table orders,
 repeated identical records, selected and pending UI paths, source/export/history,
 negative guards and mixed Tibetan/Cyrillic/Western pagination and PDF.
+
+
+### Selected standard Western font registration (2026-12-06)
+
+A supported Western selection can now append a charset-zero record for Arial,
+Courier New, Georgia or Times New Roman when no matching record exists. These
+four chooser families have an explicit Western encoding contract here; this
+does not infer a native charset for arbitrary browser fonts. Existing matching
+records are reused. A same-name record in another charset stays intact while
+the Western record is appended. The existing web retained-body limit remains 240 records (new indices through 239);
+the original registration routine has a separate 255 sentinel.
+
+The appended record and selected FN transaction commit together only after every
+requested size/effect/color change and final source projection passes validation.
+Undo removes the added record with the edit; Redo, save/reopen and native exports
+preserve the resulting font/charset semantics. No source glyph bytes or unrelated
+records are rewritten. A full table or unsupported compound edit leaves no
+partially registered font. Pending typed-font changes still require an existing
+record. Other missing families, legacy source/targets, nonzero source charsets
+and the existing source-boundary/encoding exclusions retain visual fallback.
+
+Twenty-six bounded original registration checks cover record append, lookup reuse,
+charset distinction, capacity growth/failure, the 255 sentinel, and 8 shared-memory
+registration-then-selected-FN sequences. Original lookup, record writes, count and
+capacity handling, classification and selected-body instructions execute. Font
+enumeration, allocator and warning/error UI are substituted; installed-font
+availability, actual warning text, full dialog lifecycle and GDI rendering are
+unverified. The same source-record append occurs in the original modeled
+unavailable-font branch after its warning. This is not Windows runtime evidence.
+Test: `rebuild/test/font-registration.browser.mjs`, with 8 synthetic original
+examples, all four families and both selection directions, compound/repeated
+changes, table limits, atomic rejection, history, native exports and Tibetan
+pagination/save/reopen/PDF/mobile checks.

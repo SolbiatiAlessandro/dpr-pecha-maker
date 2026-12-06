@@ -83,22 +83,30 @@ export function nativeStyledTextInsertion(doc,tokenId,text,style) {
 
 // The selected FN branch always brackets the range, even for the same family,
 // and removes interior FN records. Known Western bytes must decode identically
-// in both fonts; registration and legacy/charset conversion remain separate.
+// in both fonts. The four standard Western chooser families may add a charset-0
+// record; other missing families and legacy/charset conversion remain separate.
 export function nativeSelectedFamily(doc,anchor,focus,value,affinity=null) {
   if(typeof value!=='string')return null;
   const range=selectedSourceRange(doc,anchor,focus,affinity);if(!range)return null;
   const {source,from,to,startId}=range;
   const canonical=value=>{const e=document.createElement('span');e.style.fontFamily=value;return e.style.fontFamily.toLowerCase();};
   const family=canonical(value),matches=source.fonts.flatMap((f,i)=>f.charset===0&&canonical(JSON.stringify(f.name))===family?[i]:[]);
-  if(!family||!matches.length)return null;
-  const western=i=>{const f=source.fonts[i];return f&&f.charset===0&&Pxp.legacyFontName(f.name,LEGACY_TABLE)===null&&!Pxp.isSambhotaFont(f.name);};
-  const target=matches[0];if(!western(target))return null;
+  if(!family)return null;
+  let fonts=source.fonts,target=matches[0];
+  if(target===undefined){
+    const name=['Arial','Courier New','Georgia','Times New Roman'].find(n=>canonical(JSON.stringify(n))===family);
+    // Keep the existing retained-body limit, below the original 255 sentinel.
+    if(!name||fonts.length>=240)return null;
+    target=fonts.length;fonts=[...fonts,{name,charset:0}];
+  }
+  const western=i=>{const f=fonts[i];return f&&f.charset===0&&Pxp.legacyFontName(f.name,LEGACY_TABLE)===null&&!Pxp.isSambhotaFont(f.name);};
+  if(!western(target))return null;
   let font=null;
   for(const t of source.tokens.slice(0,from))if(t.bytes[0]===17&&t.bytes[1]===32)font=t.bytes[2];
   if(font===null||!western(font))return null;
   const readable=new Map();
   const glyph=(index,byte)=>{
-    if(!readable.has(index))readable.set(index,new Map(alphabet(source.fonts[index]).map(([text,code])=>[code,text])));
+    if(!readable.has(index))readable.set(index,new Map(alphabet(fonts[index]).map(([text,code])=>[code,text])));
     return readable.get(index).get(byte);
   };
   const selected=source.tokens.slice(from,to);
@@ -112,7 +120,7 @@ export function nativeSelectedFamily(doc,anchor,focus,value,affinity=null) {
   const fn=i=>({id:'n'+(++id),bytes:[17,32,i,127,127,17]});
   const before=fn(target),after=fn(font);
   const tokens=[...source.tokens.slice(0,from),before,...selected.filter(t=>!(t.bytes[0]===17&&t.bytes[1]===32)),after,...source.tokens.slice(to)];
-  return projectSelectedTransaction(doc,{...source,tokens},startId,after.id);
+  return projectSelectedTransaction(doc,{...source,fonts,tokens},startId,after.id);
 }
 
 // Size-only selection formatting follows the original selected FS transaction:
@@ -216,7 +224,8 @@ export function nativeSelectedFormat(doc,anchor,focus,{family,size,color,effects
   const fresh=t=>({id:'n'+(++id),bytes:[...t.bytes]});
   const newBefore=before.map(fresh),newAfter=after.map(fresh);
   const tokens=[...source.tokens.slice(0,from),...newBefore,...source.tokens.slice(from,to).filter(t=>groups.every(g=>g.ids.has(t.id))),...newAfter,...source.tokens.slice(to)];
-  return projectSelectedTransaction(doc,{...source,tokens},startId,newAfter[0]?.id??endId);
+  const fonts=family!==undefined?parts[0].nativeBody.fonts:source.fonts;
+  return projectSelectedTransaction(doc,{...source,fonts,tokens},startId,newAfter[0]?.id??endId);
 }
 
 function selectedSourceRange(doc,anchor,focus,affinity) {
