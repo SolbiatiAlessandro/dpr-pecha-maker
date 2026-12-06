@@ -1800,3 +1800,11 @@ bytes, line boxes and saved character formatting stay intact. Other source fonts
 and Unicode-only Jomolhari text keep their baseline. Rinchen line grouping and
 Dzog Thik use logical baselines while retaining painted ink geometry. See
 `TIBETAN-TEXT-ADJUSTMENT.md` and `test/tibetan-text-adjustment.browser.mjs`.
+
+## Side annotation direction
+
+Left-side notes now read downward and right-side notes upward, following the
+original annotation angle assignments. Front-left upper/lower endpoint placement,
+rich source text and saved settings are preserved. Screen and print share the
+correction. See [annotation direction evidence](ANNOTATION-ORIENTATION.md); exact
+Windows metrics and physical print verification remain open.

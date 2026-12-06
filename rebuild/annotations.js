@@ -56,10 +56,12 @@ export function renderAnnotations(paper,doc,type,index) {
       const anchor=document.createElement('div');anchor.className='pecha-annotation';anchor.dataset.position=pos+(lower?'-lower':'');
       Object.assign(anchor.style,{position:'absolute',left:x+'px',top:(top+height/2)+'px',fontFamily:doc.font,fontSize:slot.size+'pt',lineHeight:'1',whiteSpace:'pre',pointerEvents:'none'});
       const text=document.createElement('span');text.innerHTML=html;text.style.display='block';
-      // Rotation is shared by screen and print; exact native baseline metrics remain unverified.
-      anchor.style.transform='rotate(-90deg)';
-      text.style.transform=`translate(-50%, ${right?'-100%':'0'})`;
-      if(pos==='inL'&&index%2===0){anchor.style.top=(top+(lower?height-9:9))+'px';text.style.transform=`translate(${lower?'0':'-100%'}, 0)`;}
+      // Original annotation escapement is 2700 on the left, 900 on the right:
+      // downward and upward reading respectively. Keep the text on the same
+      // side of its inset anchor; exact native baseline metrics remain unverified.
+      anchor.style.transform=`rotate(${right?-90:90}deg)`;
+      text.style.transform='translate(-50%, -100%)';
+      if(pos==='inL'&&index%2===0){anchor.style.top=(top+(lower?height-9:9))+'px';text.style.transform=`translate(${lower?'-100%':'0'}, -100%)`;}
       anchor.append(text);paper.append(anchor);
     };
     add(slot.html);if(pos==='inL'&&index%2===0)add(slot.lowerHtml,true);

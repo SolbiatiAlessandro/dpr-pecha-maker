@@ -478,3 +478,11 @@ Jomolhari display. Rendering shifts glyphs without rewriting source or reflowing
 line boxes; Rinchen/Dzog Thik retain logical line grouping and painted ink geometry.
 Tests: tibetan-text-adjustment.browser.mjs. Other recognized families and original
 runtime/font metrics remain OPEN; see TIBETAN-TEXT-ADJUSTMENT.md.
+
+### Annotation reading direction
+
+UI-16/UI-19: left inside/outside notes read downward; right notes read upward in
+all six sets. Front-left upper/lower endpoints and native source records remain
+intact. Eighteen bounded original angle/advance checks support the correction;
+original Windows runtime and exact metrics remain OPEN. See
+[ANNOTATION-ORIENTATION.md](ANNOTATION-ORIENTATION.md).
