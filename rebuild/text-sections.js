@@ -91,12 +91,11 @@ export function captureSectionStarts(editors, oldSections, sections) {
   return host.innerHTML;
 }
 
-// Box-attached images do not reserve text width. With unchanged opening counts
-// and no parity-dependent yi-go, a text keeps its rendered page span when moved.
-// Text-column attachments and active yi-go need a different reflow-aware model.
+// Move each image to the same local page as its text. This preserves the text
+// column's per-page reservation profile as well as box attachments. Unchanged
+// opening counts and no parity-dependent yi-go keep each text's span stable.
 export function imageReorderError(d) {
   if (!d.pageImages?.length) return '';
-  if (d.pageImages.some(p=>[2,4].includes(p.slot))) return 'Reading-order changes with fixed-page images attached to the text column are not supported yet.';
   if (d.yiGo?.enabled && (d.yiGo.mode==='image' ? d.yiGo.image : d.yiGo.html)) return 'Turn off yi-go before moving texts with fixed-page images; yi-go can change page lengths after a move.';
   return '';
 }

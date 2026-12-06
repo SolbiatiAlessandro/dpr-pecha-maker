@@ -899,18 +899,20 @@ styles and inline images travel with each text. An unsectioned preface stays
 first. Page numbers shown while staging refer to the pages before the move.
 
 Save or cancel the order before adding/removing texts or changing boundary mode.
-Use paginated view. Box-attached page images (slots 0, 1, 5 and 6) move to the
+Use paginated view. Fixed-page images at all six attachment points move to the
 same relative page within their text; images in an unsectioned preface or beyond
 the current document keep their absolute page. Image IDs, assets and adjustments
 are preserved. This relocation happens only for an explicit reading-order move;
 later editing/reflow still uses fixed page assignments. Text-column attachments
-(slots 2 and 4) remain unsupported for moves because they change pagination.
+(slots 2 and 4) preserve their relative page and width reservations during a move.
 Active yi-go also blocks image moves because its odd/even eligibility can change
 page lengths. Save title/opening-count changes separately before moving images.
 Inline images remain supported. No blank front/back pages are inserted. Reading
 order remains separate from odd/even printing and sheet-slot order. Full/content
 web saves and recovery retain the new volume; native/RTF exports retain the body
 order and ordinary page breaks but omit section metadata.
+
+`test/text-column-order.browser.mjs` compares per-text pagination, wrapping, folios and image geometry across all five nonidentity permutations of three texts, plus cancel/history, recovery, web/native saves and print passes. These are DPR web acceptance checks, not original Windows runtime verification.
 
 `test/text-order-images.browser.mjs` covers box-image relocation, preface/future assignments, guards, cancel/history, full/content/recovery, native export, print passes and mobile controls.
 
