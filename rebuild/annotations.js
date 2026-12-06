@@ -61,7 +61,13 @@ export function renderAnnotations(paper,doc,type,index) {
       // side of its inset anchor; exact native baseline metrics remain unverified.
       anchor.style.transform=`rotate(${right?-90:90}deg)`;
       text.style.transform='translate(-50%, -100%)';
-      if(pos==='inL'&&index%2===0){anchor.style.top=(top+(lower?height-9:9))+'px';text.style.transform=`translate(${lower?'-100%':'0'}, -100%)`;}
+      if(pos==='inL'&&index%2===0){
+        // Original front notes use .08in at the top and .06in at the bottom,
+        // truncated to device units. Our document space is 96 CSS units/in.
+        const padding=Math.trunc(96*(lower?.06:.08));
+        anchor.style.top=(top+(lower?height-padding:padding))+'px';
+        text.style.transform=`translate(${lower?'-100%':'0'}, -100%)`;
+      }
       anchor.append(text);paper.append(anchor);
     };
     add(slot.html);if(pos==='inL'&&index%2===0)add(slot.lowerHtml,true);

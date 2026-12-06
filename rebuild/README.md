@@ -1808,3 +1808,7 @@ original annotation angle assignments. Front-left upper/lower endpoint placement
 rich source text and saved settings are preserved. Screen and print share the
 correction. See [annotation direction evidence](ANNOTATION-ORIENTATION.md); exact
 Windows metrics and physical print verification remain open.
+
+Front-left note spacing now follows the original asymmetric endpoint rules:
+7 CSS units above and 5 below in the 96-unit document model, replacing 9 on both
+edges. Native font metrics, device rounding and Windows verification remain open.

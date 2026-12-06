@@ -486,3 +486,7 @@ all six sets. Front-left upper/lower endpoints and native source records remain
 intact. Eighteen bounded original angle/advance checks support the correction;
 original Windows runtime and exact metrics remain OPEN. See
 [ANNOTATION-ORIENTATION.md](ANNOTATION-ORIENTATION.md).
+
+UI-16 front-left endpoints now use original .08/.06-inch padding truncated in
+the web's 96-unit model (7/5 units). A 126-case bounded original placement check
+supports the rule; original font measurement, arbitrary DPI and runtime are OPEN.
