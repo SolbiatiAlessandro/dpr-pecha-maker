@@ -40,9 +40,12 @@ export function nativePaletteInsertion(doc,tokenId,name,byte,text) {
   const at=boundaryIndex(source,tokenId);if(at<0)return null;
   let font=0;for(const t of source.tokens.slice(0,at))if(t.bytes[0]===17&&t.bytes[1]===32)font=t.bytes[2];
   const active=source.fonts[font],mapped=Pxp.legacyFontName(active.name,LEGACY_TABLE);
-  if(!mapped||![0,2].includes(active.charset))return null;
+  // A Western source is retained verbatim; only the selected Tibetan byte is
+  // decoded. Keep other source encodings and unmapped Sambhota guarded.
+  if(mapped){if(![0,2].includes(active.charset))return null;}
+  else if(active.charset!==0||Pxp.isSambhotaFont(active.name))return null;
   let target=font;
-  if(mapped.toLowerCase()!==name.toLowerCase()){
+  if(mapped?.toLowerCase()!==name.toLowerCase()){
     // The web chart names a source family, not a native record index. Do not
     // guess among duplicate/charset variants or register an absent family.
     const matches=source.fonts.flatMap((f,i)=>Pxp.legacyFontName(f.name,LEGACY_TABLE)?.toLowerCase()===name.toLowerCase()?[i]:[]);

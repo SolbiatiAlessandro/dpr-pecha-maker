@@ -312,8 +312,9 @@ conversion chart. Classic/Chogyal mappings are visibly marked provisional.
 These are Unicode equivalents, not original installed-font glyphs. At an
 unambiguous collapsed caret in a retained native body, a matching legacy source
 chart preserves the clicked byte (including aliases) and all existing records.
-This requires validated mapped source fonts, charset 0 or 2, Jomolhari display and
-Normal keyboard/insert mode with no pending style. The decoded byte must exactly
+This requires validated mapped source fonts (charset 0 or 2) or Western
+charset-0 source text, Jomolhari display and Normal keyboard/insert mode with no
+pending style. Western text and punctuation stay in their original records. The decoded byte must exactly
 match the chart text. A different uniquely identified existing font uses one ST
 record for native slots 1–4, or FN/byte/FN records for other slots. The original
 font restorer remains even at EOF; subsequent input stays before it. Same-font
@@ -335,7 +336,15 @@ Cancel/navigation/history, composition guards and source-preserving exports.
 repeated input, EOF, history, target guards, recovery and native exports. A bounded
 original trace executes dispatch and receiver record insertion (232 seeded
 cases), with UI/delegated procedures omitted and memory copying substituted.
-This is not Windows runtime, font-metric or selection-lifecycle verification.
+An additional 24 receiver cases cover four seeded Western source families,
+interior/EOF and three Tibetan targets; the receiver does not inspect the font
+names. `test/western-character-palette.browser.mjs` compares those byte/caret
+rules and checks subsequent typing, history, recovery, imports/exports and PDF.
+The same suite checks that Locked Keyboard and Typeover toggles keep the live
+caret or backward selection even before a queued selectionchange event updates
+the saved bookmark. This repairs a browser selection race; it does not verify
+native mode behavior. Other Western charsets and unmapped Sambhota remain guarded. This is not Windows
+runtime, font-metric or selection-lifecycle verification.
 The receiver alone does not delete a seeded selection; keep the documented
 visual replacement workflow until the complete Windows lifecycle is verified.
 

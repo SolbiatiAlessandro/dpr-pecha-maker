@@ -153,7 +153,7 @@ export class CharacterSelect {
     const start = getSelection().getRangeAt(0).startContainer;
     const element = start.nodeType === Node.ELEMENT_NODE ? start : start.parentElement;
     const sameFont = primaryFont(logicalFontFamily(element)) === this.font.value;
-    if(!(legacy&&sameFont&&this.font.value==='Jomolhari'&&this.editor.nativePaletteEdit?.(this.source.value,code,text))){
+    if(!(legacy&&this.font.value==='Jomolhari'&&this.editor.nativePaletteEdit?.(this.source.value,code,text))){
       this.checkpoint();
       this.editor.replaceAcrossPages({text,
         textStyle:sameFont ? {} : {fontFamily:this.font.value}, force:true});

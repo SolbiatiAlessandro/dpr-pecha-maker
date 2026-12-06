@@ -537,7 +537,7 @@ async function execute(command) {
     revert: () => {
       if (savedCopy) $("#revert-document").showModal();
     },
-    typeover: () => { editor.typeover = !editor.typeover; editor.restore(); updateStatus(); },
+    typeover: () => { editor.typeover = !editor.typeover; editor.restore(editor.selection() || editor.savedSelection); updateStatus(); },
     undo: () => history("undo"),
     redo: () => history("redo"),
     bold: () => style("bold"),
@@ -554,7 +554,8 @@ async function execute(command) {
     lockedFont: () => dialogs.open('lockedFont'),
     lockedKeyboard: () => {
       editor.lockedKeyboard=!editor.lockedKeyboard;
-      editor.restore();updateStatus();
+      // A keyboard toggle can precede the queued selectionchange event.
+      editor.restore(editor.selection() || editor.savedSelection);updateStatus();
       status(editor.lockedKeyboard ? 'Locked Keyboard: typing uses your fixed font. Change it in Format → Font for Locked Kbd.' : 'Normal Keyboard: typing follows the caret font.');
     },
     layout: () => dialogs.open("layout"),
