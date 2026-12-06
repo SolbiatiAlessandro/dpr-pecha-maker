@@ -385,7 +385,10 @@ export function nativeTextDeletion(doc,tokenId,direction) {
   if(!remove.length||remove[0].start!==start||remove.at(-1).end!==end)return null;
   const ids=new Set(remove.map(t=>t.id));
   const tokens=source.tokens.filter(t=>!ids.has(t.id)),nextAt=at-source.tokens.slice(0,at).filter(t=>ids.has(t.id)).length;
-  return projectTransaction(doc,{...source,tokens},tokens[nextAt]?.id??'end');
+  // Backspace at an explicit ST cursor returns to the removed glyph, before
+  // any skipped formatting commands, as the original Normal branch does.
+  const caretAt=direction<0&&source.tokens[at]?.bytes[0]===20?source.tokens.findIndex(t=>ids.has(t.id)):nextAt;
+  return projectTransaction(doc,{...source,tokens},tokens[caretAt]?.id??'end');
 }
 
 

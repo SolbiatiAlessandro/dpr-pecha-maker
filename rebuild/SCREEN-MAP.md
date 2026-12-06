@@ -499,6 +499,10 @@ comparisons against bounded original WM_CHAR execution. Native keyboard maps
 were disabled and caret state seeded; all original runtime gates remain OPEN.
 
 Explicit ST source cursors also support bounded whole-grapheme Delete/Backspace
-with retained survivors. `test/stack-text-delete.browser.mjs` covers48 original
+with retained survivors. `test/stack-text-delete.browser.mjs` covers80 original
 branch body/caret comparisons plus history, exports, recovery and PDF; original
 Windows runtime gates remain OPEN.
+
+Backspace at an explicit ST cursor returns before formatting commands skipped
+while finding the preceding glyph. Subsequent typing therefore uses the style
+before those commands. A browser regression covers this source affinity.

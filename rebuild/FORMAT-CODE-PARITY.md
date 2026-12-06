@@ -1873,10 +1873,14 @@ the preceding whole grapheme when all source glyph boundaries align. It retains
 all surviving tokens and projects the surviving source cursor. No visible-caret
 inference or partial-record removal is introduced.
 
-Forty-eight bounded original Normal deletion cases cover two source fonts, four
+Eighty bounded original Normal deletion cases cover two source fonts, four
 ST fonts, neutral/custom bytes, paragraph-initial Delete and interior Delete/
-Backspace. Seeded branches41d38c/41d82a and original CRT memmove run; processing
+Backspace, including an intervening bold command. Seeded branches41d38c/41d82a and original CRT memmove run; processing
 stops before layout/UI. Body and byte caret match web transactions. These are
 not keyboard dispatch, original Find Format Code, Unicode-grapheme or Windows
 runtime checks. Selected stacks, stale source and unsupported boundaries retain
 their guards. See `test/stack-text-delete.browser.mjs`.
+
+Backspace at an explicit ST cursor returns before formatting commands skipped
+while finding the preceding glyph. Subsequent typing therefore uses the style
+before those commands. A browser regression covers this source affinity.

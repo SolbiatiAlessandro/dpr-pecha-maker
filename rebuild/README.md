@@ -1888,8 +1888,12 @@ typing retain the source cursor. The existing whole-grapheme and projection
 checks reject partial or ambiguous deletions; ordinary visible carets, selected
 stacks and pending/collapsed Font retain their existing handling.
 
-`test/stack-text-delete.browser.mjs` covers 48 body/caret comparisons with bounded
+`test/stack-text-delete.browser.mjs` covers 80 body/caret comparisons with bounded
 original Normal Delete/Backspace branches, plus history, exports, recovery and
 PDF. Native caret state is seeded; keyboard dispatch, Windows UI and font metrics
 are not verified. Whole-grapheme behavior is a web adaptation, not a claim that
 the native byte editor implements Unicode grapheme deletion.
+
+Backspace at an explicit ST cursor returns before formatting commands skipped
+while finding the preceding glyph. Subsequent typing therefore uses the style
+before those commands. A browser regression covers this source affinity.
