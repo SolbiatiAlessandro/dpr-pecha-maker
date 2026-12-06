@@ -37,7 +37,9 @@ export function nativeTextInsertion(doc,tokenId,text) {
 export function nativePaletteInsertion(doc,tokenId,name,byte,text) {
   if(typeof name!=='string'||!Number.isInteger(byte)||byte<32||byte>255||!text||typeof text!=='string')return null;
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
-  const at=boundaryIndex(source,tokenId);if(at<0)return null;
+  // Find Format Code supplies an exact boundary before an ST glyph record.
+  // Permit that whole-record boundary only for this verified palette path.
+  const at=boundaryIndex(source,tokenId,true);if(at<0)return null;
   let font=0;for(const t of source.tokens.slice(0,at))if(t.bytes[0]===17&&t.bytes[1]===32)font=t.bytes[2];
   const active=source.fonts[font],mapped=Pxp.legacyFontName(active.name,LEGACY_TABLE);
   // A Western source is retained verbatim; only the selected Tibetan byte is
@@ -387,7 +389,7 @@ export function nativeTextDeletion(doc,tokenId,direction) {
 }
 
 
-function boundaryIndex(source,tokenId) {
+function boundaryIndex(source,tokenId,allowStack=false) {
   if(tokenId==='end'){
     if(source.tokens.at(-1)?.bytes[0]>=32||source.tokens.at(-1)?.bytes[0]===20)return source.tokens.length;
     // A committed Normal Font choice can end in style commands. Admit only
@@ -397,7 +399,7 @@ function boundaryIndex(source,tokenId) {
     return tail&&source.tokens[tail-1].bytes.length===1&&source.tokens[tail-1].bytes[0]>=32&&supportedCaretStyle(source,tail)&&supportedCaretStyle(source,source.tokens.length)?source.tokens.length:-1;
   }
   const at=source.tokens.findIndex(t=>t.id===tokenId),target=source.tokens[at]?.bytes;
-  return target&&(target[0]>=32||target[0]===17&&target[1]!==72)?at:-1;
+  return target&&(target[0]>=32||target[0]===17&&target[1]!==72||allowStack&&target[0]===20)?at:-1;
 }
 
 

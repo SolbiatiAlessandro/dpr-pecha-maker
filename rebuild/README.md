@@ -322,11 +322,20 @@ clicks insert raw bytes, including when the active font is in slots 1–4. Missi
 or ambiguous targets, selected replacement, unsupported boundaries and ordinary
 web documents keep the Unicode insertion path. Opening through
 Ctrl+I or the platform Command-key equivalent preserves the same source boundary as the Insert menu, including adjacent format codes.
+Find Format Code can also supply an exact boundary before an ST stack record.
+Palette clicks at that boundary retain the whole original record, its ID and
+custom bytes. Ordinary visible carets before ST, typing/deletion and font changes
+at ST remain on their prior paths; this is a palette-only extension.
 Escape returns without discarding the source position; actual caret movement
 still resets it. Full web saves,
 recovery and native exports retain supported byte-preserving edits. Complete
 native font coverage, TCC/Sambhota keyboard mapping and native window behavior
 remain unverified; browser fallback may display glyphs absent from a chosen face.
+
+`test/stack-character-palette.browser.mjs` covers explicit ST boundaries, including
+96 byte/caret/current-font comparisons with bounded original receiver execution,
+history, custom-record export and print. The original caret location is seeded;
+this does not verify native Find Format Code, selection or Windows rendering.
 
 `test/character-source.browser.mjs` checks aliases, whole stacks, combining marks,
 source IDs, history, fallback guards, recovery, web/native persistence and PDF.

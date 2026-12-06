@@ -57,6 +57,23 @@ incompatible whole-body records. Expose Mode stays disabled until the remaining
 token-aware transactions are complete.
 Test: `rebuild/test/native-format-navigation.browser.mjs`.
 
+## Palette insertion before a retained stack record
+
+Find Next/Previous Format Code supplies the exact ST token ID. Character Select
+can insert before that whole record while preserving its bytes and ID. Existing
+same-font, special-slot and general-font rules still apply, and repeated clicks,
+keyboard opening, history and recovery retain source affinity. A visible caret
+alone does not establish this boundary. Typing, deletion, selected replacement
+and collapsed Font transactions retain their previous guards.
+
+Ninety-six bounded original receiver executions cover current font0/6, four
+existing ST fonts, neutral/custom record bytes, paragraph-start/interior and
+same/special/general palette targets. Browser transactions match their complete
+bytes, byte-offset caret and active font. Original caret state is seeded; memory
+copying and repaint are substituted and delegated window processing is omitted.
+This is not native navigation, font metrics or Windows runtime verification.
+Test: `rebuild/test/stack-character-palette.browser.mjs`.
+
 ## Bounded insertion before a retained style code
 
 Find Next/Previous can select a retained style command as an insertion boundary.
