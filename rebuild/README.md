@@ -312,10 +312,14 @@ conversion chart. Classic/Chogyal mappings are visibly marked provisional.
 These are Unicode equivalents, not original installed-font glyphs. At an
 unambiguous collapsed caret in a retained native body, a matching legacy source
 chart preserves the clicked byte (including aliases) and all existing records.
-This requires the same active source font, charset 0 or 2, Jomolhari display and
+This requires validated mapped source fonts, charset 0 or 2, Jomolhari display and
 Normal keyboard/insert mode with no pending style. The decoded byte must exactly
-match the chart text. Font changes, selected replacement, unsupported boundaries
-and ordinary web documents keep the Unicode insertion path. Opening through
+match the chart text. A different uniquely identified existing font uses one ST
+record for native slots 1–4, or FN/byte/FN records for other slots. The original
+font restorer remains even at EOF; subsequent input stays before it. Same-font
+clicks insert raw bytes, including when the active font is in slots 1–4. Missing
+or ambiguous targets, selected replacement, unsupported boundaries and ordinary
+web documents keep the Unicode insertion path. Opening through
 Ctrl+I or the platform Command-key equivalent preserves the same source boundary as the Insert menu, including adjacent format codes.
 Escape returns without discarding the source position; actual caret movement
 still resets it. Full web saves,
@@ -327,8 +331,13 @@ remain unverified; browser fallback may display glyphs absent from a chosen face
 source IDs, history, fallback guards, recovery, web/native persistence and PDF.
 `test/character-shortcut.browser.mjs` compares menu/Control/Command entry,
 Cancel/navigation/history, composition guards and source-preserving exports.
-A bounded original palette trace confirms byte/font dispatch only; it does not
-verify the original receiver, event loop, installed fonts or runtime appearance.
+`test/character-switch.browser.mjs` checks the receiver-derived ST/FN rules,
+repeated input, EOF, history, target guards, recovery and native exports. A bounded
+original trace executes dispatch and receiver record insertion (232 seeded
+cases), with UI/delegated procedures omitted and memory copying substituted.
+This is not Windows runtime, font-metric or selection-lifecycle verification.
+The receiver alone does not delete a seeded selection; keep the documented
+visual replacement workflow until the complete Windows lifecycle is verified.
 
 Equivalent insertion runs are joined so Tibetan combining marks stay with their
 base character, including PDF text extraction. Distinct formatting and semantic

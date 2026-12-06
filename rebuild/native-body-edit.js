@@ -31,20 +31,32 @@ export function nativeTextInsertion(doc,tokenId,text) {
 }
 
 // A palette click identifies a byte, not just its Unicode equivalent. Preserve
-// aliases only in the matching active legacy font; font switches and selections
-// retain the visual editor fallback. Revalidate the actual decoded glyph.
+// aliases in validated existing legacy fonts. The original receiver uses ST
+// for different slots 1–4, otherwise FN/byte/FN (even at EOF). Same font is
+// checked first. Selections retain the visual fallback.
 export function nativePaletteInsertion(doc,tokenId,name,byte,text) {
   if(typeof name!=='string'||!Number.isInteger(byte)||byte<32||byte>255||!text||typeof text!=='string')return null;
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
   const at=boundaryIndex(source,tokenId);if(at<0)return null;
   let font=0;for(const t of source.tokens.slice(0,at))if(t.bytes[0]===17&&t.bytes[1]===32)font=t.bytes[2];
   const active=source.fonts[font],mapped=Pxp.legacyFontName(active.name,LEGACY_TABLE);
-  if(!mapped||mapped.toLowerCase()!==name.toLowerCase()||![0,2].includes(active.charset))return null;
-  const decoded=Pxp.decodeStream(Uint8Array.of(byte),{0:active.name},LEGACY_TABLE,0,{0:active.charset});
+  if(!mapped||![0,2].includes(active.charset))return null;
+  let target=font;
+  if(mapped.toLowerCase()!==name.toLowerCase()){
+    // The web chart names a source family, not a native record index. Do not
+    // guess among duplicate/charset variants or register an absent family.
+    const matches=source.fonts.flatMap((f,i)=>Pxp.legacyFontName(f.name,LEGACY_TABLE)?.toLowerCase()===name.toLowerCase()?[i]:[]);
+    if(matches.length!==1)return null;target=matches[0];
+  }
+  const selected=source.fonts[target];if(![0,2].includes(selected.charset))return null;
+  const decoded=Pxp.decodeStream(Uint8Array.of(byte),{0:selected.name},LEGACY_TABLE,0,{0:selected.charset});
   if(decoded.warnings.length||Object.keys(decoded.unknown).length||decoded.ev.filter(e=>e.t==='text').map(e=>e.s).join('')!==text||/[\x00-\x1f\x7f-\x9f\u2028\u2029�]/.test(text))return null;
-  const id=source.tokens.reduce((max,t)=>Math.max(max,Number(t.id.slice(1))),0)+1;if(id>9999999999)return null;
-  const token={id:'n'+id,bytes:[byte]};
-  return projectTransaction(doc,{...source,tokens:[...source.tokens.slice(0,at),token,...source.tokens.slice(at)]},tokenId);
+  const switched=target!==font,general=switched&&(target===0||target>=5);
+  const bytes=general?[[17,32,target,127,127,17],[byte],[17,32,font,127,127,17]]:
+    [switched?[20,127,target,byte,0,20]:[byte]];
+  let id=source.tokens.reduce((max,t)=>Math.max(max,Number(t.id.slice(1))),0);if(id+bytes.length>9999999999)return null;
+  const inserted=bytes.map(bytes=>({id:'n'+(++id),bytes}));
+  return projectTransaction(doc,{...source,tokens:[...source.tokens.slice(0,at),...inserted,...source.tokens.slice(at)]},general?inserted[2].id:tokenId);
 }
 
 // Bracket pending formatting around inserted text, retaining the original
