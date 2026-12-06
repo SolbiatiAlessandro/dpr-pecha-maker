@@ -1774,3 +1774,10 @@ Tibetan source records with a stored size and nonlegacy charset-204 records.
 Existing glyph bytes and the suffix font/size remain intact; new text must still
 encode completely in the target. See `test/source-font-registration.browser.mjs`
 and the parity notes for evidence and original runtime limitations.
+
+
+The collapsed Font reference audit now records two open native lifecycle gaps:
+the web defers source commands until typing and adds trailing restorers at EOF.
+See the final section of `FORMAT-CODE-PARITY.md` and
+`test/collapsed-font-reference.browser.mjs`. Passing web integrity checks do not
+close the separately reported original-byte differences or Windows runtime gates.

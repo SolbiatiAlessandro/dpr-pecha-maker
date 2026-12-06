@@ -1732,3 +1732,54 @@ capacity, same-family charset semantics, history, native exports, save/reopen,
 Tibetan pagination/folios, PDF and mobile. Original Windows runtime remains OPEN.
 Earlier statements that all new registration from legacy/nonzero source fonts is
 blocked are superseded only within these guards.
+
+
+### Collapsed Font handler audit: open lifecycle differences (2026-12-06)
+
+A new 56-case bounded experiment executes the original collapsed-caret scanner,
+a modeled ChooseFont result, registration and the nonselected Font command path,
+then optionally calls the original caret refresh and executes preparation plus
+one direct byte insertion. It covers Normal/Locked mode seeds, interior/EOF,
+unchanged/family/size/effects/color/compound choices and Cancel. Font caches and
+72-DPI conversion are synthetic. ChooseFont/hook/event-loop behavior, installed
+font enumeration, allocation and UI helpers are omitted or substituted. These
+are instruction observations, not Windows runtime verification.
+
+In the accepted Normal-mode cases, changed FN/FS/effect/color records are written
+before typing. At an interior caret, new-state commands precede reverse-order
+restorers and the caret sits between them. At actual byte EOF, the handler writes
+only the new-state commands. Cancel leaves the body unchanged. A no-op accepted
+choice also leaves these body bytes unchanged. The body bytes and the current
+font/size globals are distinct: modeled dialog return leaves the latter at their
+seeded values; an explicit original caret refresh reads the newly inserted
+commands and updates them. Normal-mode preparation then leaves the body/caret
+unchanged before direct byte insertion.
+
+Locked-mode runs keep their separately seeded fixed-font state. Preparation can
+add further commands, with different results after explicit refresh. This does
+not demonstrate actual menu availability, hook callbacks, fixed-state updates or
+Windows event ordering; it must not be interpreted as ordinary transient pending
+formatting or used to infer the full Locked Keyboard UI lifecycle.
+
+The current web editor differs in two confirmed bounded comparisons: collapsed
+Font choices defer native records until typing, and pending insertion appends
+restorers even at byte EOF. A 14-case Normal-mode browser audit finds 4/14 body
+matches before typing (no-op/Cancel) and 9/14 after typing (all interior cases plus
+EOF no-op/Cancel). The 10 pre-input differences and 5 EOF post-input differences
+remain OPEN. These are source-record/lifecycle differences; the audit does not
+claim that the visible document differs in every case. Current visible editing,
+source integrity, exports, save/reopen and print checks pass separately.
+
+`test/collapsed-font-reference.browser.mjs` consumes 14 clean synthetic examples
+in `test/collapsed-font-reference-fixtures.json`. Its web assertions and separate
+`native-comparisons.json` report deliberately distinguish integrity success from
+byte parity; the audit records mismatches without treating them as expected
+successes. Future repairs may close them without reversing a bug-preserving test.
+
+Next implementation work: a guarded Normal-mode Font Apply/OK transaction should
+commit supported native commands and registration before typing, retain the exact
+native caret between interior restorers, omit restorers at actual EOF, and retain
+that caret through history, save and subsequent edits. Repeated Apply, no-op,
+Cancel, pending toolbar style, implicit sizes, legacy fonts and unsupported source
+boundaries need explicit tests and fallback. Do not apply the seeded Locked-mode
+results as a complete runtime contract. No product behavior changed in this audit.
