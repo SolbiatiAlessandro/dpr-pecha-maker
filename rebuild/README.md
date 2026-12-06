@@ -326,7 +326,9 @@ Find Format Code can also supply an exact boundary before an ST stack record.
 Palette clicks at that boundary retain the whole original record, its ID and
 custom bytes. Representable typing and plain paste also retain source at that
 explicit boundary, using the already-active font and canonical byte encoding.
-Ordinary visible ST carets, deletion and font changes remain guarded.
+Delete/Backspace also support this explicit boundary when the removed grapheme
+aligns with complete glyph records. Ordinary visible ST carets and font changes
+remain guarded.
 Escape returns without discarding the source position; actual caret movement
 still resets it. Full web saves,
 recovery and native exports retain supported byte-preserving edits. Complete
@@ -1875,3 +1877,19 @@ the native caret was seeded. These comparisons establish neither keyboard-map
 parity nor Windows runtime behavior; clipboard integration is a web self-test.
 Unrepresentable text, ordinary ambiguous carets, selected stacks, pending Font,
 Locked and Typeover contexts retain their existing handling.
+
+
+### Delete at an explicit stack-record boundary
+
+After Find Format Code selects an ST record, Delete removes its whole glyph
+record and Backspace removes the preceding complete grapheme. Other source IDs,
+aliases and custom record bytes survive. Repeated deletion, undo/redo and fresh
+typing retain the source cursor. The existing whole-grapheme and projection
+checks reject partial or ambiguous deletions; ordinary visible carets, selected
+stacks and pending/collapsed Font retain their existing handling.
+
+`test/stack-text-delete.browser.mjs` covers 48 body/caret comparisons with bounded
+original Normal Delete/Backspace branches, plus history, exports, recovery and
+PDF. Native caret state is seeded; keyboard dispatch, Windows UI and font metrics
+are not verified. Whole-grapheme behavior is a web adaptation, not a claim that
+the native byte editor implements Unicode grapheme deletion.

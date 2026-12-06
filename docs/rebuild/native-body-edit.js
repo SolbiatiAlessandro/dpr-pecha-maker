@@ -363,7 +363,7 @@ function projectTransaction(doc,candidate,tokenId) {
 export function nativeTextDeletion(doc,tokenId,direction) {
   if(![-1,1].includes(direction)||typeof Intl.Segmenter!=='function')return null;
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
-  const at=boundaryIndex(source,tokenId);if(at<0)return null;
+  const at=boundaryIndex(source,tokenId,true);if(at<0)return null;
   const fonts=Object.fromEntries(source.fonts.map((f,i)=>[i,f.name]));
   const charsets=Object.fromEntries(source.fonts.map((f,i)=>[i,f.charset]));
   const cache=new Map();let font=0,run=[],plain='',caret=null;

@@ -497,3 +497,8 @@ while preserving original records. `test/stack-text-input.browser.mjs` covers
 input/history/native exports/recovery/PDF and 64 canonical byte/caret/font
 comparisons against bounded original WM_CHAR execution. Native keyboard maps
 were disabled and caret state seeded; all original runtime gates remain OPEN.
+
+Explicit ST source cursors also support bounded whole-grapheme Delete/Backspace
+with retained survivors. `test/stack-text-delete.browser.mjs` covers48 original
+branch body/caret comparisons plus history, exports, recovery and PDF; original
+Windows runtime gates remain OPEN.

@@ -56,7 +56,7 @@ await test('paragraph tab and hard-shad boundaries use fallback without deleting
 });
 await test('mid-grapheme boundaries structural targets stale metadata and invalid directions reject retention',async p=>{
  const {doc:d}=await setup(p,[...font(0),...fs24,33,...bold,vowel,33]);for(const dir of [-1,1])assert.equal(await model(p,d,'n13',dir),null);assert.equal(await model(p,d,'n13',0),null);assert.equal(await model(p,d,'missing',1),null);assert.equal(await model(p,{...d,html:'<p>changed</p>'},'n13',1),null);
- const st=await setup(p,[...font(0),...fs24,...stack,33]);assert.equal(await model(p,st.doc,'n12',1),null);
+ const st=await setup(p,[...font(0),...fs24,...stack,33]);const deleted=await model(p,st.doc,'n12',1);assert(deleted.nativeBody);assert.deepEqual(deleted.nativeBody.tokens,st.doc.nativeBody.tokens.filter(t=>t.id!=='n12'));
 });
 await test('selection movement and Typeover use the existing deletion policy',async p=>{
  const {doc:d}=await setup(p,[...font(2),...fs24,65,66,...bold,67]);await at(p,2);await p.keyboard.press('Shift+ArrowLeft');await p.keyboard.press('Backspace');assert.equal(await text(p),'AC');assert(!(await save(p)).nativeBody);await load(p,d);await at(p,2);await p.keyboard.press('Insert');await p.keyboard.press('Delete');assert.equal(await text(p),'AB');assert(!(await save(p)).nativeBody);

@@ -64,8 +64,8 @@ can insert before that whole record while preserving its bytes and ID. Existing
 same-font, special-slot and general-font rules still apply, and repeated clicks,
 keyboard opening, history and recovery retain source affinity. A visible caret
 alone does not establish this boundary. Representable text input also supports
-this explicit cursor (see below); deletion, selected replacement and collapsed
-Font transactions retain their previous guards.
+this explicit cursor (see below); selected replacement and collapsed Font
+transactions retain their previous guards.
 
 Ninety-six bounded original receiver executions cover current font0/6, four
 existing ST fonts, neutral/custom record bytes, paragraph-start/interior and
@@ -1850,7 +1850,7 @@ OPEN; this extends only the bounded Font transaction.
 Representable text insertion now accepts a validated source cursor immediately
 before an ST record. Existing payloads and IDs are unchanged; new text receives
 canonical bytes in the preceding source font. The same atomic transaction serves
-plain paste. Deletion and pending/collapsed Font transactions retain their guards.
+plain paste. Pending/collapsed Font transactions retain their guards.
 
 Bounded original WM_CHAR dispatch, Normal preparation, ASCII-locale font-name
 checks and raw-byte insertion passed 80 synthetic cases: Tibetan/Western source,
@@ -1863,3 +1863,20 @@ original UI, clipboard, native caret establishment or Windows rendering claim.
 
 See `test/stack-text-input.browser.mjs` for explicit cursor input, Western keys,
 atomic paste, history, fallback guards, custom ST export, recovery and PDF.
+
+
+## Deletion at an explicit ST boundary
+
+The existing native text-deletion transaction accepts a validated cursor before
+an ST record. Delete removes a complete glyph-bearing stack and Backspace removes
+the preceding whole grapheme when all source glyph boundaries align. It retains
+all surviving tokens and projects the surviving source cursor. No visible-caret
+inference or partial-record removal is introduced.
+
+Forty-eight bounded original Normal deletion cases cover two source fonts, four
+ST fonts, neutral/custom bytes, paragraph-initial Delete and interior Delete/
+Backspace. Seeded branches41d38c/41d82a and original CRT memmove run; processing
+stops before layout/UI. Body and byte caret match web transactions. These are
+not keyboard dispatch, original Find Format Code, Unicode-grapheme or Windows
+runtime checks. Selected stacks, stale source and unsupported boundaries retain
+their guards. See `test/stack-text-delete.browser.mjs`.
