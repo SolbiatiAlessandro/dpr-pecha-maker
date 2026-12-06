@@ -1661,7 +1661,7 @@ feature, and Windows runtime parity remains unverified.
 
 ### Selected native font families (2026-12-06)
 
-Font family changes can retain native body records for a whole-grapheme ASCII
+Font family changes can retain native body records for a whole-grapheme Western
 selection in one paragraph with explicit, known Western charset-zero fonts. The
 target must uniquely match an existing native font record. The transaction adds
 FN before the selection, restores its ending font afterward, and removes only
@@ -1679,11 +1679,26 @@ UI do not. The size UI update is stubbed without changing globals; MulDiv uses
 72 DPI and memory movement is substituted. These checks are static behavioral
 evidence, not original Windows runtime or visual verification.
 
-Missing or duplicate target records, legacy/Sambhota/nonzero charsets, non-ASCII
-selected glyphs, implicit initial fonts, structural boundaries and ambiguous
+Missing or duplicate target records, legacy/Sambhota/nonzero charsets, undecodable
+selected bytes, implicit initial fonts, structural boundaries and ambiguous
 endpoints retain visual fallback. Compound size changes still require their
 existing single-font contract. New font registration, legacy conversion, actual
 Font-dialog lifecycle, GDI layout and original runtime remain unverified.
 Test: `rebuild/test/selected-family.browser.mjs`, including 16 synthetic byte
 fixtures, selection direction, repeated changes, history, fallback guards, native
 exports and Tibetan surroundings with pagination/PDF/mobile checks.
+
+
+Selected family formatting also supports the 218 printable Windows-1252 bytes,
+including accented letters, euro signs, curly quotes and dashes. Each selected
+byte must decode without warnings or replacement/control characters and produce
+the same Unicode text in its current font and the selected existing font.
+Undefined/control bytes still use visual fallback. The original raw-byte FN
+transaction was checked for all bytes32–255 in both directions (448 bounded
+instruction cases); web eligibility intentionally excludes six invalid/control
+values. These byte checks do not verify Windows font rendering or registration.
+The existing Western charset-zero, unique-font, whole-grapheme and explicit-source
+boundaries remain. Typed replacement retains its separate ASCII contract.
+Test: `rebuild/test/western-family.browser.mjs`, including an exhaustive218-byte
+projection check,12 synthetic original byte examples, mixed-font restorers,
+combined formatting, history, exports and Tibetan pagination/print/mobile.

@@ -81,8 +81,8 @@ export function nativeStyledTextInsertion(doc,tokenId,text,style) {
 }
 
 // The selected FN branch always brackets the range, even for the same family,
-// and removes interior FN records. Limit this to ASCII in known Western fonts:
-// font registration and legacy/charset conversion need separate contracts.
+// and removes interior FN records. Known Western bytes must decode identically
+// in both fonts; registration and legacy/charset conversion remain separate.
 export function nativeSelectedFamily(doc,anchor,focus,value,affinity=null) {
   if(typeof value!=='string')return null;
   const range=selectedSourceRange(doc,anchor,focus,affinity);if(!range)return null;
@@ -95,12 +95,17 @@ export function nativeSelectedFamily(doc,anchor,focus,value,affinity=null) {
   let font=null;
   for(const t of source.tokens.slice(0,from))if(t.bytes[0]===17&&t.bytes[1]===32)font=t.bytes[2];
   if(font===null||!western(font))return null;
+  const readable=new Map();
+  const glyph=(index,byte)=>{
+    if(!readable.has(index))readable.set(index,new Map(alphabet(source.fonts[index]).map(([text,code])=>[code,text])));
+    return readable.get(index).get(byte);
+  };
   const selected=source.tokens.slice(from,to);
   for(const t of selected){
     if(t.bytes[0]===17){
       if(t.bytes[1]<32||t.bytes[1]>38)return null;
       if(t.bytes[1]===32){font=t.bytes[2];if(!western(font))return null;}
-    }else if(t.bytes.length!==1||t.bytes[0]<32||t.bytes[0]>126)return null;
+    }else if(t.bytes.length!==1||!glyph(font,t.bytes[0])||glyph(font,t.bytes[0])!==glyph(target,t.bytes[0]))return null;
   }
   let id=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);if(id+2>9999999999)return null;
   const fn=i=>({id:'n'+(++id),bytes:[17,32,i,127,127,17]});
