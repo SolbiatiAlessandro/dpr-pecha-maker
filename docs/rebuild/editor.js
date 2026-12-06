@@ -522,15 +522,15 @@ export class VisualEditor {
   editors() {
     return [...this.root.querySelectorAll(".page-editor")];
   }
-  // A collapsed format choice is editor state, never document text. Invalidate
-  // it when the document or logical caret changes; insertion consumes it.
+  // Deferred choices and the caret of a committed native Font transaction can
+  // supply typing state even when no visible character carries that style yet.
   pendingTypingStyle() {
     const pending=this.pendingFormat, s=this.selection()||this.savedSelection;
     const same=(a,b)=>a&&b&&a.block===b.block&&a.offset===b.offset&&(a.breaks||0)===(b.breaks||0);
-    if (!pending) return null;
+    if (!pending) return this.nativeCaretStyle?.()??null;
     if (pending.doc!==this.doc || pending.html!==this.doc.html || !s ||
         !same(s.anchor,s.focus) || !same(s.anchor,pending.mark)) {
-      this.pendingFormat=null; return null;
+      this.pendingFormat=null; return this.nativeCaretStyle?.()??null;
     }
     return pending.style;
   }
@@ -1770,7 +1770,7 @@ export class VisualEditor {
     this.doc.html=next.html;this.doc.nativeBody=next.nativeBody;
     this.render(this.doc,selection);this.rememberFormatSelection(next,selection);this.onChange();return true;
   }
-  format(properties, beforeChange = null) {
+  format(properties, beforeChange = null, nativeFontDialog = false) {
     const s = this.selection() || this.savedSelection;
     if (!s) return;
     this.restore(s);
@@ -1802,6 +1802,7 @@ export class VisualEditor {
     if (s.start === s.end) {
       const style=this.caretTypingStyle();
       if(!style)return;
+      if(nativeFontDialog)this.nativeFontChoice?.({...style,...properties},beforeChange);
       this.pendingFormat={doc:this.doc,html:this.doc.html,mark:{...s.anchor},style:{...style,...properties}};
       this.onSelection?.();
       return;

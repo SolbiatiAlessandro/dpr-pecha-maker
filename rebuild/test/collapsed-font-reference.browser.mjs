@@ -51,8 +51,8 @@ try{
 for(const [index,f]of reference.entries())await test('collapsed Font reference '+index+' at '+(f.at===16?'EOF':'interior')+' '+(f.accepted?'accept':'cancel'),async p=>{
  const {doc:d}=await setup(p,f.source,baseFonts);await caret(p,f.at-12);await menu(p,'Format','Font...');await fields(p,values(f.choice));await p.locator('#dialog').getByRole('button',{name:f.accepted?'OK':'Cancel',exact:true}).click();const chosen=await save(p);assert(chosen.nativeBody);assert.equal(await text(p),'ABCD');
  await p.keyboard.insertText('X');const typed=await save(p);assert(typed.nativeBody);assert.equal(await text(p),f.at===16?'ABCDX':'AXBCD');oldSurvive(d,typed);await verifyExport(p,typed);await load(p,typed);assert.deepEqual((await save(p)).nativeBody,typed.nativeBody);
- // Record differences without treating a known mismatch as an expected success.
- // A future implementation can close these gaps without weakening web assertions.
+ // Supported Normal Font commits must match the bounded original oracle.
+ assert.deepEqual(flat(chosen),f.after_dialog);assert.deepEqual(flat(typed),f.result);
  comparisons.push({case:index,at:f.at,accepted:f.accepted,choice:f.choice,pre_input_equal:JSON.stringify(flat(chosen))===JSON.stringify(f.after_dialog),after_input_equal:JSON.stringify(flat(typed))===JSON.stringify(f.result),original_before:f.after_dialog,web_before:flat(chosen),original_after:f.result,web_after:flat(typed)});
 });
 await test('current collapsed Font web behavior retains Tibetan PDF and mobile output',async p=>{

@@ -1734,7 +1734,7 @@ Earlier statements that all new registration from legacy/nonzero source fonts is
 blocked are superseded only within these guards.
 
 
-### Collapsed Font handler audit: open lifecycle differences (2026-12-06)
+### Collapsed Font handler audit and bounded implementation (2026-12-06)
 
 A new 56-case bounded experiment executes the original collapsed-caret scanner,
 a modeled ChooseFont result, registration and the nonselected Font command path,
@@ -1761,25 +1761,33 @@ not demonstrate actual menu availability, hook callbacks, fixed-state updates or
 Windows event ordering; it must not be interpreted as ordinary transient pending
 formatting or used to infer the full Locked Keyboard UI lifecycle.
 
-The current web editor differs in two confirmed bounded comparisons: collapsed
-Font choices defer native records until typing, and pending insertion appends
-restorers even at byte EOF. A 14-case Normal-mode browser audit finds 4/14 body
-matches before typing (no-op/Cancel) and 9/14 after typing (all interior cases plus
-EOF no-op/Cancel). The 10 pre-input differences and 5 EOF post-input differences
-remain OPEN. These are source-record/lifecycle differences; the audit does not
-claim that the visible document differs in every case. Current visible editing,
-source integrity, exports, save/reopen and print checks pass separately.
+The initial audit found 10 pre-input differences and 5 EOF post-input differences
+in 14 Normal-mode examples. The implementation now commits supported Font Apply/OK
+transactions before typing and omits restorers at actual EOF. All 14 examples
+match the original fixture bytes both before and after input. The earlier audit
+results describe the pre-fix behavior, not the current supported path.
 
-`test/collapsed-font-reference.browser.mjs` consumes 14 clean synthetic examples
-in `test/collapsed-font-reference-fixtures.json`. Its web assertions and separate
-`native-comparisons.json` report deliberately distinguish integrity success from
-byte parity; the audit records mismatches without treating them as expected
-successes. Future repairs may close them without reversing a bug-preserving test.
+The new path requires retained native source, an unambiguous or already validated
+source caret, explicit font/size commands and a nonlegacy charset-zero current
+font. It reuses existing target lookup, four-family registration and 240-record
+limits. A failed transaction changes nothing and retains deferred browser
+formatting. Toolbar choices, mapped Tibetan/nonzero source charsets, implicit
+state, Locked Keyboard, Typeover and composition keep their existing paths.
 
-Next implementation work: a guarded Normal-mode Font Apply/OK transaction should
-commit supported native commands and registration before typing, retain the exact
-native caret between interior restorers, omit restorers at actual EOF, and retain
-that caret through history, save and subsequent edits. Repeated Apply, no-op,
-Cancel, pending toolbar style, implicit sizes, legacy fonts and unsupported source
-boundaries need explicit tests and fallback. Do not apply the seeded Locked-mode
-results as a complete runtime contract. No product behavior changed in this audit.
+Exact in-memory source caret affinity survives history after signature/position
+validation. A visible EOF after supported trailing style records can recover its
+explicit Western state after web/PXC/PXP reopen. Interior positions with multiple
+source boundaries still need an already validated caret; save/reopen does not
+persist arbitrary interior affinity. Font commits and subsequent input are
+separate Undo steps. Repeated Apply/no-op does not create a history step; Cancel
+does not alter source. Undo is a web enhancement, not original history parity.
+
+`test/collapsed-font-reference.browser.mjs` asserts byte equality against 14 clean
+synthetic examples in `test/collapsed-font-reference-fixtures.json`, and separately
+checks exports, Tibetan pagination, PDF and mobile. `test/collapsed-font-commit.browser.mjs`
+covers Apply/OK, repeated Apply/no-op/Cancel, history, committed EOF reopen in three
+formats, toolbar/charset fallbacks and atomic capacity/style rejection. The prior
+56 original instruction runs are reused evidence, not new experiments. Actual
+ChooseFont callbacks, event ordering, keyboard mapping, Locked-mode lifecycle and
+Windows rendering remain unverified. This bounded repair does not close the full
+original runtime acceptance gates.

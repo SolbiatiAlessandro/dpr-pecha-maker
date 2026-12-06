@@ -1762,8 +1762,8 @@ pagination/save/reopen/PDF/mobile checks.
 
 Pending font choices can register Arial, Courier New, Georgia or Times New Roman
 when typing or plain Paste succeeds from a retained Western charset-zero source.
-The record and inserted text share one transaction; choosing or canceling a font
-alone leaves the native table unchanged. Existing record limits, representability
+For toolbar and unsupported Font-dialog contexts, the record and inserted text
+share one transaction; choosing a toolbar font alone leaves the table unchanged. Existing record limits, representability
 checks and suffix restoration remain. See `FORMAT-CODE-PARITY.md` and
 `test/pending-registration.browser.mjs` for the bounded evidence and remaining
 Windows runtime limitations.
@@ -1776,8 +1776,10 @@ encode completely in the target. See `test/source-font-registration.browser.mjs`
 and the parity notes for evidence and original runtime limitations.
 
 
-The collapsed Font reference audit now records two open native lifecycle gaps:
-the web defers source commands until typing and adds trailing restorers at EOF.
-See the final section of `FORMAT-CODE-PARITY.md` and
-`test/collapsed-font-reference.browser.mjs`. Passing web integrity checks do not
-close the separately reported original-byte differences or Windows runtime gates.
+Normal-mode Font Apply/OK now commits supported collapsed-caret source formatting
+before typing. Explicit Western font/size state retains the exact native caret;
+interior commands restore the suffix, while actual EOF omits restorers. Repeated
+Apply, Cancel, separate font/input history and EOF save/reopen are covered. The
+14 bounded original examples match before and after input. See
+`FORMAT-CODE-PARITY.md`, `test/collapsed-font-reference.browser.mjs` and
+`test/collapsed-font-commit.browser.mjs`. Windows runtime gates remain OPEN.

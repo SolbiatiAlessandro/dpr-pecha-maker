@@ -2,7 +2,7 @@ import {sanitizeHTML, primaryFont} from './document.js';
 import {nativeGlyphAttribute} from './native-glyphs.js';
 import {styleDetachedText} from './dpr-settings.js';
 import {nativeFormatCodes,nativeCaretBoundary,nativeSourceMap} from './native-format-codes.js';
-import {nativeTextInsertion,nativeStyledTextInsertion,nativeTextDeletion,nativeTextReplacement} from './native-body-edit.js';
+import {nativeTextInsertion,nativeStyledTextInsertion,nativeTextDeletion,nativeTextReplacement,nativeCollapsedFont,nativeCaretFontStyle,nativeEndFontState} from './native-body-edit.js';
 
 const properties = [['font','FN','Font name'],['size','FS','Font size'],['bold','FB','Bold'],
   ['italic','FI','Italic'],['underline','FU','Underline'],['strike','FO','Strikeout'],['color','FC','Font color']];
@@ -84,6 +84,8 @@ export class FormatNavigation {
   constructor(editor, notify) {
     this.editor=editor;this.notify=notify;this.reset();
     editor.nativeTextEdit=text=>this.replaceText(text);
+    editor.nativeFontChoice=(style,beforeChange)=>this.formatCollapsed(style,beforeChange);
+    editor.nativeCaretStyle=()=>this.caretStyle();
     editor.root.addEventListener('pointerdown',()=>this.reset());
     editor.root.addEventListener('compositionstart',()=>this.reset());
     editor.root.addEventListener('beforeinput',event=>this.transact(event),true);
@@ -96,6 +98,29 @@ export class FormatNavigation {
     });
   }
   reset(){this.cursor=null;}
+  caretStyle() {
+    const e=this.editor,c=this.cursor,s=e.selection()||e.savedSelection;
+    if(!e.doc?.nativeBody||e.lockedKeyboard||e.typeover||e.rendering||!s||compare(s.anchor,s.focus)!==0)return null;
+    const doc={...e.doc,html:e.collect()};
+    if(c?.nativeTokenId&&c.doc===e.doc&&c.signature===signatureOf(doc)&&compare(s.focus,c.mark)===0)
+      return c.fontChoice?nativeCaretFontStyle(doc,c.nativeTokenId):null;
+    return nativeEndFontState(doc,s.focus)?.style??null;
+  }
+  formatCollapsed(style,beforeChange) {
+    const e=this.editor,c=this.cursor,s=e.selection()||e.savedSelection;
+    if(!e.doc.nativeBody||e.lockedKeyboard||e.typeover||e.composing||e.composition||e.rendering||!s||compare(s.anchor,s.focus)!==0)return false;
+    const doc={...e.doc,html:e.collect()};
+    const id=c?.nativeTokenId&&c.doc===e.doc&&c.signature===signatureOf(doc)&&compare(s.focus,c.mark)===0?c.nativeTokenId:
+      nativeCaretBoundary(doc,s.focus,sanitizeHTML)||nativeEndFontState(doc,s.focus)?.tokenId;
+    if(!id)return false;
+    const next=nativeCollapsedFont(doc,id,style);if(!next)return false;
+    if(next.html===e.doc.html&&JSON.stringify(next.nativeBody)===JSON.stringify(e.doc.nativeBody))return true;
+    beforeChange?.();e.formatSelection=null;e.pendingFormat=null;
+    e.doc.html=next.html;e.doc.nativeBody=next.nativeBody;
+    e.render(e.doc,{anchor:next.mark,focus:next.mark});
+    this.cursor={signature:signatureOf(e.doc),index:next.index,mark:next.mark,events:next.events,doc:e.doc,nativeTokenId:next.nativeTokenId,fontChoice:true};
+    e.onChange();return true;
+  }
   historyState(selection) {
     const e=this.editor,c=this.cursor;
     if(!e.doc.nativeBody||!selection||!c&&!e.formatSelection)return null;
@@ -103,7 +128,7 @@ export class FormatNavigation {
     const signature=signatureOf(doc),affinity=e.selectedFormatAffinity(selection);
     const cursor=c?.nativeTokenId&&c.doc===e.doc&&c.signature===signature&&
       compare(selection.anchor,selection.focus)===0&&compare(selection.focus,c.mark)===0?
-      {nativeTokenId:c.nativeTokenId,mark:{...c.mark}}:null;
+      {nativeTokenId:c.nativeTokenId,mark:{...c.mark},fontChoice:!!c.fontChoice}:null;
     return cursor||affinity?{signature,cursor,affinity:affinity?{...affinity}:null}:null;
   }
   restoreHistoryState(state,selection) {
@@ -113,7 +138,7 @@ export class FormatNavigation {
     const matches=(id,mark)=>map.positions.some(p=>p.nativeTokenId===id&&compare(p.mark,mark)===0);
     const c=state.cursor;
     if(c&&compare(selection.anchor,selection.focus)===0&&compare(selection.focus,c.mark)===0&&matches(c.nativeTokenId,c.mark)){
-      this.cursor={signature:state.signature,doc:e.doc,nativeTokenId:c.nativeTokenId,mark:{...c.mark},events:map.events,index:map.events.findIndex(x=>x.nativeTokenId===c.nativeTokenId)};
+      this.cursor={signature:state.signature,doc:e.doc,nativeTokenId:c.nativeTokenId,mark:{...c.mark},events:map.events,index:map.events.findIndex(x=>x.nativeTokenId===c.nativeTokenId),fontChoice:!!c.fontChoice};
     }
     const a=state.affinity,[start,end]=compare(selection.anchor,selection.focus)<0?[selection.anchor,selection.focus]:[selection.focus,selection.anchor];
     if(a&&compare(start,end)!==0&&a.signature===JSON.stringify(e.doc.nativeBody)&&matches(a.startId,start)&&matches(a.endId,end)){
@@ -133,7 +158,7 @@ export class FormatNavigation {
       const replacement=inputType==='insertText'?text:'';
       next=nativeTextReplacement(doc,selection.anchor,selection.focus,replacement,replacement===''||typed?e.selectedFormatAffinity(selection):null);
     }else{
-      const tokenId=c?.nativeTokenId&&c.doc===e.doc&&c.signature===signatureOf(doc)&&compare(selection.focus,c.mark)===0?c.nativeTokenId:nativeCaretBoundary(doc,selection.focus,sanitizeHTML);
+      const tokenId=c?.nativeTokenId&&c.doc===e.doc&&c.signature===signatureOf(doc)&&compare(selection.focus,c.mark)===0?c.nativeTokenId:nativeCaretBoundary(doc,selection.focus,sanitizeHTML)||nativeEndFontState(doc,selection.focus)?.tokenId;
       if(!tokenId)return;
       next=inputType==='insertText'?(pending?nativeStyledTextInsertion(doc,tokenId,text,pending):nativeTextInsertion(doc,tokenId,text)):nativeTextDeletion(doc,tokenId,inputType==='deleteContentBackward'?-1:1);
     }

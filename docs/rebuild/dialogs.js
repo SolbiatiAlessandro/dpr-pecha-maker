@@ -262,7 +262,7 @@ export class Dialogs {
         );
         if (properties.fontFamily?.includes(",")) properties.fontFamily = JSON.stringify(properties.fontFamily);
         if (Object.keys(properties).length) {
-          this.editor.format(properties,()=>this.checkpoint(this.selection));
+          this.editor.format(properties,()=>this.checkpoint(this.selection),true);
           this.dirty.clear();
         }
       } else {
