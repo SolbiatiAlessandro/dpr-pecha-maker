@@ -1777,9 +1777,17 @@ and the parity notes for evidence and original runtime limitations.
 
 
 Normal-mode Font Apply/OK now commits supported collapsed-caret source formatting
-before typing. Explicit Western font/size state retains the exact native caret;
+before typing. Explicit supported font/size state retains the exact native caret;
 interior commands restore the suffix, while actual EOF omits restorers. Repeated
 Apply, Cancel, separate font/input history and EOF save/reopen are covered. The
 14 bounded original examples match before and after input. See
 `FORMAT-CODE-PARITY.md`, `test/collapsed-font-reference.browser.mjs` and
 `test/collapsed-font-commit.browser.mjs`. Windows runtime gates remain OPEN.
+
+
+Immediate Normal Font commits also support mapped Tibetan and charset-204 source
+fonts with explicit native font/size state. Existing glyph aliases remain intact;
+new input uses the supported canonical encoding. Tibetan visible-size conversion
+is preserved. A 32-case browser comparison matches bounded original records
+before and after input; native Windows dialog/rendering verification remains open.
+See `test/collapsed-source-font.browser.mjs` and `FORMAT-CODE-PARITY.md`.

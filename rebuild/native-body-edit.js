@@ -37,8 +37,9 @@ export function nativeStyledTextInsertion(doc,tokenId,text,style) {
   return styledTransaction(doc,tokenId,text,style,false);
 }
 
-// Normal Font Apply/OK writes records before input. Initially support explicit
-// Western font/size state; other contexts keep the existing deferred fallback.
+// Normal Font Apply/OK writes records before input. Support explicit
+// mapped Tibetan or known Western/Cyrillic font/size state. Other contexts
+// keep the existing deferred fallback.
 export function nativeCollapsedFont(doc,tokenId,style) {
   return styledTransaction(doc,tokenId,'',style,true);
 }
@@ -47,7 +48,7 @@ function styledTransaction(doc,tokenId,text,style,collapsed) {
   if(typeof text!=='string'||(!collapsed&&!text.length)||text.length>256||/[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(text)||!style)return null;
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
   const at=boundaryIndex(source,tokenId);if(at<0)return null;
-  if(collapsed&&!westernCaretStyle(source,at))return null;
+  if(collapsed&&!supportedCaretStyle(source,at))return null;
   let font=0,size=source.size,weight=0,italic=0,underline=0,strike=0,color=[0,0,0],storedSize=false;
   for(const t of source.tokens.slice(0,at)){
     const [c,op,a,b,d]=t.bytes;if(c!==17)continue;
@@ -101,7 +102,7 @@ function styledTransaction(doc,tokenId,text,style,collapsed) {
   return projectTransaction(doc,{...candidate,tokens},after[0]?.id??tokenId);
 }
 
-function westernCaretStyle(source,at) {
+function supportedCaretStyle(source,at) {
   let font=null,size=null,weight=0,italic=0,underline=0,strike=0,color=[0,0,0];
   for(const t of source.tokens.slice(0,at)){
     const [c,op,a,b,d]=t.bytes;if(c!==17)continue;
@@ -109,26 +110,28 @@ function westernCaretStyle(source,at) {
     else if(op===35)weight=+!!a;else if(op===36)italic=+!!a;else if(op===37)underline=+!!a;else if(op===38)strike=+!!a;
   }
   const face=source.fonts[font];
-  if(!face||face.charset!==0||size===null||size<4||size>144||Pxp.legacyFontName(face.name,LEGACY_TABLE)!==null||Pxp.isSambhotaFont(face.name))return null;
-  return {fontFamily:JSON.stringify(face.name),fontSize:size+'pt',fontWeight:weight?'bold':'normal',fontStyle:italic?'italic':'normal',textDecoration:[underline?'underline':'',strike?'line-through':''].filter(Boolean).join(' ')||'none',color:'#'+color.map(n=>n.toString(16).padStart(2,'0')).join('')};
+  if(!face||size===null||size<4||size>144||Pxp.isSambhotaFont(face.name))return null;
+  const legacy=Pxp.legacyFontName(face.name,LEGACY_TABLE)!==null;
+  if(!legacy&&![0,204].includes(face.charset))return null;
+  return {fontFamily:JSON.stringify(legacy?'Jomolhari':face.name),fontSize:(legacy?size*.75:size)+'pt',fontWeight:weight?'bold':'normal',fontStyle:italic?'italic':'normal',textDecoration:[underline?'underline':'',strike?'line-through':''].filter(Boolean).join(' ')||'none',color:'#'+color.map(n=>n.toString(16).padStart(2,'0')).join('')};
 }
 
 export function nativeCaretFontStyle(doc,tokenId) {
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
-  const at=boundaryIndex(source,tokenId);return at<0?null:westernCaretStyle(source,at);
+  const at=boundaryIndex(source,tokenId);return at<0?null:supportedCaretStyle(source,at);
 }
 
 // At visible EOF, supported trailing style records have no following glyph to
 // carry their appearance. Resolve after them, including after save/reopen.
-// Interior ambiguous boundaries, breaks, atoms and legacy state remain guarded.
+// Interior ambiguous boundaries, breaks, atoms and implicit state remain guarded.
 export function nativeEndFontState(doc,mark) {
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source||!mark)return null;
   let tail=source.tokens.length;
   while(tail&&source.tokens[tail-1].bytes[0]===17&&source.tokens[tail-1].bytes[1]>=32&&source.tokens[tail-1].bytes[1]<=38)tail--;
-  if(!tail||tail===source.tokens.length||source.tokens[tail-1].bytes.length!==1||source.tokens[tail-1].bytes[0]<32||!westernCaretStyle(source,tail))return null;
+  if(!tail||tail===source.tokens.length||source.tokens[tail-1].bytes.length!==1||source.tokens[tail-1].bytes[0]<32||!supportedCaretStyle(source,tail))return null;
   const end=nativeSourceMap(doc,sanitizeHTML)?.positions.at(-1);
   if(!end||end.mark.block!==mark.block||end.mark.offset!==mark.offset||(end.mark.breaks||0)!==(mark.breaks||0))return null;
-  const style=westernCaretStyle(source,source.tokens.length);return style?{tokenId:'end',style}:null;
+  const style=supportedCaretStyle(source,source.tokens.length);return style?{tokenId:'end',style}:null;
 }
 
 // The selected FN branch always brackets the range, even for the same family,
@@ -356,10 +359,10 @@ function boundaryIndex(source,tokenId) {
   if(tokenId==='end'){
     if(source.tokens.at(-1)?.bytes[0]>=32||source.tokens.at(-1)?.bytes[0]===20)return source.tokens.length;
     // A committed Normal Font choice can end in style commands. Admit only
-    // the same explicit Western state used by the visible-EOF resolver.
+    // the same explicit supported state used by the visible-EOF resolver.
     let tail=source.tokens.length;
     while(tail&&source.tokens[tail-1].bytes[0]===17&&source.tokens[tail-1].bytes[1]>=32&&source.tokens[tail-1].bytes[1]<=38)tail--;
-    return tail&&source.tokens[tail-1].bytes.length===1&&source.tokens[tail-1].bytes[0]>=32&&westernCaretStyle(source,tail)&&westernCaretStyle(source,source.tokens.length)?source.tokens.length:-1;
+    return tail&&source.tokens[tail-1].bytes.length===1&&source.tokens[tail-1].bytes[0]>=32&&supportedCaretStyle(source,tail)&&supportedCaretStyle(source,source.tokens.length)?source.tokens.length:-1;
   }
   const at=source.tokens.findIndex(t=>t.id===tokenId),target=source.tokens[at]?.bytes;
   return target&&(target[0]>=32||target[0]===17&&target[1]!==72)?at:-1;

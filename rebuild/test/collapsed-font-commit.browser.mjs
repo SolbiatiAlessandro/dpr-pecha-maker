@@ -69,8 +69,8 @@ await test('toolbar choice remains deferred at EOF',async p=>{
 await test('Typeover Font choice keeps fallback and replaces the next character',async p=>{
  const {doc:d}=await setup(p,nativeBase,single);await caret(p,1);await p.keyboard.press('Insert');await apply(p,{fontFamily:'Arial',fontSize:'32pt'});assert.deepEqual((await save(p)).nativeBody,d.nativeBody);await p.keyboard.insertText('X');assert.equal(await text(p),'AXCD');assert.equal((await styleOf(p,'X')).size,32);await menu(p,'Edit','Undo');assert.deepEqual(content(await save(p)),content(d));
 });
-for(const charset of [2,204])await test('source charset '+charset+' Font keeps deferred fallback',async p=>{
- const fs=[{name:charset===2?'TibetanMachine':'Verdana',charset}],stream=[...font(0),...fsCmd(24),...(charset===2?[180,180]:[65,68])],{doc:d}=await setup(p,stream,fs);await caret(p,1);await apply(p,{fontFamily:'Arial'});assert.deepEqual((await save(p)).nativeBody,d.nativeBody);await p.keyboard.insertText('X');assert((await save(p)).nativeBody);await menu(p,'Edit','Undo');assert.deepEqual(content(await save(p)),content(d));
+for(const charset of [2,204])await test('source charset '+charset+' Font commits before input',async p=>{
+ const fs=[{name:charset===2?'TibetanMachine':'Verdana',charset}],stream=[...font(0),...fsCmd(24),...(charset===2?[180,180]:[65,68])],{doc:d}=await setup(p,stream,fs);await caret(p,1);await apply(p,{fontFamily:'Arial'});const committed=await save(p);assert.notDeepEqual(flat(committed),flat(d));await p.keyboard.insertText('X');assert((await save(p)).nativeBody);await menu(p,'Edit','Undo');assert.deepEqual(content(await save(p)),content(committed));await menu(p,'Edit','Undo');assert.deepEqual(content(await save(p)),content(d));
 });
 await test('capacity implicit state unknown face and invalid style fail atomically',async p=>{
  const cases=[{stream:nativeBase,fs:[...single,...Array.from({length:239},(_,i)=>({name:'Face'+i,charset:0}))]},{stream:[...font(0),65,66,67,68],fs:single},{stream:nativeBase,fs:single,style:{fontFamily:'Tahoma'}},{stream:nativeBase,fs:single,style:{fontSize:'30.5pt'}}];

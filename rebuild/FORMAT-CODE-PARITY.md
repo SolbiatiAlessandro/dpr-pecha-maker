@@ -1768,15 +1768,15 @@ match the original fixture bytes both before and after input. The earlier audit
 results describe the pre-fix behavior, not the current supported path.
 
 The new path requires retained native source, an unambiguous or already validated
-source caret, explicit font/size commands and a nonlegacy charset-zero current
-font. It reuses existing target lookup, four-family registration and 240-record
+source caret and explicit font/size commands in a supported current font (see
+the source-font extension below). It reuses existing target lookup, four-family registration and 240-record
 limits. A failed transaction changes nothing and retains deferred browser
-formatting. Toolbar choices, mapped Tibetan/nonzero source charsets, implicit
-state, Locked Keyboard, Typeover and composition keep their existing paths.
+formatting. Toolbar choices, unsupported source charsets, implicit state,
+Locked Keyboard, Typeover and composition keep their existing paths.
 
 Exact in-memory source caret affinity survives history after signature/position
 validation. A visible EOF after supported trailing style records can recover its
-explicit Western state after web/PXC/PXP reopen. Interior positions with multiple
+explicit supported state after web/PXC/PXP reopen. Interior positions with multiple
 source boundaries still need an already validated caret; save/reopen does not
 persist arbitrary interior affinity. Font commits and subsequent input are
 separate Undo steps. Repeated Apply/no-op does not create a history step; Cancel
@@ -1791,3 +1791,37 @@ formats, toolbar/charset fallbacks and atomic capacity/style rejection. The prio
 ChooseFont callbacks, event ordering, keyboard mapping, Locked-mode lifecycle and
 Windows rendering remain unverified. This bounded repair does not close the full
 original runtime acceptance gates.
+
+
+### Collapsed Font with Tibetan and charset-204 source (2026-12-06)
+
+The immediate-commit path now includes mapped Tibetan and nonlegacy charset-204
+fonts with explicit FN and FS state. Current same-family choices retain the source
+charset. New standard Western families use the existing charset-zero registration
+path. Native size is converted to the existing Jomolhari display size for mapped
+Tibetan, including the empty caret after a committed Font change and EOF reopen.
+Existing source glyph bytes, aliases and IDs are preserved. New Unicode input uses
+the existing canonical encoding; it does not reproduce Windows keyboard mapping.
+Implicit sizes, unsupported charsets, unmapped Sambhota fonts, ambiguous interior
+carets, target/encoding limitations and the 240-record cap retain their guards.
+
+A new 64-case bounded experiment executes the original collapsed scanner,
+modeled ChooseFont result with an explicit returned charset, font registration,
+body writes, optional explicit refresh, Normal preparation and direct insertion.
+It covers TibetanMachine charset 2 and Verdana charset 204, interior/EOF, no-op,
+size/effects/color, Arial at native sizes 24/18, compound style and Cancel.
+All expected record/caret and font-table assertions pass. UI, font enumeration,
+allocator and cache substitutes remain; 72-DPI state is synthetic. The original
+scanner prepares height -24 for the source native size 24. The web still displays
+mapped Tibetan at 18pt under its existing conversion. These choices exercise
+specified returned native sizes, not default chooser-size or GDI equivalence.
+
+`test/collapsed-source-font-fixtures.json` contains 32 clean no-explicit-refresh
+examples. `test/collapsed-source-font.browser.mjs` asserts before/after byte matches,
+source-font identities, exports, repeated Apply/history, same-font effects through
+web/PXC/PXP EOF reopen, guarded contexts and mixed Tibetan PDF/mobile output.
+Native exports may renumber font-table indexes; reopen comparisons resolve font
+identity. The fixtures use canonical byte 33 for newly inserted Tibetan ka while
+preserving existing alias byte 180. Neither that choice nor direct original byte
+insertion proves native keyboard behavior. Original Windows runtime gates remain
+OPEN; this extends only the bounded Font transaction.
