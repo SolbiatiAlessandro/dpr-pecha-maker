@@ -1791,3 +1791,12 @@ new input uses the supported canonical encoding. Tibetan visible-size conversion
 is preserved. A 32-case browser comparison matches bounded original records
 before and after input; native Windows dialog/rendering verification remains open.
 See `test/collapsed-source-font.browser.mjs` and `FORMAT-CODE-PARITY.md`.
+
+
+Tibetan Font Adjustment now raises validated imported TibetanMachine,
+TibetanClassic and TibetanChogyal runs (base plus Skt1–4, charset zero), alongside
+opted-in images. The offset is a disposable display/print effect: text, native
+bytes, line boxes and saved character formatting stay intact. Other source fonts
+and Unicode-only Jomolhari text keep their baseline. Rinchen line grouping and
+Dzog Thik use logical baselines while retaining painted ink geometry. See
+`TIBETAN-TEXT-ADJUSTMENT.md` and `test/tibetan-text-adjustment.browser.mjs`.

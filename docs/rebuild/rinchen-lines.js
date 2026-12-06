@@ -1,3 +1,4 @@
+import {tibetanPaintShift} from './tibetan-text-adjustment.js';
 // Read-only bridge between the paginated DOM and the line-rule analyzer.
 // Call after font loading and layout, outside active IME composition. Source
 // references are valid only until the next editor render. Pass the full page
@@ -75,7 +76,7 @@ export function measureRinchenLines(root) {
           const end=start+text.length,range=document.createRange();range.setStart(node,start);range.setEnd(node,end);
           const rect=[...range.getClientRects()].find(r=>r.height>0);
           if (rect) {
-            add(rect.top+metricOf(node.parentElement,text).ascent,{text,kind:'text',recognized,hard,
+            add(rect.top-tibetanPaintShift(node.parentElement)+metricOf(node.parentElement,text).ascent,{text,kind:'text',recognized,hard,
               offset:{block,offset,breaks},source:{node,start,end},uncertain},rect);
             found=true;
           }

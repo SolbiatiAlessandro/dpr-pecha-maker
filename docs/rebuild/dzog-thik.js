@@ -1,3 +1,4 @@
+import {tibetanPaintShift} from './tibetan-text-adjustment.js';
 export const newDzogThik = () => ({enabled:false, leftUp:0, rightUp:0, mode:'inches', rise:.05, percent:20});
 export function normalizeDzogThik(value) {
   const d = newDzogThik();if (value === undefined) return d;
@@ -24,11 +25,11 @@ export function dzogLines(editor) {
     }
     return cache.get(font);
   };
-  const add = (rect, m, blank, baseline = rect.top + m.ascent) => {
+  const add = (rect, m, blank, baseline = rect.top + m.ascent, inkBottom = baseline + m.descent) => {
     if (!Number.isFinite(baseline)) return;
     let line = lines.find(l => Math.abs(l.baseline-baseline) < 2);
-    if (!line) { line={baseline,bottom:baseline+m.descent,end:rect.right,blank};lines.push(line); }
-    else { line.bottom=Math.max(line.bottom,baseline+m.descent);line.end=Math.max(line.end,rect.right);line.blank &&= blank; }
+    if (!line) { line={baseline,bottom:inkBottom,end:rect.right,blank};lines.push(line); }
+    else { line.bottom=Math.max(line.bottom,inkBottom);line.end=Math.max(line.end,rect.right);line.blank &&= blank; }
   };
   for (const p of editor.children) {
     if (p.dataset.hardBreak) continue;
@@ -38,7 +39,7 @@ export function dzogLines(editor) {
       if (!node.length || node.parentElement.closest('[data-inline-image]')) continue;
       const range = document.createRange();range.selectNodeContents(node);
       const m = metrics(node.parentElement);
-      for (const rect of range.getClientRects()) { add(rect,m,!node.data.replace(/\u200b/g,'').trim());found=true; }
+      for (const rect of range.getClientRects()) { add(rect,m,!node.data.replace(/\u200b/g,'').trim(),rect.top-tibetanPaintShift(node.parentElement)+m.ascent,rect.top+m.ascent+m.descent);found=true; }
     }
     for (const br of p.querySelectorAll('br')) {
       const range = document.createRange();range.selectNode(br);

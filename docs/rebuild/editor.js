@@ -1,3 +1,4 @@
+import {applyTibetanTextAdjustment} from './tibetan-text-adjustment.js';
 import {fitEndLabels,copyEndLabels} from './end-labels.js';
 import {importRTF} from './rtf-import.js';
 import {exportRTF} from './rtf-export.js';
@@ -1586,6 +1587,7 @@ export class VisualEditor {
     source.innerHTML = sanitizeHTML(doc.html);
     const removedBoundaries=reconcileSectionAnchors(doc, source);
     if(removedBoundaries)this.root.dispatchEvent(new CustomEvent('textboundariesremoved',{detail:removedBoundaries}));
+    applyTibetanTextAdjustment(source,doc);
     applyRinchenPositions(source, rinchenPositions);
     if (resume) {
       const remaining = [...source.children].slice(resume.block);
