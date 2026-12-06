@@ -1802,9 +1802,11 @@ export class VisualEditor {
     }
     this.formatSelection=null;
     if (s.start === s.end) {
-      const style=this.caretTypingStyle();
+      const style=nativeFontDialog?(this.pendingTypingStyle()||this.nativeFontDialogStyle?.()||this.caretTypingStyle()):this.caretTypingStyle();
       if(!style)return;
-      if(nativeFontDialog)this.nativeFontChoice?.({...style,...properties},beforeChange);
+      if(nativeFontDialog&&this.nativeFontChoice?.({...style,...properties},beforeChange)){
+        this.pendingFormat=null;this.onSelection?.();return;
+      }
       this.pendingFormat={doc:this.doc,html:this.doc.html,mark:{...s.anchor},style:{...style,...properties}};
       this.onSelection?.();
       return;

@@ -64,8 +64,8 @@ can insert before that whole record while preserving its bytes and ID. Existing
 same-font, special-slot and general-font rules still apply, and repeated clicks,
 keyboard opening, history and recovery retain source affinity. A visible caret
 alone does not establish this boundary. Representable text input also supports
-this explicit cursor (see below); selected replacement and collapsed Font
-transactions retain their previous guards.
+this explicit cursor (see below); selected replacement retains its previous
+guards.
 
 Ninety-six bounded original receiver executions cover current font0/6, four
 existing ST fonts, neutral/custom record bytes, paragraph-start/interior and
@@ -1850,7 +1850,7 @@ OPEN; this extends only the bounded Font transaction.
 Representable text insertion now accepts a validated source cursor immediately
 before an ST record. Existing payloads and IDs are unchanged; new text receives
 canonical bytes in the preceding source font. The same atomic transaction serves
-plain paste. Pending/collapsed Font transactions retain their guards.
+plain paste. Pending styled-input transactions retain their guards.
 
 Bounded original WM_CHAR dispatch, Normal preparation, ASCII-locale font-name
 checks and raw-byte insertion passed 80 synthetic cases: Tibetan/Western source,
@@ -1884,3 +1884,28 @@ their guards. See `test/stack-text-delete.browser.mjs`.
 Backspace at an explicit ST cursor returns before formatting commands skipped
 while finding the preceding glyph. Subsequent typing therefore uses the style
 before those commands. A browser regression covers this source affinity.
+
+
+## Collapsed Font at an explicit ST cursor
+
+The validated ST cursor now supplies preceding source font state to the chooser
+and accepts supported immediate Normal Font commits. A paragraph-initial stack
+no longer causes the chooser to substitute its displayed Jomolhari glyph font
+for a preceding Western font. Formatting records bracket subsequent input while
+restoring the original suffix, including the whole original ST record. Pending
+styled input and selected/ambiguous source contexts retain their guards.
+
+128 bounded original cases execute the collapsed scanner, modeled ChooseFont
+return, registration, record writes, explicit caret refresh and Normal preparation
+before direct byte insertion. Two source fonts, four ST fonts, neutral/custom
+records and paragraph-start/interior cover size, effects, Western family/color
+and Cancel. The scanner reports the preceding base font.96 accepted cases match
+web commit bytes/caret and post-input bytes;32 Cancel cases remain original
+evidence, with browser Cancel integration tested separately. Font/cache/DPI/UI/
+enumeration/allocator behavior is substituted; no Windows runtime or native
+keyboard mapping claim. See `test/stack-font.browser.mjs`.
+
+Partial Font choices use this same preceding source state when applied. An
+accepted native commit clears deferred formatting, so an unchanged Font choice
+does not cause the next input to abandon retained source records. The dialog
+lookup is separate from ordinary typing/deletion state.

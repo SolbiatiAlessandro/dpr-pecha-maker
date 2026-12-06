@@ -327,8 +327,7 @@ Palette clicks at that boundary retain the whole original record, its ID and
 custom bytes. Representable typing and plain paste also retain source at that
 explicit boundary, using the already-active font and canonical byte encoding.
 Delete/Backspace also support this explicit boundary when the removed grapheme
-aligns with complete glyph records. Ordinary visible ST carets and font changes
-remain guarded.
+aligns with complete glyph records. Ordinary visible ST carets remain guarded.
 Escape returns without discarding the source position; actual caret movement
 still resets it. Full web saves,
 recovery and native exports retain supported byte-preserving edits. Complete
@@ -1886,7 +1885,7 @@ record and Backspace removes the preceding complete grapheme. Other source IDs,
 aliases and custom record bytes survive. Repeated deletion, undo/redo and fresh
 typing retain the source cursor. The existing whole-grapheme and projection
 checks reject partial or ambiguous deletions; ordinary visible carets, selected
-stacks and pending/collapsed Font retain their existing handling.
+stacks and pending styled input retain their existing handling.
 
 `test/stack-text-delete.browser.mjs` covers 80 body/caret comparisons with bounded
 original Normal Delete/Backspace branches, plus history, exports, recovery and
@@ -1897,3 +1896,25 @@ the native byte editor implements Unicode grapheme deletion.
 Backspace at an explicit ST cursor returns before formatting commands skipped
 while finding the preceding glyph. Subsequent typing therefore uses the style
 before those commands. A browser regression covers this source affinity.
+
+
+### Font Apply at an explicit stack boundary
+
+A Find Format Code ST cursor now supplies the preceding base font and size to
+Font, including when the stack is the paragraph's first glyph. Supported Normal
+Font Apply/OK commits records immediately before input, restores the old suffix
+style and preserves the existing stack's custom bytes and ID. Repeated Apply,
+Cancel, history, subsequent typing and native exports retain source affinity.
+Pending styled-input and ordinary ambiguous caret paths remain unchanged.
+
+`test/stack-font.browser.mjs` covers 96 before/after byte-and-caret comparisons
+with bounded original Font execution, chooser defaults, registration, history,
+recovery and PDF. An additional32 original cases cover modeled Cancel. Native
+ChooseFont/UI/GDI and keyboard input are substituted or omitted; original
+Windows runtime verification remains open. Tibetan point sizes use the existing
+web conversion rather than a claim of native metric equivalence.
+
+Partial Font choices use this same preceding source state when applied. An
+accepted native commit clears deferred formatting, so an unchanged Font choice
+does not cause the next input to abandon retained source records. The dialog
+lookup is separate from ordinary typing/deletion state.

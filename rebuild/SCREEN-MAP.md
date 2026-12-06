@@ -506,3 +506,8 @@ Windows runtime gates remain OPEN.
 Backspace at an explicit ST cursor returns before formatting commands skipped
 while finding the preceding glyph. Subsequent typing therefore uses the style
 before those commands. A browser regression covers this source affinity.
+
+Explicit ST source cursors supply preceding font state and support immediate
+Normal Font Apply/OK. `test/stack-font.browser.mjs` covers chooser defaults,
+96 original byte/caret comparisons before/after input, history, exports, recovery
+and PDF. Modeled native UI/cache calls do not verify Windows runtime gates.

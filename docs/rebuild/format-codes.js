@@ -87,6 +87,7 @@ export class FormatNavigation {
     editor.nativePaletteEdit=(name,byte,text)=>this.insertPalette(name,byte,text);
     editor.nativeFontChoice=(style,beforeChange)=>this.formatCollapsed(style,beforeChange);
     editor.nativeCaretStyle=()=>this.caretStyle();
+    editor.nativeFontDialogStyle=()=>this.caretStyle(true);
     editor.root.addEventListener('pointerdown',()=>this.reset());
     editor.root.addEventListener('compositionstart',()=>this.reset());
     editor.root.addEventListener('beforeinput',event=>this.transact(event),true);
@@ -102,12 +103,12 @@ export class FormatNavigation {
     });
   }
   reset(){this.cursor=null;}
-  caretStyle() {
+  caretStyle(includeStack=false) {
     const e=this.editor,c=this.cursor,s=e.selection()||e.savedSelection;
     if(!e.doc?.nativeBody||e.lockedKeyboard||e.typeover||e.rendering||!s||compare(s.anchor,s.focus)!==0)return null;
     const doc={...e.doc,html:e.collect()};
     if(c?.nativeTokenId&&c.doc===e.doc&&c.signature===signatureOf(doc)&&compare(s.focus,c.mark)===0)
-      return c.fontChoice?nativeCaretFontStyle(doc,c.nativeTokenId):null;
+      return c.fontChoice||includeStack&&c.events?.[c.index]?.code==='ST'?nativeCaretFontStyle(doc,c.nativeTokenId):null;
     return nativeEndFontState(doc,s.focus)?.style??null;
   }
   formatCollapsed(style,beforeChange) {
