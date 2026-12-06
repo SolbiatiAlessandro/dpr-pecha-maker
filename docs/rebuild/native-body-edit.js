@@ -80,6 +80,35 @@ export function nativeStyledTextInsertion(doc,tokenId,text,style) {
   return projectTransaction(doc,{...source,tokens},after[0]?.id??tokenId);
 }
 
+// The selected FN branch always brackets the range, even for the same family,
+// and removes interior FN records. Limit this to ASCII in known Western fonts:
+// font registration and legacy/charset conversion need separate contracts.
+export function nativeSelectedFamily(doc,anchor,focus,value,affinity=null) {
+  if(typeof value!=='string')return null;
+  const range=selectedSourceRange(doc,anchor,focus,affinity);if(!range)return null;
+  const {source,from,to,startId}=range;
+  const canonical=value=>{const e=document.createElement('span');e.style.fontFamily=value;return e.style.fontFamily.toLowerCase();};
+  const family=canonical(value),matches=source.fonts.flatMap((f,i)=>canonical(JSON.stringify(f.name))===family?[i]:[]);
+  if(!family||matches.length!==1)return null;
+  const western=i=>{const f=source.fonts[i];return f&&f.charset===0&&Pxp.legacyFontName(f.name,LEGACY_TABLE)===null&&!Pxp.isSambhotaFont(f.name);};
+  const target=matches[0];if(!western(target))return null;
+  let font=null;
+  for(const t of source.tokens.slice(0,from))if(t.bytes[0]===17&&t.bytes[1]===32)font=t.bytes[2];
+  if(font===null||!western(font))return null;
+  const selected=source.tokens.slice(from,to);
+  for(const t of selected){
+    if(t.bytes[0]===17){
+      if(t.bytes[1]<32||t.bytes[1]>38)return null;
+      if(t.bytes[1]===32){font=t.bytes[2];if(!western(font))return null;}
+    }else if(t.bytes.length!==1||t.bytes[0]<32||t.bytes[0]>126)return null;
+  }
+  let id=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);if(id+2>9999999999)return null;
+  const fn=i=>({id:'n'+(++id),bytes:[17,32,i,127,127,17]});
+  const before=fn(target),after=fn(font);
+  const tokens=[...source.tokens.slice(0,from),before,...selected.filter(t=>!(t.bytes[0]===17&&t.bytes[1]===32)),after,...source.tokens.slice(to)];
+  return projectSelectedTransaction(doc,{...source,tokens},startId,after.id);
+}
+
 // Size-only selection formatting follows the original selected FS transaction:
 // capture the end size, bracket the range, then remove its old FS records.
 // Retain uniquely resolved or explicitly tracked glyph/grapheme ranges in one paragraph
@@ -161,8 +190,9 @@ export function nativeSelectedEffects(doc,anchor,focus,effects,affinity=null) {
 // Compose independent validated edits against the same original source. This
 // avoids inferring new affinity at the command boundaries created by an earlier
 // edit. Only the final projection is committed, with one fresh ID allocation.
-export function nativeSelectedFormat(doc,anchor,focus,{size,color,effects={}}={},affinity=null) {
+export function nativeSelectedFormat(doc,anchor,focus,{family,size,color,effects={}}={},affinity=null) {
   const parts=[];
+  if(family!==undefined)parts.push(nativeSelectedFamily(doc,anchor,focus,family,affinity));
   if(size!==undefined)parts.push(nativeSelectedSize(doc,anchor,focus,size,affinity));
   if(Object.keys(effects).length)parts.push(nativeSelectedEffects(doc,anchor,focus,effects,affinity));
   if(color!==undefined)parts.push(nativeSelectedColor(doc,anchor,focus,color,affinity));

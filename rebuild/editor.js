@@ -1783,11 +1783,11 @@ export class VisualEditor {
           const lines=value.split(/\s+/);
           if(lines.every(x=>['none','underline','line-through'].includes(x))){effects.underline=lines.includes('underline');effects.strike=lines.includes('line-through');}
           else supported=false;
-        }else if(!['fontSize','color'].includes(key)||typeof value!=='string')supported=false;
+        }else if(!['fontFamily','fontSize','color'].includes(key)||typeof value!=='string')supported=false;
       }
       // All requested fields must be supported before any source mutation.
       if(supported){
-        const next=nativeSelectedFormat(this.doc,s.anchor,s.focus,{size:properties.fontSize,color:properties.color,effects},this.selectedFormatAffinity(s));
+        const next=nativeSelectedFormat(this.doc,s.anchor,s.focus,{family:properties.fontFamily,size:properties.fontSize,color:properties.color,effects},this.selectedFormatAffinity(s));
         if(next){
           // A verified native no-op must not clear Redo or mark a saved document
           // dirty. Defer the dialog's checkpoint until a real mutation exists.

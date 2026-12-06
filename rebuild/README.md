@@ -1657,3 +1657,33 @@ the pointer or reopening a file still discards it. This context exists only in
 local history and is not included in saved documents or native exports.
 This repairs web Undo/Redo; the bundled original guide does not provide that
 feature, and Windows runtime parity remains unverified.
+
+
+### Selected native font families (2026-12-06)
+
+Font family changes can retain native body records for a whole-grapheme ASCII
+selection in one paragraph with explicit, known Western charset-zero fonts. The
+target must uniquely match an existing native font record. The transaction adds
+FN before the selection, restores its ending font afterward, and removes only
+interior FN records. The original selected branch brackets even a same-family
+request. Unselected records, glyph bytes and supported formatting remain intact.
+The Font dialog and toolbar share this path; validated endpoints survive repeated
+formatting and web Undo/Redo. Supported size/effect/color combinations nest inside
+the font pair and commit atomically.
+
+The reference consists of 32 bounded original-instruction checks with synthetic
+font/line caches: 16 selected FN cases and 16 sequences continuing through selected
+size/effects/color. The endpoint scanner and body mutations execute original
+instructions; font lookup/registration, intervening dialog dispatch and Windows
+UI do not. The size UI update is stubbed without changing globals; MulDiv uses
+72 DPI and memory movement is substituted. These checks are static behavioral
+evidence, not original Windows runtime or visual verification.
+
+Missing or duplicate target records, legacy/Sambhota/nonzero charsets, non-ASCII
+selected glyphs, implicit initial fonts, structural boundaries and ambiguous
+endpoints retain visual fallback. Compound size changes still require their
+existing single-font contract. New font registration, legacy conversion, actual
+Font-dialog lifecycle, GDI layout and original runtime remain unverified.
+Test: `rebuild/test/selected-family.browser.mjs`, including 16 synthetic byte
+fixtures, selection direction, repeated changes, history, fallback guards, native
+exports and Tibetan surroundings with pagination/PDF/mobile checks.
