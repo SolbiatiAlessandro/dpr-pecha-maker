@@ -309,10 +309,21 @@ marks insert without the dotted-circle display helper. Legacy mode defaults to
 Jomolhari; Font chooses the web insertion face, while Legacy source chooses the
 conversion chart. Classic/Chogyal mappings are visibly marked provisional.
 
-These are Unicode equivalents, not original installed-font glyphs. Source bytes
-and source-font identity are not persisted; complete native font coverage,
-TCC/Sambhota keyboard mapping and native window behavior remain unverified. Font
-fallback may display characters absent from the selected face.
+These are Unicode equivalents, not original installed-font glyphs. At an
+unambiguous collapsed caret in a retained native body, a matching legacy source
+chart preserves the clicked byte (including aliases) and all existing records.
+This requires the same active source font, charset 0 or 2, Jomolhari display and
+Normal keyboard/insert mode with no pending style. The decoded byte must exactly
+match the chart text. Font changes, selected replacement, unsupported boundaries
+and ordinary web documents keep the Unicode insertion path. Full web saves,
+recovery and native exports retain supported byte-preserving edits. Complete
+native font coverage, TCC/Sambhota keyboard mapping and native window behavior
+remain unverified; browser fallback may display glyphs absent from a chosen face.
+
+`test/character-source.browser.mjs` checks aliases, whole stacks, combining marks,
+source IDs, history, fallback guards, recovery, web/native persistence and PDF.
+A bounded original palette trace confirms byte/font dispatch only; it does not
+verify the original receiver, event loop, installed fonts or runtime appearance.
 
 Equivalent insertion runs are joined so Tibetan combining marks stay with their
 base character, including PDF text extraction. Distinct formatting and semantic

@@ -149,12 +149,15 @@ export class CharacterSelect {
     if(!text)return;
     // Temporarily release modal focus so the editor can restore its range and
     // repaginate. Reopen the same window for consecutive character insertion.
-    this.el.close(); this.editor.restore(this.selection); this.checkpoint();
+    this.el.close(); this.editor.restore(this.selection);
     const start = getSelection().getRangeAt(0).startContainer;
     const element = start.nodeType === Node.ELEMENT_NODE ? start : start.parentElement;
     const sameFont = primaryFont(logicalFontFamily(element)) === this.font.value;
-    this.editor.replaceAcrossPages({text,
-      textStyle:sameFont ? {} : {fontFamily:this.font.value}, force:true});
+    if(!(legacy&&sameFont&&this.font.value==='Jomolhari'&&this.editor.nativePaletteEdit?.(this.source.value,code,text))){
+      this.checkpoint();
+      this.editor.replaceAcrossPages({text,
+        textStyle:sameFont ? {} : {fontFamily:this.font.value}, force:true});
+    }
     this.selection = this.editor.selection() || this.editor.savedSelection;
     this.el.showModal(); this.grid.querySelector(`[data-code="${code}"]`).focus();
   }

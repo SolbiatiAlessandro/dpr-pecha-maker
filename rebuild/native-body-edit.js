@@ -30,6 +30,23 @@ export function nativeTextInsertion(doc,tokenId,text) {
   return projectTransaction(doc,candidate,tokenId);
 }
 
+// A palette click identifies a byte, not just its Unicode equivalent. Preserve
+// aliases only in the matching active legacy font; font switches and selections
+// retain the visual editor fallback. Revalidate the actual decoded glyph.
+export function nativePaletteInsertion(doc,tokenId,name,byte,text) {
+  if(typeof name!=='string'||!Number.isInteger(byte)||byte<32||byte>255||!text||typeof text!=='string')return null;
+  const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
+  const at=boundaryIndex(source,tokenId);if(at<0)return null;
+  let font=0;for(const t of source.tokens.slice(0,at))if(t.bytes[0]===17&&t.bytes[1]===32)font=t.bytes[2];
+  const active=source.fonts[font],mapped=Pxp.legacyFontName(active.name,LEGACY_TABLE);
+  if(!mapped||mapped.toLowerCase()!==name.toLowerCase()||![0,2].includes(active.charset))return null;
+  const decoded=Pxp.decodeStream(Uint8Array.of(byte),{0:active.name},LEGACY_TABLE,0,{0:active.charset});
+  if(decoded.warnings.length||Object.keys(decoded.unknown).length||decoded.ev.filter(e=>e.t==='text').map(e=>e.s).join('')!==text||/[\x00-\x1f\x7f-\x9f\u2028\u2029�]/.test(text))return null;
+  const id=source.tokens.reduce((max,t)=>Math.max(max,Number(t.id.slice(1))),0)+1;if(id>9999999999)return null;
+  const token={id:'n'+id,bytes:[byte]};
+  return projectTransaction(doc,{...source,tokens:[...source.tokens.slice(0,at),token,...source.tokens.slice(at)]},tokenId);
+}
+
 // Bracket pending formatting around inserted text, retaining the original
 // suffix style and byte identities. Reuse the first matching charset-zero
 // record, or register a standard Western family while retaining the source font.

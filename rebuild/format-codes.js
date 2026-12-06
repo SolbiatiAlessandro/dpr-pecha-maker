@@ -2,7 +2,7 @@ import {sanitizeHTML, primaryFont} from './document.js';
 import {nativeGlyphAttribute} from './native-glyphs.js';
 import {styleDetachedText} from './dpr-settings.js';
 import {nativeFormatCodes,nativeCaretBoundary,nativeSourceMap} from './native-format-codes.js';
-import {nativeTextInsertion,nativeStyledTextInsertion,nativeTextDeletion,nativeTextReplacement,nativeCollapsedFont,nativeCaretFontStyle,nativeEndFontState} from './native-body-edit.js';
+import {nativeTextInsertion,nativePaletteInsertion,nativeStyledTextInsertion,nativeTextDeletion,nativeTextReplacement,nativeCollapsedFont,nativeCaretFontStyle,nativeEndFontState} from './native-body-edit.js';
 
 const properties = [['font','FN','Font name'],['size','FS','Font size'],['bold','FB','Bold'],
   ['italic','FI','Italic'],['underline','FU','Underline'],['strike','FO','Strikeout'],['color','FC','Font color']];
@@ -84,6 +84,7 @@ export class FormatNavigation {
   constructor(editor, notify) {
     this.editor=editor;this.notify=notify;this.reset();
     editor.nativeTextEdit=text=>this.replaceText(text);
+    editor.nativePaletteEdit=(name,byte,text)=>this.insertPalette(name,byte,text);
     editor.nativeFontChoice=(style,beforeChange)=>this.formatCollapsed(style,beforeChange);
     editor.nativeCaretStyle=()=>this.caretStyle();
     editor.root.addEventListener('pointerdown',()=>this.reset());
@@ -175,6 +176,16 @@ export class FormatNavigation {
   replaceText(text) {
     const change=this.prepare('insertText',text);if(!change)return false;
     this.commit(change);return true;
+  }
+  insertPalette(name,byte,text) {
+    const e=this.editor,c=this.cursor,selection=e.selection();
+    if(!e.doc.nativeBody||e.composing||e.composition||e.rendering||e.lockedKeyboard||e.typeover||e.pendingTypingStyle()||!selection||compare(selection.anchor,selection.focus)!==0)return false;
+    const doc={...e.doc,html:e.collect()};
+    const id=c?.nativeTokenId&&c.doc===e.doc&&c.signature===signatureOf(doc)&&compare(selection.focus,c.mark)===0?c.nativeTokenId:
+      nativeCaretBoundary(doc,selection.focus,sanitizeHTML)||nativeEndFontState(doc,selection.focus)?.tokenId;
+    if(!id)return false;
+    const next=nativePaletteInsertion(doc,id,name,byte,text);if(!next)return false;
+    this.commit({next,selection});return true;
   }
   transact(event) {
     if(!event.cancelable||event.isComposing||!['insertText','deleteContentBackward','deleteContentForward'].includes(event.inputType))return;
