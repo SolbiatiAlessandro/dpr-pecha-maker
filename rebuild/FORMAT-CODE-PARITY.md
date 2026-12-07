@@ -2046,7 +2046,7 @@ recognized legacy charset 0 or 2; selection stays within one persistent font and
 complete grapheme boundaries. Explicit surviving FN and FS records are required.
 Insertion still encodes the complete string through the existing round-trip
 mapping before committing. Unrepresentable text, stale hints and partial glyphs
-fail atomically. The Western path retains its ASCII restriction.
+fail atomically. Extended Western input support is described below.
 
 Original selected deletion removes the newly applied formatting before insertion,
 while ending restoration records survive after the inserted bytes. New text
@@ -2087,8 +2087,9 @@ This establishes bounded document-record behavior, not Windows keyboard input,
 font rendering or runtime parity.
 
 Unknown/control characters, unsupported charsets, mixed persistent fonts, stale
-hints, ST selections in the Western path and unrepresentable strings remain
-guarded. Typed input alone receives the format-selection hint. Changed-text
+hints and unrepresentable strings remain guarded. Whole ST selections and
+Western family restoration are covered by the Normal-input section below.
+Typed input alone receives the format-selection hint. Changed-text
 paste retains its separate fallback; a paste that makes no document change can
 retain existing native source. Composition, Locked/Typeover and pending style
 remain separate. See `test/formatted-western-input.browser.mjs` for browser,
@@ -2102,3 +2103,11 @@ A selected FN change now admits whole ST records when the persistent source and 
 128 bounded original endpoint-scanner and selected-FN cases cover two persistent font IDs, four temporary stack slots, neutral/custom padding, stack-only/mixed extended Western text, EOF/interior and forward/backward selections. Bytes and endpoints match the web transactions. Synthetic font/cache state, memory-copy and size-UI substitutes remain; native chooser/registration, glyph mapping, complete dialog lifecycle and Windows rendering were not executed. This evidence does not establish original UI parity.
 
 The browser suite `test/western-stack-family.browser.mjs` checks toolbar/OK/Apply, new standard Western font registration, Cancel, temporary glyph appearance, exact source preservation, repeated family/color/emphasis, interior FN cleanup, deletion/history, aliases, web/PXC/PXP/recovery and mixed Tibetan/Western pagination, folios, PDF and mobile. Legacy persistent sources, partial/stale ranges, unsupported targets and compound sizes with mismatched native/web scaling retain the existing visual fallback. All 36 Windows runtime gates remain open.
+
+## Normal input after selected Western font changes
+
+Validated typed replacement now accepts whole ST records within a Western selection, including selections just changed to another Western family. Original selected deletion can remove that new FN and restore the surrounding font before insertion. The replacement string is encoded in the surviving font; the temporary ST glyph font does not route new input. When that font differs from the selected font, both must be supported Western charset-0 fonts. Explicit surviving FN/FS, full-grapheme boundaries, source signatures and complete input encoding remain required. Legacy/charset conversion is still guarded.
+
+336 bounded original sequences combine selected FN or bold changes with WM_CHAR selected deletion, Normal preparation and pre-encoded insertion. They cover two persistent font IDs, four temporary stack slots, custom padding, EOF/interior, both directions and ordinary/stack-only/mixed selections. Formatted bytes/endpoints and replacement bytes/caret match the web model. Synthetic font/cache state, modeled chooser fields, 72-DPI and memory/UI substitutes remain. No native keyboard mapping, complete chooser lifecycle, font metrics or Windows rendering claim is made.
+
+`test/family-selection-input.browser.mjs` covers three reproduced source-loss cases, surrounding Normal styling, smart punctuation/NBSP, Undo/Redo selection, whole-stack replacement, partial/stale/unrepresentable and restored-legacy guards, navigation invalidation, paste, Locked Keyboard, actual browser composition, web/PXC/PXP/recovery, Tibetan pagination, folios, PDF and mobile. Paste and composition still use their existing paths. All 36 original Windows runtime gates remain open.

@@ -451,7 +451,7 @@ export function nativeTextReplacement(doc,anchor,focus,text,affinity=null) {
     if(selected.some(t=>t.bytes[0]===17?
       t.bytes[1]<32||t.bytes[1]>38||t.bytes[1]===32&&t.bytes[2]!==knownFont:
       legacy?t.bytes[0]!==20&&(t.bytes.length!==1||t.bytes[0]<32):
-      t.bytes.length!==1||!readable.has(t.bytes[0])))return null;
+      t.bytes[0]!==20&&(t.bytes.length!==1||!readable.has(t.bytes[0]))))return null;
   }
   // Ordinary endpoints enclose complete CR/LF records (including CRLF pairs).
   // Hard page and hard-shad intervals still need separate source semantics.
@@ -471,7 +471,11 @@ export function nativeTextReplacement(doc,anchor,focus,text,affinity=null) {
       if(t.bytes[1]===33)storedSize=true;
     }
     // Do not infer the original layout-cache defaults for an implicit source.
-    if(font!==knownFont||!storedFont||!storedSize)return null;
+    // Selected FN deletion can restore another Western family. Normal input
+    // encodes in that surviving font; temporary ST glyph fonts do not route it.
+    // Legacy/charset conversion still requires separate keyboard evidence.
+    const western=f=>f?.charset===0&&Pxp.legacyFontName(f.name,LEGACY_TABLE)===null&&!Pxp.isSambhotaFont(f.name);
+    if(!storedFont||!storedSize||font!==knownFont&&!(western(source.fonts[knownFont])&&western(source.fonts[font])))return null;
   }
   if(!result.tokens.length){
     // This importer contract is limited to unstyled font-zero/12pt source.
