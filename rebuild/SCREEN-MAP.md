@@ -552,3 +552,5 @@ Formatted Cyrillic selection replacement: supported charset204 input retains sou
 Copy shortcut affinity: Ctrl+C/Command+C preserve native source position and formatted-selection endpoints for subsequent typing/deletion/navigation. Alt/Shift/composition variants and actual movement still reset them. `test/copy-affinity.browser.mjs` covers copy payload/history, exports/recovery, Tibetan PDF and mobile; Windows runtime remains OPEN.
 
 Document command shortcuts preserve native position: Ctrl/Command+S/P/T/I match menu behavior for downloads, dialog cancellation and Font Apply. Subsequent typing and Undo retain supported source records. `test/dialog-shortcut-affinity.browser.mjs` covers both caret and formatted selections, modifiers, movement, export/recovery and print/mobile; original runtime remains OPEN.
+
+AltGraph keyboard guard: events explicitly marked AltGraph bypass application commands so text-entry modifiers cannot invoke formatting, Undo/Redo or hard-page-break shortcuts. Ordinary shortcuts and text input retain their paths. `test/altgraph-commands.browser.mjs` verifies browser routing and document regressions; physical Windows delivery remains OPEN.

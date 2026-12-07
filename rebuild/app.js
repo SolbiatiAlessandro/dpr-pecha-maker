@@ -1269,7 +1269,9 @@ document.addEventListener("pointerdown", (e) => {
   if (!e.target.closest(".menu") && !e.target.closest("#menubar")) closeMenu();
 });
 document.addEventListener("keydown", (e) => {
-  if (editor.composing || e.isComposing || e.keyCode === 229) return;
+  // AltGraph belongs to text entry even when the browser also reports Control.
+  // Let its input event proceed without running document commands.
+  if (editor.composing || e.isComposing || e.keyCode === 229 || e.getModifierState("AltGraph")) return;
   if (e.key === "Escape") {
     if (menu) { e.preventDefault(); closeMenu(true); }
     return;

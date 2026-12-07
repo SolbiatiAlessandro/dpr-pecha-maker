@@ -2135,3 +2135,19 @@ Ctrl+C/Command+C without Alt/Shift now retain both the exact native format-code 
 Save and opening Print/Font now retain the precise native caret; Save, Print and Character Select also retain known formatted-selection endpoints. Font already preserved selected endpoints and Character Select already preserved collapsed positions. These keyboard paths now match the corresponding menus. Downloads and cancelled dialogs leave the source unchanged; Font Apply continues through its validated native transaction. Source signature, document identity and selection checks still run before reuse, and movement/composition/Alt variants invalidate affinity. Existing Shift variants accepted by the app remain accepted; Copy keeps its separate stricter modifier rule.
 
 `test/dialog-shortcut-affinity.browser.mjs` compares both command modifiers at adjacent format codes and formatted selections, Font Apply versus menu, actual movement/unsupported modifiers, downloads, web/PXC/PXP/recovery, Tibetan pagination, numbering, PDF and mobile. This corrects browser keydown lifecycle behavior; no new original binary or Windows runtime claim is made.
+
+
+### AltGraph command guard (2026-12-07)
+
+Keyboard events explicitly reporting AltGraph now bypass application command
+routing. Previously Control/Meta+B, U, Z, Shift+Z and Enter could toggle styles,
+change history or insert a hard page break while that text-entry modifier was
+active. Ordinary shortcuts, legacy Alt-only emphasis routing and actual input
+events keep their existing paths. This relies on the browser's AltGraph flag;
+it does not infer AltGraph from Control+Alt alone.
+
+`test/altgraph-commands.browser.mjs` covers ten baseline command conflicts,
+mapped commands with an independent AltGraph flag, ordinary shortcuts/history,
+extended text input, composition, Tibetan source/exports/recovery, pagination,
+numbering, PDF and mobile. Synthetic browser events establish the routing guard,
+not physical Windows keyboard delivery or original accelerator parity.
