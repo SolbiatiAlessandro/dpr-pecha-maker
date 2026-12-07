@@ -76,6 +76,14 @@ export class Dialogs {
           fontStyle:/italic|oblique/.test(style.fontStyle)?'italic':'normal',
           color:rgb?'#'+rgb.slice(1,4).map(n=>Math.round(Number(n)).toString(16).padStart(2,'0')).join(''):style.color};
       }
+      const a=this.selection?.anchor,b=this.selection?.focus;
+      this.selectedFont=!!(a&&b&&(a.block!==b.block||a.offset!==b.offset||(a.breaks||0)!==(b.breaks||0)));
+      // A selection is a partial formatting operation, not a choice of the
+      // document's default face and size. Leave both unspecified initially.
+      if(this.selectedFont) {
+        this.fontValues.fontFamily='';
+        this.fontValues.fontSize='';
+      }
     }
     if (kind === 'lockedFont') this.fontValues = {...this.editor.lockedFont};
     this.content.onchange = (e) => {
@@ -83,6 +91,7 @@ export class Dialogs {
       if (n.name) {
         if (kind === "font" || kind === 'lockedFont') {
           this.dirty.add(n.name);
+          if(n.value===''&&['fontFamily','fontSize'].includes(n.name))this.dirty.delete(n.name);
           this.fontValues[n.name] = n.value;
           Object.assign(this.content.querySelector('.sample').style,fontPreview(this.fontValues));
         } else
@@ -157,8 +166,8 @@ export class Dialogs {
       title = "Dzog Thik (end mark) Controls";
       html = `${C("Enable Dzog Thik", "dzog.enabled")}<p>The end mark crosses below the last line of text, then rises under the previous line where space permits.</p><fieldset><legend>Vertical adjustment · inches up</legend>${N("Left segment", "dzog.leftUp", 0, 1.25)}${N("Right segment", "dzog.rightUp", 0, 1.25)}</fieldset><fieldset><legend>Horizontal adjustment</legend>${S("Position of rising segment", "dzog.mode", [["inches","Inches past the last character"],["percent","Percentage of remaining whitespace"]])}${N("Inches past the last character", "dzog.rise", 0, 1.5)}${N("Percentage of remaining whitespace", "dzog.percent", 0, 100, 1)}</fieldset><p class="note">The mark stays flat past 98% of the text width. A blank first line on the final page receives no mark.</p>`;
     } else if (this.kind === "font" || this.kind === 'lockedFont') {
-      const families = [...new Set(["Times New Roman", "Arial", "Courier New", "Georgia", "Jomolhari", ...d.fontCatalog.families, this.fontValues.fontFamily])];
-      const sizes = [...new Set([8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72, ...d.fontCatalog.sizes, parseFloat(this.fontValues.fontSize)])].sort((a, b) => a - b);
+      const families = [...new Set(["Times New Roman", "Arial", "Courier New", "Georgia", "Jomolhari", ...d.fontCatalog.families, this.fontValues.fontFamily])].filter(Boolean);
+      const sizes = [...new Set([8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72, ...d.fontCatalog.sizes, parseFloat(this.fontValues.fontSize)])].filter(Number.isFinite).sort((a, b) => a - b);
       title = this.kind === 'lockedFont' ? 'Font for Locked Keyboard' : "Font";
       html = `<div class="font-columns"><label>Font:<select name="fontFamily" size="7">${families.map((f) => `<option ${f === this.fontValues.fontFamily ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></label><label>Font style:<select name="fontWeight" size="7"><option value="normal">Regular</option><option value="bold">Bold</option></select></label><label>Size:<select name="fontSize" size="7">${sizes.map((n) => `<option value="${n}pt" ${n + "pt" === this.fontValues.fontSize ? "selected" : ""}>${n}</option>`).join("")}</select></label></div><div class="columns"><fieldset><legend>Effects</legend><label class="row">Italic <select name="fontStyle"><option value="normal">No</option><option value="italic">Yes</option></select></label><label class="row">Decoration <select name="textDecoration"><option value="none">None</option><option value="underline">Underline</option><option value="line-through">Strikeout</option><option value="underline line-through">Underline and strikeout</option></select></label><label class="field">Color <input type="color" name="color" value="#000000"></label></fieldset><fieldset><legend>Sample</legend><div class="sample">AaBbYyZz</div></fieldset></div>`;
     } else if (this.kind === "line") {
@@ -174,6 +183,12 @@ export class Dialogs {
     document.querySelector("#dialog-title").textContent = title;
     this.content.innerHTML = html;
     if (this.kind === 'lockedFont' || this.kind === 'font') {
+      if(this.kind==='font'&&this.selectedFont) {
+        this.content.querySelector('.font-columns').classList.add('font-selection');
+        for(const name of ['fontFamily','fontSize'])this.content.querySelector(`[name="${name}"]`).prepend(new Option('Unchanged',''));
+        const note=document.createElement('p');note.className='note';note.textContent='Only changed settings are applied to selected text.';
+        this.content.prepend(note);
+      }
       const decoration=this.content.querySelector('[name="textDecoration"]');
       if(![...decoration.options].some(o=>o.value===this.fontValues.textDecoration))
         decoration.add(new Option(this.fontValues.textDecoration,this.fontValues.textDecoration));

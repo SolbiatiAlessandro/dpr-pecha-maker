@@ -2151,3 +2151,26 @@ mapped commands with an independent AltGraph flag, ordinary shortcuts/history,
 extended text input, composition, Tibetan source/exports/recovery, pagination,
 numbering, PDF and mobile. Synthetic browser events establish the routing guard,
 not physical Windows keyboard delivery or original accelerator parity.
+
+
+### Selected Font family and size choices
+
+The Font dialog no longer presents document defaults as the selected text’s
+family and size. Both fields start at Unchanged for a noncollapsed selection;
+choosing Unchanged again removes an unapplied family or size change. Applying
+another property preserves those existing values. A caret still initializes
+from its supported source, pending choice or visible style.
+
+A bounded original dialog-argument check distinguishes these paths: selected
+text supplies an empty face and zero height to ChooseFont, while the collapsed
+path copies the scanned face and height. The selected endpoint scan still
+supplies restoration state and color; it is not the initial family/size choice.
+This is evidence of application arguments, not a Windows dialog screenshot or
+proof of common-dialog display behavior. Original runtime verification remains
+open. The web’s explicit Unchanged label expresses its partial-edit behavior.
+
+`test/selection-font-dialog.browser.mjs` checks forward/backward selections,
+Undo/download/refocus, mixed formatting, no-op OK, reverting pending choices,
+effect-only and repeated Apply, family/size commits, native exports, caret
+initialization and Tibetan pagination/PDF/mobile. Existing field editing and
+source-eligibility guards remain in place.
