@@ -1946,3 +1946,19 @@ and an eight-record font table; the UI updater is substituted. Complete output
 bytes and byte carets match web transactions. This is not Windows runtime,
 physical keyboard mapping, clipboard integration or Unicode segmentation proof.
 See `test/stack-selection.browser.mjs` for browser and native-file checks.
+
+
+## Character Select Backspace/Delete
+
+The picker delegates its two deletion controls to existing document beforeinput
+handlers, restoring its saved range after releasing modal focus. A completed
+native or logical-boundary edit suppresses browser fallback; otherwise ordinary
+contenteditable deletion applies. The picker reopens at the same settings and
+retains the resulting document bookmark for the next operation.
+
+Original control creation links IDs245/246 to BkSp/Delete. Eight bounded
+4022f0 WM_COMMAND executions capture WM_CHAR8 and WM_KEYDOWN46, respectively,
+with lParam0 and document HWND520700; hover state is cleared. Selection/mode
+seeds do not alter this isolated forwarding. No actual Windows event loop,
+receiver, focus, GDI or screenshots execute. Prior original deletion contracts
+remain separate evidence. See `test/palette-delete.browser.mjs`.

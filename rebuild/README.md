@@ -1954,3 +1954,22 @@ bounded original selected deletion and Normal WM_CHAR preparation/insertion,
 plus Cut/paste, history, exports, recovery and print. Seeded native selections
 and a substituted UI updater do not establish Windows input or rendering parity.
 Unicode grapheme guards are a web adaptation of the native byte editor.
+
+
+### Character Select deletion controls
+
+Character Select now provides Backspace and Delete beside Close. Each button
+edits the saved document caret or selection and leaves the picker open for
+continued editing. Palette mode, font and byte choice remain available. The
+buttons use the same source-aware and logical-boundary deletion handlers as
+document input, with ordinary browser deletion as fallback; each change is
+undoable. The character grid scrolls within the available height so the footer
+controls and legacy byte labels stay visible on mobile. Typing Backspace in the
+code field still edits that field.
+
+The original2.9 controls are BkSp (ID245) and Delete (ID246). Eight bounded
+original command-dispatch cases confirm WM_CHAR8 and WM_KEYDOWN46 forwarding
+to the document, with SendMessage captured. This proves routing, not Windows
+focus, receiver behavior or rendering. Existing deletion evidence is reused;
+`test/palette-delete.browser.mjs` covers web integration, exports and print.
+The original palette selected-character replacement lifecycle remains open.

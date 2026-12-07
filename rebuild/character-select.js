@@ -26,7 +26,7 @@ export class CharacterSelect {
       <p class="note" data-character-note>Click a character to insert it. Some characters may be unavailable in the selected font.</p>
       <p class="character-error" role="alert"></p>
       <div class="character-grid" role="group" aria-label="Characters"></div>
-      <div class="character-footer"><button type="button" data-page="-1">Previous range</button><output aria-live="polite"></output><button type="button" data-page="1">Next range</button><button type="button" data-close>Close</button></div>
+      <div class="character-footer"><button type="button" data-page="-1">Previous range</button><output aria-live="polite"></output><button type="button" data-page="1">Next range</button><button type="button" data-delete="backward">Backspace</button><button type="button" data-delete="forward">Delete</button><button type="button" data-close>Close</button></div>
     </form>`;
     document.body.append(this.el);
     this.font = this.el.querySelector('[name="character-font"]');
@@ -66,6 +66,7 @@ export class CharacterSelect {
     this.code.oninput = () => { this.error.textContent = ''; this.code.removeAttribute('aria-invalid'); };
     this.el.querySelectorAll('[data-page]').forEach(b => b.onclick = () => this.showRange(this.page + Number(b.dataset.page) * 256));
     this.el.querySelector('[data-close]').onclick = () => this.close();
+    this.el.querySelectorAll('[data-delete]').forEach(b => b.onclick = () => this.delete(b));
     this.el.addEventListener('cancel', e => { e.preventDefault(); this.close(); });
     this.grid.addEventListener('focusin', e => { if (e.target.dataset.code) this.describe(Number(e.target.dataset.code)); });
     this.grid.addEventListener('pointerover', e => { const b=e.target.closest('button[data-code]'); if(b) this.describe(Number(b.dataset.code), false); });
@@ -160,6 +161,23 @@ export class CharacterSelect {
     }
     this.selection = this.editor.selection() || this.editor.savedSelection;
     this.el.showModal(); this.grid.querySelector(`[data-code="${code}"]`).focus();
+  }
+  delete(button) {
+    // Like the original palette buttons, use the document's normal deletion
+    // path. Release modal focus and restore the saved range before dispatch.
+    this.el.close(); this.editor.restore(this.selection);
+    try {
+      const node=getSelection().focusNode;
+      const target=(node?.nodeType===Node.ELEMENT_NODE?node:node?.parentElement)?.closest('.page-editor');
+      if(target){
+        const backward=button.dataset.delete==='backward';
+        const event=new InputEvent('beforeinput',{bubbles:true,cancelable:true,inputType:backward?'deleteContentBackward':'deleteContentForward'});
+        // Native-source and logical boundary handlers may finish the edit.
+        // Otherwise use the browser's ordinary contenteditable deletion.
+        if(target.dispatchEvent(event))document.execCommand(backward?'delete':'forwardDelete');
+      }
+      this.selection=this.editor.selection()||this.editor.savedSelection;
+    } finally { this.el.showModal(); button.focus(); }
   }
   close() { this.el.close(); this.editor.restore(this.selection); }
 }
