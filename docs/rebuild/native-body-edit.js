@@ -215,7 +215,7 @@ export function nativeSelectedFamily(doc,anchor,focus,value,affinity=null) {
 // Retain uniquely resolved or explicitly tracked glyph/grapheme ranges in one paragraph
 // and one persistent font. Other selections use the visual editor's fallback.
 export function nativeSelectedSize(doc,anchor,focus,value,affinity=null) {
-  const range=selectedSourceRange(doc,anchor,focus,affinity);if(!range)return null;
+  const range=selectedSourceRange(doc,anchor,focus,affinity,true);if(!range)return null;
   const {source,from,to,startId}=range;
   let font=0,size=source.size,storedSize=false;
   for(const t of source.tokens.slice(0,from)){
@@ -224,8 +224,11 @@ export function nativeSelectedSize(doc,anchor,focus,value,affinity=null) {
     if(t.bytes[1]===33){size=t.bytes[3]+256*t.bytes[4];storedSize=true;}
   }
   const selected=source.tokens.slice(from,to);
-  if(selected.some(t=>t.bytes[0]<32&&(t.bytes[0]!==17||t.bytes[1]<32||t.bytes[1]>38||t.bytes[1]===32&&t.bytes[2]!==font)))return null;
+  if(selected.some(t=>t.bytes[0]<32&&t.bytes[0]!==20&&(t.bytes[0]!==17||t.bytes[1]<32||t.bytes[1]>38||t.bytes[1]===32&&t.bytes[2]!==font)))return null;
   const legacy=Pxp.legacyFontName(source.fonts[font].name,LEGACY_TABLE)!==null;
+  // ST temporarily selects a glyph font; every selected glyph must use the
+  // same native-to-web size scale as the persistent font.
+  if(selected.some(t=>t.bytes[0]===20&&(Pxp.legacyFontName(source.fonts[t.bytes[2]].name,LEGACY_TABLE)!==null)!==legacy))return null;
   if(legacy&&!storedSize)return null;
   const match=/^([0-9]+(?:\.[0-9]+)?)(pt|px)$/.exec(value||'');if(!match)return null;
   const pt=+match[1]*(match[2]==='px'?.75:1),nativeSize=pt/(legacy?.75:1);

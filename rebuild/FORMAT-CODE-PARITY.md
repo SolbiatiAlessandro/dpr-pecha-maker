@@ -2011,3 +2011,29 @@ contract and web checks; no new original combined-dialog claim is made.
 `test/stack-color.browser.mjs` covers retained source, combined/repeated changes,
 Apply/Cancel, mixed colors, guards, history/deletion, web/PXC/PXP, recovery,
 Tibetan pagination, numbering, PDF and mobile. All original runtime gates remain open.
+
+## Whole-stack selected size
+
+Size changes now accept validated complete ST selection boundaries. The existing
+FS transaction retains custom stack bytes, aliases and IDs, replaces interior FS
+records, and restores the original ending size. Combinations with supported
+color/emphasis use the existing independently validated composition contract.
+
+A stack temporarily selects its own glyph font. All selected stack fonts must
+use the same native-to-web size scale as the persistent font: mapped legacy
+fonts use 0.75, Western fonts use 1. Mixed scales keep complete visual fallback.
+Existing single persistent font, stored Tibetan size, integer native size,
+4–144 web-point and full-grapheme checks remain. Selected stack family changes,
+ambiguous/stale/cross-paragraph endpoints and partial glyphs remain guarded.
+
+256 bounded original selected-size cases cover two source font IDs, four stack
+slots, two padding patterns, interior/EOF, both directions and four native sizes.
+Original size scanning and FS insertion/removal instructions execute with
+synthetic font/cache table, modeled size, 72-DPI MulDiv and memory substitutes.
+Exact bytes and returned endpoints match web transactions. Native font metrics,
+ChooseFont UI and runtime rendering are not established by these checks.
+
+`test/stack-size.browser.mjs` verifies source retention, combined/repeated changes,
+Apply/Cancel, deletion/history, interior FS cleanup, mixed scaling and other guards,
+web/PXC/PXP/recovery, Tibetan pagination, numbering, PDF and mobile. All original
+Windows runtime verification gates remain open.
