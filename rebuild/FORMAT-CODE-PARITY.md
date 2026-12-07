@@ -2174,3 +2174,24 @@ Undo/download/refocus, mixed formatting, no-op OK, reverting pending choices,
 effect-only and repeated Apply, family/size commits, native exports, caret
 initialization and Tibetan pagination/PDF/mobile. Existing field editing and
 source-eligibility guards remain in place.
+
+
+### Explicit Regular on a selection
+
+Selected Font weight starts at Unchanged. Previously the dialog displayed
+Regular initially, so clicking that already selected option generated no change
+and left selected bold text untouched. A real Regular click now records a
+weight change; returning to Unchanged removes an unapplied weight choice.
+Size-only changes preserve existing emphasis. Caret and Locked Font retain
+explicit initial weights.
+
+Eight bounded original scanner/hook/record-write comparisons cover initially
+bold selections, Regular versus an empty style choice, both directions and an
+end-of-body selection. The modeled Regular result removes bold only within the
+selection; an empty style choice skips the weight change. Common-dialog control
+text and its returned font structure were supplied, so these are binary
+transaction checks, not actual Windows dialog or runtime verification.
+
+`test/selected-regular.browser.mjs` covers real option clicks, keyboard Regular,
+no-op/reverted choices, repeated Apply/Cancel and Undo/Redo, size-only choices,
+eight original byte comparisons, native exports/reopen and Tibetan print/mobile.

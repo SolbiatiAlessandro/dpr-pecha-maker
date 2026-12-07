@@ -2003,3 +2003,5 @@ Save, Print, Font and Character Select shortcuts now preserve native caret/selec
 AltGraph text-entry events bypass document shortcut dispatch. Run `node rebuild/test/altgraph-commands.browser.mjs` for the targeted routing, input/history, native export and Tibetan print/mobile checks. These use browser-generated modifier events; physical Windows keyboard parity remains unverified.
 
 Selected text now opens Font with explicit Unchanged choices for family and size. Only changed fields apply; returning either field to Unchanged cancels that pending choice. Caret and Locked Font choices keep their own values. See `test/selection-font-dialog.browser.mjs` for selection direction/history, partial Apply, exports and Tibetan print/mobile checks.
+
+For selected text, Font style also starts at Unchanged. Clicking Regular now removes bold directly; reverting to Unchanged discards an unapplied weight choice. Caret and Locked Font keep definite values. `test/selected-regular.browser.mjs` covers actual option clicks, keyboard selection, history, native exports and Tibetan print/mobile.

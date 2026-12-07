@@ -13,6 +13,7 @@ const esc = (s) =>
   );
 const get = (o, path) => path.split(".").reduce((v, k) => v[k], o);
 const fontPreview = values => ({...values,fontFamily:values.fontFamily.includes(',') ? JSON.stringify(values.fontFamily) : values.fontFamily});
+const optionalFontChoices = ['fontFamily','fontSize','fontWeight'];
 const set = (o, path, value) => {
   const p = path.split("."),
     key = p.pop();
@@ -78,11 +79,10 @@ export class Dialogs {
       }
       const a=this.selection?.anchor,b=this.selection?.focus;
       this.selectedFont=!!(a&&b&&(a.block!==b.block||a.offset!==b.offset||(a.breaks||0)!==(b.breaks||0)));
-      // A selection is a partial formatting operation, not a choice of the
-      // document's default face and size. Leave both unspecified initially.
+      // Leave partial selection choices unspecified so choosing Regular is
+      // an explicit action even when the selected text is already bold.
       if(this.selectedFont) {
-        this.fontValues.fontFamily='';
-        this.fontValues.fontSize='';
+        for(const name of optionalFontChoices)this.fontValues[name]='';
       }
     }
     if (kind === 'lockedFont') this.fontValues = {...this.editor.lockedFont};
@@ -91,7 +91,7 @@ export class Dialogs {
       if (n.name) {
         if (kind === "font" || kind === 'lockedFont') {
           this.dirty.add(n.name);
-          if(n.value===''&&['fontFamily','fontSize'].includes(n.name))this.dirty.delete(n.name);
+          if(n.value===''&&optionalFontChoices.includes(n.name))this.dirty.delete(n.name);
           this.fontValues[n.name] = n.value;
           Object.assign(this.content.querySelector('.sample').style,fontPreview(this.fontValues));
         } else
@@ -185,7 +185,7 @@ export class Dialogs {
     if (this.kind === 'lockedFont' || this.kind === 'font') {
       if(this.kind==='font'&&this.selectedFont) {
         this.content.querySelector('.font-columns').classList.add('font-selection');
-        for(const name of ['fontFamily','fontSize'])this.content.querySelector(`[name="${name}"]`).prepend(new Option('Unchanged',''));
+        for(const name of optionalFontChoices)this.content.querySelector(`[name="${name}"]`).prepend(new Option('Unchanged',''));
         const note=document.createElement('p');note.className='note';note.textContent='Only changed settings are applied to selected text.';
         this.content.prepend(note);
       }

@@ -834,8 +834,11 @@ legend {
     gap: 8px;
   }
   .font-columns.font-selection {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.9fr) 100px;
+    grid-template-columns: minmax(0, 1.4fr) minmax(95px, 1fr) 100px;
     gap: 4px;
+  }
+  .font-columns.font-selection option {
+    padding-inline: 4px;
   }
   dialog .titlebar {
     padding: 16px;
