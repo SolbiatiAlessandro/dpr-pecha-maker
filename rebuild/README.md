@@ -1987,3 +1987,9 @@ Formatted Western replacement now retains mapped charset-0 extended characters, 
 Western font changes can now preserve complete Tibetan stack records within the selection. The persistent font changes for ordinary Western text; each ST glyph retains its own temporary font, bytes and appearance. This includes source aliases, repeated changes, emphasis/color, undo, native exports and recovery. Legacy persistent-font conversion and mixed native/web size scales remain guarded. See `test/western-stack-family.browser.mjs`; original Windows chooser and runtime verification remain open.
 
 Typing after a selected Western font change now retains native source while restoring the surrounding Normal font. Whole temporary stack records may be included in the replaced selection; they do not determine the replacement input font. Complete mapped input, source-boundary validation and history remain required. Legacy font conversion, paste, composition and Locked Keyboard keep separate behavior. See `test/family-selection-input.browser.mjs`; Windows keyboard/runtime verification remains open.
+
+### Pasting into one-line fields
+
+Annotations, text yi-go and fixed folio phrases now validate HTML, internal glyph packets and plain text before changing the selection, using the same staged replacement checks as RTF. Empty or image-only content and oversized combined fields leave the text, selection and local Undo history intact. Successful pastes retain rich text, validated internal glyph metadata, receiving point size and single-line normalization. Folio plain text retains the document font. Apply, Cancel and document Undo keep their existing draft behavior.
+
+`test/field-paste.browser.mjs` covers all 27 note positions, the other two fields, limits, retry, rich/plain precedence, local/document history, native export/reopen, Tibetan pagination, PDF and mobile. These are web checks; actual Windows clipboard delivery and field behavior remain unverified.

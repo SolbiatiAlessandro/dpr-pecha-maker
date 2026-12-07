@@ -1,6 +1,5 @@
 import {setupAnnotationClipboard} from './annotation-clipboard.js';
 import { clone } from './document.js';
-import {nativeClipboardHTML} from './native-glyphs.js';
 import { normalizeYiGo, yiGoHTML } from './yi-go.js';
 import { defaultInlineImage } from './inline-images.js';
 import { importImage, normalizePageImages, sameImageAsset } from './page-images.js';
@@ -28,11 +27,6 @@ export class YiGoDialog {
     this.entry.addEventListener('beforeinput', e => { if (!e.inputType.startsWith('delete') && !['historyUndo','historyRedo'].includes(e.inputType)) e.preventDefault(); });
     this.entry.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
     this.entry.addEventListener('drop', e => e.preventDefault());
-    this.entry.addEventListener('paste', e => {
-      e.preventDefault();let html = nativeClipboardHTML(e.clipboardData);
-      if (!html) { const span = document.createElement('span');span.textContent = e.clipboardData.getData('text/plain');html = span.outerHTML; }
-      document.execCommand('insertHTML', false, yiGoHTML(html));
-    });
     this.form.onsubmit = e => { e.preventDefault();if (e.submitter?.value === 'cancel' || this.apply()) this.close(); };
     this.el.querySelector('#yi-go-apply').onclick = () => this.apply();
     this.el.addEventListener('cancel', e => { e.preventDefault();this.close(); });

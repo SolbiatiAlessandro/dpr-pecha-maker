@@ -2,7 +2,7 @@ import {sanitizeHTML,newDocument} from './document.js';
 import {exportRTF} from './rtf-export.js';
 import {importRTF} from './rtf-import.js';
 import {inlineClipboardType} from './inline-images.js';
-import {sliceNativeGlyphClipboard} from './native-glyphs.js';
+import {sliceNativeGlyphClipboard,nativeClipboardHTML} from './native-glyphs.js';
 
 // One-line dialog fields have their own selection and browser undo history.
 // Trim a full clone so ancestors above the range's common ancestor survive.
@@ -51,12 +51,13 @@ function replacementFits(entry,range,html,normalize,maxLength) {
   return normalize(copy.innerHTML).length<=maxLength;
 }
 
-export function setupAnnotationClipboard(entry,normalizePaste,maxLength=100000) {
+export function setupAnnotationClipboard(entry,normalizePaste,maxLength=100000,prepareHTML=html=>html) {
   entry.addEventListener('focus',()=>clipboardNotice(entry,''));
   entry.addEventListener('paste',event=>{
     const data=event.clipboardData;
-    if(!data||!normalizePaste||data.getData(inlineClipboardType)||data.getData('text/html'))return;
-    const rtf=data.getData('text/rtf')||data.getData('application/rtf');if(!rtf)return;
+    if(!data||!normalizePaste)return;
+    const rich=data.getData(inlineClipboardType)||data.getData('text/html');
+    const rtf=rich?'':data.getData('text/rtf')||data.getData('application/rtf');
     event.preventDefault();event.stopImmediatePropagation();
     const selection=getSelection();if(!entry.isContentEditable||!selection?.rangeCount)return;
     const range=selection.getRangeAt(0);
@@ -65,16 +66,24 @@ export function setupAnnotationClipboard(entry,normalizePaste,maxLength=100000) 
       // Validate before changing the local draft. These fields accept text;
       // an unsupported rich representation must not erase the selection.
       if(data.files?.length)throw Error('Pictures cannot be pasted into this text field.');
-      const parsed=importRTF(rtf,newDocument());
-      if(parsed.doc.inlineImages.length||parsed.warnings.some(w=>/(?:RTF picture|PNG) was skipped/.test(w)))throw Error('Pictures cannot be pasted into this text field.');
-      const html=normalizePaste(parsed.doc.html),host=document.createElement('div');
-      if(html.length>maxLength)throw Error('The RTF text is too long for this field.');
+      let html,warnings=[];
+      if(rtf){
+        const parsed=importRTF(rtf,newDocument());
+        if(parsed.doc.inlineImages.length||parsed.warnings.some(w=>/(?:RTF picture|PNG) was skipped/.test(w)))throw Error('Pictures cannot be pasted into this text field.');
+        html=normalizePaste(parsed.doc.html);warnings=parsed.warnings;
+      }else{
+        html=nativeClipboardHTML(data);
+        if(!html){const span=document.createElement('span');span.textContent=data.getData('text/plain');html=span.outerHTML;}
+        html=normalizePaste(prepareHTML(html));
+      }
+      const host=document.createElement('div');
+      if(html.length>maxLength)throw Error('The text is too long for this field.');
       host.innerHTML=html;
-      if(!host.textContent.trim()){clipboardNotice(entry,'The RTF clipboard contains no text.');return;}
+      if(!host.textContent.trim()){clipboardNotice(entry,`The ${rtf?'RTF ':''}clipboard contains no text.`);return;}
       if(!replacementFits(entry,range,html,normalizePaste,maxLength))throw Error('The combined text is too long for this field.');
       if(!document.execCommand('insertHTML',false,html))throw Error('The browser could not insert this text.');
-      clipboardNotice(entry,'Pasted RTF text.'+(parsed.warnings.length?' '+parsed.warnings.join(' '):''));
-    }catch(error){clipboardNotice(entry,'Could not paste RTF: '+error.message);}
+      clipboardNotice(entry,rtf?'Pasted RTF text.'+(warnings.length?' '+warnings.join(' '):''):'');
+    }catch(error){clipboardNotice(entry,`Could not paste${rtf?' RTF':''}: `+error.message);}
   });
   for(const type of ['copy','cut'])entry.addEventListener(type,event=>{
     const selection=getSelection();

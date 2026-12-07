@@ -1,5 +1,4 @@
 import {setupAnnotationClipboard} from './annotation-clipboard.js';
-import {nativeClipboardHTML} from './native-glyphs.js';
 import { paperMargins } from "./paper.js";
 import { clone, validate, primaryFont } from "./document.js";
 import {annotationHTML} from './annotations.js';
@@ -228,21 +227,15 @@ export class Dialogs {
     entry.innerHTML = this.draft.folio.rhinoHtml;
     entry.style.fontFamily = this.draft.font;
     entry.style.fontSize = this.draft.folio.size + 'pt';
-    setupAnnotationClipboard(entry,html=>normalizeFolioPhrase({rhinoHtml:html}).rhinoHtml);
+    setupAnnotationClipboard(entry,html=>normalizeFolioPhrase({rhinoHtml:html}).rhinoHtml,100000,html=>{
+      const text=document.createElement('span');text.style.fontFamily=this.draft.font;
+      text.innerHTML=annotationHTML(html);return text.outerHTML;
+    });
     entry.addEventListener('beforeinput', e => {
       if (!e.inputType.startsWith('delete') && !['historyUndo','historyRedo'].includes(e.inputType)) e.preventDefault();
     });
     entry.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
     entry.addEventListener('drop', e => e.preventDefault());
-    entry.addEventListener('paste', e => {
-      e.preventDefault();
-      const text = document.createElement('span');
-      text.style.fontFamily = this.draft.font;
-      const html = nativeClipboardHTML(e.clipboardData);
-      if (html) text.innerHTML = annotationHTML(html);
-      else text.textContent = e.clipboardData.getData('text/plain');
-      document.execCommand('insertHTML', false, normalizeFolioPhrase({rhinoHtml:text.outerHTML}).rhinoHtml);
-    });
     entry.addEventListener('input', () => { this.draft.folio.rhinoHtml = normalizeFolioPhrase({rhinoHtml:entry.innerHTML}).rhinoHtml; });
     this.content.querySelector('[name="folio.size"]').addEventListener('input', e => {
       if (e.target.validity.valid) entry.style.fontSize = e.target.value + 'pt';
