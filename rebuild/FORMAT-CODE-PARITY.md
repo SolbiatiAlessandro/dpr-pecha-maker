@@ -2067,3 +2067,30 @@ Keyboard, Typeover and pending style keep their separate behavior. See
 `test/formatted-tibetan-input.browser.mjs` for UI/history, guards, web/PXC/PXP,
 recovery, Tibetan pagination, numbering, PDF and mobile checks. All Windows
 runtime gates remain open.
+
+## Extended Western input after selection formatting
+
+The validated Normal-mode replacement path now accepts representable Western
+charset-0 input beyond ASCII. Selected ordinary bytes must exist in the active
+font's readable alphabet; the complete replacement string must encode through
+the existing round-trip mapping. Accents, euro signs, smart punctuation and
+nonbreaking spaces retain native records and the ending restoration commands.
+New text uses surrounding Normal styling, and undo restores the original
+formatted selection. Existing Tibetan handling is unchanged.
+
+128 bounded original sequences cover two source font IDs, forward/backward and
+interior/EOF selections containing bytes 233/128, bold or compound formatting,
+and eight extended replacement bytes. Original selected formatting, deletion,
+Normal preparation and insertion execute with synthetic font/cache state and
+pre-encoded input. Formatted/output bytes, endpoints and caret match web results.
+This establishes bounded document-record behavior, not Windows keyboard input,
+font rendering or runtime parity.
+
+Unknown/control characters, unsupported charsets, mixed persistent fonts, stale
+hints, ST selections in the Western path and unrepresentable strings remain
+guarded. Typed input alone receives the format-selection hint. Changed-text
+paste retains its separate fallback; a paste that makes no document change can
+retain existing native source. Composition, Locked/Typeover and pending style
+remain separate. See `test/formatted-western-input.browser.mjs` for browser,
+history, export/recovery, mixed Tibetan/Western print and mobile checks.
+All original Windows runtime gates remain open.

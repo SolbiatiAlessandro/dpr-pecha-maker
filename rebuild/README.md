@@ -1981,3 +1981,5 @@ Selected whole-stack color changes now retain native records, including combined
 Selected whole-stack sizes now retain native records when persistent and stack fonts use the same size conversion. Supported combinations with color/emphasis, history and native exports are covered by `test/stack-size.browser.mjs`. Mixed scaling, implicit Tibetan sizes and selected stack family changes remain guarded.
 
 Normal-mode typing over a just-formatted Tibetan selection now retains mapped native source, including whole stacks. Input must be representable in the explicit surviving charset-0/2 legacy font. Paste, composition, Locked/Typeover and stale selection hints keep separate fallback paths. See `test/formatted-tibetan-input.browser.mjs`.
+
+Formatted Western replacement now retains mapped charset-0 extended characters, including accents, euro signs, smart punctuation and nonbreaking spaces. Selected bytes and the full replacement string must be representable. Normal styling/history and separate paste/IME/Locked paths are covered in `test/formatted-western-input.browser.mjs`.
