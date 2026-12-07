@@ -536,3 +536,5 @@ Selected whole-stack emphasis: toolbar bold/italic/underline and supported Font 
 Selected whole-stack color: Format > Font color Apply/OK retains custom ST bytes, aliases, selection and history, including combined emphasis. Cancel discards unapplied choices; repeated changes and subsequent deletion retain validated source. Browser evidence: `test/stack-color.browser.mjs`; original Windows runtime remains unverified.
 
 Selected whole-stack size: toolbar size and Format > Font Apply/OK retain ST records for representable sizes with consistent font scaling. Color/emphasis combinations, repeated changes, deletion, history and Cancel are covered by `test/stack-size.browser.mjs`. Windows runtime remains unverified.
+
+Formatted Tibetan typing: after supported selected formatting, Normal-mode text replacement uses the saved source endpoints and restores surrounding native formatting. Old aliases survive; new text uses canonical mapped bytes. Typing/history, stale hints, paste, Locked Keyboard, composition, exports/recovery and PDF are checked in `test/formatted-tibetan-input.browser.mjs`; native keyboard mapping/runtime remain open.

@@ -2037,3 +2037,33 @@ ChooseFont UI and runtime rendering are not established by these checks.
 Apply/Cancel, deletion/history, interior FS cleanup, mixed scaling and other guards,
 web/PXC/PXP/recovery, Tibetan pagination, numbering, PDF and mobile. All original
 Windows runtime verification gates remain open.
+
+## Typing over formatted Tibetan selections
+
+A valid format-selection hint now permits Normal-mode mapped Tibetan replacement
+as well as the existing Western/ASCII path. The active persistent font must be
+recognized legacy charset 0 or 2; selection stays within one persistent font and
+complete grapheme boundaries. Explicit surviving FN and FS records are required.
+Insertion still encodes the complete string through the existing round-trip
+mapping before committing. Unrepresentable text, stale hints and partial glyphs
+fail atomically. The Western path retains its ASCII restriction.
+
+Original selected deletion removes the newly applied formatting before insertion,
+while ending restoration records survive after the inserted bytes. New text
+therefore uses the surrounding Normal style. Existing aliases remain unchanged;
+new Unicode input uses canonical mapped bytes. Undo restores both the replaced
+source and its formatted selection. This does not model native keyboard maps.
+
+256 bounded original sequences combine bold or FS/all-effects/FC formatting with
+selected WM_CHAR deletion, Normal preparation and pre-encoded byte insertion.
+They cover two source font IDs, four stack slots, padding variants, interior/EOF,
+both directions and one/two inserted bytes. Synthetic font/cache tables, modeled
+ChooseFont fields, 72-DPI and memory/UI substitutes remain. Formatted bytes and
+endpoints, replacement bytes and caret match the web model. This is instruction
+execution evidence, not original Windows input, font metrics or UI verification.
+
+Only typed input receives the validated hint. Plain paste, composition, Locked
+Keyboard, Typeover and pending style keep their separate behavior. See
+`test/formatted-tibetan-input.browser.mjs` for UI/history, guards, web/PXC/PXP,
+recovery, Tibetan pagination, numbering, PDF and mobile checks. All Windows
+runtime gates remain open.

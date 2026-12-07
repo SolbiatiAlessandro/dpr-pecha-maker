@@ -428,7 +428,7 @@ export function nativeTextReplacement(doc,anchor,focus,text,affinity=null) {
   const [start,end]=anchor.block<focus.block||anchor.block===focus.block&&anchor.offset<focus.offset?[anchor,focus]:[focus,anchor];
   // Normal-mode preparation leaves a nonempty body unchanged after deletion.
   // A preceding format transaction can therefore supply replacement endpoints
-  // for deletion or the narrowly checked Western/ASCII input below. Locked/pending input is
+  // for deletion, Western/ASCII or mapped Tibetan input below. Locked/pending input is
   // excluded by the caller; unknown endpoints keep the unique-boundary contract.
   const known=affinity?selectedSourceRange(doc,anchor,focus,affinity,true):null;
   const source=known?.source||normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
@@ -439,13 +439,15 @@ export function nativeTextReplacement(doc,anchor,focus,text,affinity=null) {
   const selected=source.tokens.slice(from,to);
   let knownFont=null;
   if(known&&text){
-    if(!/^[\x20-\x7e]+$/.test(text))return null;
     knownFont=0;
     for(const t of source.tokens.slice(0,from))if(t.bytes[0]===17&&t.bytes[1]===32)knownFont=t.bytes[2];
     const font=source.fonts[knownFont];
-    if(!font||font.charset!==0||Pxp.legacyFontName(font.name,LEGACY_TABLE)!==null||Pxp.isSambhotaFont(font.name))return null;
+    if(!font)return null;
+    const legacy=Pxp.legacyFontName(font.name,LEGACY_TABLE)!==null;
+    if(legacy?![0,2].includes(font.charset):font.charset!==0||Pxp.isSambhotaFont(font.name)||!/^[\x20-\x7e]+$/.test(text))return null;
     if(selected.some(t=>t.bytes[0]===17?
       t.bytes[1]<32||t.bytes[1]>38||t.bytes[1]===32&&t.bytes[2]!==knownFont:
+      legacy?t.bytes[0]!==20&&(t.bytes.length!==1||t.bytes[0]<32):
       t.bytes.length!==1||t.bytes[0]<32||t.bytes[0]>126))return null;
   }
   // Ordinary endpoints enclose complete CR/LF records (including CRLF pairs).

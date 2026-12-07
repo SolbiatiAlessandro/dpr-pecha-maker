@@ -1979,3 +1979,5 @@ Selected whole Tibetan stack records now retain native source when applying emph
 Selected whole-stack color changes now retain native records, including combined color/emphasis and subsequent deletion. Partial selections and stack size/family changes remain guarded. See `test/stack-color.browser.mjs`; original runtime verification remains open.
 
 Selected whole-stack sizes now retain native records when persistent and stack fonts use the same size conversion. Supported combinations with color/emphasis, history and native exports are covered by `test/stack-size.browser.mjs`. Mixed scaling, implicit Tibetan sizes and selected stack family changes remain guarded.
+
+Normal-mode typing over a just-formatted Tibetan selection now retains mapped native source, including whole stacks. Input must be representable in the explicit surviving charset-0/2 legacy font. Paste, composition, Locked/Typeover and stale selection hints keep separate fallback paths. See `test/formatted-tibetan-input.browser.mjs`.
