@@ -430,7 +430,7 @@ export function nativeTextReplacement(doc,anchor,focus,text,affinity=null) {
   const [start,end]=anchor.block<focus.block||anchor.block===focus.block&&anchor.offset<focus.offset?[anchor,focus]:[focus,anchor];
   // Normal-mode preparation leaves a nonempty body unchanged after deletion.
   // A preceding format transaction can therefore supply replacement endpoints
-  // for deletion, Western or mapped Tibetan input below. Locked/pending input is
+  // for deletion, Windows-1252/1251 or mapped Tibetan input below. Locked/pending input is
   // excluded by the caller; unknown endpoints keep the unique-boundary contract.
   const known=affinity?selectedSourceRange(doc,anchor,focus,affinity,true):null;
   const source=known?.source||normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
@@ -446,7 +446,7 @@ export function nativeTextReplacement(doc,anchor,focus,text,affinity=null) {
     const font=source.fonts[knownFont];
     if(!font)return null;
     const legacy=Pxp.legacyFontName(font.name,LEGACY_TABLE)!==null;
-    if(legacy?![0,2].includes(font.charset):font.charset!==0||Pxp.isSambhotaFont(font.name))return null;
+    if(legacy?![0,2].includes(font.charset):![0,204].includes(font.charset)||Pxp.isSambhotaFont(font.name))return null;
     const readable=new Set(legacy?[]:alphabet(font).map(([,byte])=>byte));
     if(selected.some(t=>t.bytes[0]===17?
       t.bytes[1]<32||t.bytes[1]>38||t.bytes[1]===32&&t.bytes[2]!==knownFont:
