@@ -1874,8 +1874,9 @@ with bounded original WM_CHAR execution, repeated input, history, web/native
 exports, recovery, pagination and PDF. Original keyboard maps were disabled and
 the native caret was seeded. These comparisons establish neither keyboard-map
 parity nor Windows runtime behavior; clipboard integration is a web self-test.
-Unrepresentable text, ordinary ambiguous carets, selected stacks, pending Font,
-Locked and Typeover contexts retain their existing handling.
+Unrepresentable text, ordinary ambiguous carets, Locked and Typeover contexts
+retain their existing handling. Deferred styles and selected whole-stack
+replacement are covered by the bounded extensions below.
 
 
 ### Delete at an explicit stack-record boundary
@@ -1884,8 +1885,8 @@ After Find Format Code selects an ST record, Delete removes its whole glyph
 record and Backspace removes the preceding complete grapheme. Other source IDs,
 aliases and custom record bytes survive. Repeated deletion, undo/redo and fresh
 typing retain the source cursor. The existing whole-grapheme and projection
-checks reject partial or ambiguous deletions; ordinary visible carets, selected
-stacks retain their existing handling.
+checks reject partial or ambiguous deletions; ordinary collapsed visible carets
+retain their existing handling. Whole-stack selections are covered below.
 
 `test/stack-text-delete.browser.mjs` covers 80 body/caret comparisons with bounded
 original Normal Delete/Backspace branches, plus history, exports, recovery and
@@ -1936,3 +1937,20 @@ is seeded to1; this establishes record bracketing, not native Normal-toolbar
 event timing or Windows Locked-keyboard parity. Those UI/keyboard paths remain
 unverified. Explicit source font/size are required at ST; implicit state, invalid
 styles, unrepresentable text and ambiguous ordinary carets retain fallback.
+
+
+### Whole-stack selection replacement
+
+Normal/Insert deletion, Cut, typing and plain paste now retain native records
+when a selection starts or ends at a unique whole-stack boundary. Both endpoints
+must align with complete Unicode graphemes and native records. The existing
+selected deletion cleanup and EOF rules still apply; surviving aliases, custom
+stack payloads and token IDs remain intact. Undo restores the original source
+and selection. Collapsed ST caret inference and selected Font formatting are
+unchanged; partial glyphs, ambiguous boundaries and unsupported modes keep fallback.
+
+`test/stack-selection.browser.mjs` covers 192 byte/caret comparisons against
+bounded original selected deletion and Normal WM_CHAR preparation/insertion,
+plus Cut/paste, history, exports, recovery and print. Seeded native selections
+and a substituted UI updater do not establish Windows input or rendering parity.
+Unicode grapheme guards are a web adaptation of the native byte editor.

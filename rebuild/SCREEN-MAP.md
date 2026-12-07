@@ -516,3 +516,10 @@ Explicit ST cursors support bounded deferred toolbar input with retained native
 records. `test/stack-pending.browser.mjs` covers96 original preparation/insertion
 byte/caret comparisons and web toolbar/history/clipboard/export/recovery/PDF.
 Native preparation mode is seeded; Windows toolbar/keyboard gates remain OPEN.
+
+
+Unique whole-stack selection endpoints now retain native source during Normal
+deletion, Cut, typing and plain paste. `test/stack-selection.browser.mjs` covers
+192 original byte/caret comparisons plus undo, exports, recovery and PDF. Partial
+glyphs, ambiguous boundaries and unsupported modes remain guarded. Original
+Windows runtime verification remains OPEN.

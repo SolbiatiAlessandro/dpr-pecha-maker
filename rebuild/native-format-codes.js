@@ -57,8 +57,12 @@ export function nativeFormatCodes(doc,sanitize) {
 // A visible caret does not distinguish multiple original codes at one offset.
 // Infer only one ordinary-text/EOF boundary; Find Format Code supplies explicit
 // affinity for ambiguous style positions.
-export function nativeCaretBoundary(doc,mark,sanitize) {
-  const positions=nativeSourceMap(doc,sanitize)?.positions;if(!positions)return null;
+export function nativeCaretBoundary(doc,mark,sanitize,allowStack=false) {
+  const map=nativeSourceMap(doc,sanitize),positions=map?.positions;if(!positions)return null;
   const matches=positions.filter(p=>p.mark.block===mark.block&&p.mark.offset===mark.offset&&(p.mark.breaks||0)===(mark.breaks||0));
-  return matches.length===1&&matches[0].editable?matches[0].nativeTokenId:null;
+  if(matches.length!==1)return null;
+  const point=matches[0];
+  // Selected replacement separately validates complete grapheme endpoints.
+  // Opt in only there; an ordinary collapsed ST caret retains its fallback.
+  return point.editable||allowStack&&map.events.some(e=>e.nativeTokenId===point.nativeTokenId&&e.code==='ST')?point.nativeTokenId:null;
 }

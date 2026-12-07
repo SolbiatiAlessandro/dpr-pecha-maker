@@ -429,9 +429,9 @@ export function nativeTextReplacement(doc,anchor,focus,text,affinity=null) {
   // excluded by the caller; unknown endpoints keep the unique-boundary contract.
   const known=affinity?selectedSourceRange(doc,anchor,focus,affinity):null;
   const source=known?.source||normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
-  const startId=known?.startId||nativeCaretBoundary(doc,start,sanitizeHTML),endId=known?.endId||nativeCaretBoundary(doc,end,sanitizeHTML);
+  const startId=known?.startId||nativeCaretBoundary(doc,start,sanitizeHTML,true),endId=known?.endId||nativeCaretBoundary(doc,end,sanitizeHTML,true);
   if(!startId||!endId)return null;
-  const from=boundaryIndex(source,startId),to=boundaryIndex(source,endId);
+  const from=boundaryIndex(source,startId,true),to=boundaryIndex(source,endId,true);
   if(from<0||to<=from)return null;
   const selected=source.tokens.slice(from,to);
   let knownFont=null;

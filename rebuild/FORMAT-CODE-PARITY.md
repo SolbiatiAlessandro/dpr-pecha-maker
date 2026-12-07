@@ -1878,8 +1878,8 @@ ST fonts, neutral/custom bytes, paragraph-initial Delete and interior Delete/
 Backspace, including an intervening bold command. Seeded branches41d38c/41d82a and original CRT memmove run; processing
 stops before layout/UI. Body and byte caret match web transactions. These are
 not keyboard dispatch, original Find Format Code, Unicode-grapheme or Windows
-runtime checks. Selected stacks, stale source and unsupported boundaries retain
-their guards. See `test/stack-text-delete.browser.mjs`.
+runtime checks. Stale source and unsupported boundaries retain their guards;
+whole-stack selection endpoints are covered below. See `test/stack-text-delete.browser.mjs`.
 
 Backspace at an explicit ST cursor returns before formatting commands skipped
 while finding the preceding glyph. Subsequent typing therefore uses the style
@@ -1927,3 +1927,22 @@ byte caret match web transactions. Desired/current state, font table/cache and
 contract used by the web deferred-style adaptation, not native Normal toolbar
 events, real keyboard mapping, Locked-mode behavior or Windows rendering.
 See `test/stack-pending.browser.mjs` for UI, history, paste, export and PDF checks.
+
+
+## Whole-stack selection endpoints
+
+Selected deletion/replacement opts into unique ST boundaries in the source map.
+It still requires complete source records and Unicode grapheme endpoints; no
+ordinary collapsed caret or selected-format contract is broadened. Existing
+selected deletion cleanup removes obsolete style records for interior edits,
+while EOF truncation preserves unselected redundant records. All edits remain
+atomic and allocate new IDs beyond the original maximum.
+
+192 bounded original cases cover two source fonts, four stack fonts, neutral
+and custom payloads, selections starting at ST, ending before ST or reaching
+EOF, both directions, deletion and one-byte input. Original selected deletion/
+cleanup and the Normal WM_CHAR preparation path execute with seeded globals
+and an eight-record font table; the UI updater is substituted. Complete output
+bytes and byte carets match web transactions. This is not Windows runtime,
+physical keyboard mapping, clipboard integration or Unicode segmentation proof.
+See `test/stack-selection.browser.mjs` for browser and native-file checks.
