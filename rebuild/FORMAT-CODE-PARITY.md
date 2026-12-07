@@ -2094,3 +2094,11 @@ retain existing native source. Composition, Locked/Typeover and pending style
 remain separate. See `test/formatted-western-input.browser.mjs` for browser,
 history, export/recovery, mixed Tibetan/Western print and mobile checks.
 All original Windows runtime gates remain open.
+
+## Western font changes containing temporary stack fonts
+
+A selected FN change now admits whole ST records when the persistent source and target fonts are supported Western charset-0 families. The original operation brackets the selection with FN/restorer records and removes interior FN commands. ST records keep their temporary glyph font and exact payload; they are not converted to the requested Western face. Ordinary selected bytes must still decode identically in both persistent fonts. Validated projection preserves noncanonical ST aliases as well as canonical bytes.
+
+128 bounded original endpoint-scanner and selected-FN cases cover two persistent font IDs, four temporary stack slots, neutral/custom padding, stack-only/mixed extended Western text, EOF/interior and forward/backward selections. Bytes and endpoints match the web transactions. Synthetic font/cache state, memory-copy and size-UI substitutes remain; native chooser/registration, glyph mapping, complete dialog lifecycle and Windows rendering were not executed. This evidence does not establish original UI parity.
+
+The browser suite `test/western-stack-family.browser.mjs` checks toolbar/OK/Apply, new standard Western font registration, Cancel, temporary glyph appearance, exact source preservation, repeated family/color/emphasis, interior FN cleanup, deletion/history, aliases, web/PXC/PXP/recovery and mixed Tibetan/Western pagination, folios, PDF and mobile. Legacy persistent sources, partial/stale ranges, unsupported targets and compound sizes with mismatched native/web scaling retain the existing visual fallback. All 36 Windows runtime gates remain open.

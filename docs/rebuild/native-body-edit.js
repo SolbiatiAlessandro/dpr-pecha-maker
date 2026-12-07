@@ -172,9 +172,11 @@ export function nativeEndFontState(doc,mark) {
 // and removes interior FN records. Known Western bytes must decode identically
 // in both fonts. The four standard Western chooser families may add a charset-0
 // record; other missing families and legacy/charset conversion remain separate.
+// Whole ST records keep their temporary glyph font, independent of the new
+// persistent FN. Changing a selected stack's actual face is not this operation.
 export function nativeSelectedFamily(doc,anchor,focus,value,affinity=null) {
   if(typeof value!=='string')return null;
-  const range=selectedSourceRange(doc,anchor,focus,affinity);if(!range)return null;
+  const range=selectedSourceRange(doc,anchor,focus,affinity,true);if(!range)return null;
   const {source,from,to,startId}=range;
   const canonical=value=>{const e=document.createElement('span');e.style.fontFamily=value;return e.style.fontFamily.toLowerCase();};
   const family=canonical(value),matches=source.fonts.flatMap((f,i)=>f.charset===0&&canonical(JSON.stringify(f.name))===family?[i]:[]);
@@ -201,7 +203,7 @@ export function nativeSelectedFamily(doc,anchor,focus,value,affinity=null) {
     if(t.bytes[0]===17){
       if(t.bytes[1]<32||t.bytes[1]>38)return null;
       if(t.bytes[1]===32){font=t.bytes[2];if(!western(font))return null;}
-    }else if(t.bytes.length!==1||!glyph(font,t.bytes[0])||glyph(font,t.bytes[0])!==glyph(target,t.bytes[0]))return null;
+    }else if(t.bytes[0]!==20&&(t.bytes.length!==1||!glyph(font,t.bytes[0])||glyph(font,t.bytes[0])!==glyph(target,t.bytes[0])))return null;
   }
   let id=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);if(id+2>9999999999)return null;
   const fn=i=>({id:'n'+(++id),bytes:[17,32,i,127,127,17]});
