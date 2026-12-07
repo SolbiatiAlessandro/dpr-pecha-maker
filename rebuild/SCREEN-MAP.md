@@ -530,3 +530,5 @@ without closing the picker. Eight bounded original button-dispatch cases
 establish message routing; `test/palette-delete.browser.mjs` covers source
 preservation, history, boundaries, exports, recovery and mobile/print. Original
 Windows focus, selected-character replacement lifecycle and runtime stay OPEN.
+
+Selected whole-stack emphasis: toolbar bold/italic/underline and supported Font effects preserve native records and forward/backward selection. Delete/Backspace after formatting retain surviving source; undo restores both transactions. Partial glyphs and ambiguous endpoints remain guarded. Browser evidence: `test/stack-effects.browser.mjs`. Original runtime remains unverified.

@@ -1962,3 +1962,26 @@ with lParam0 and document HWND520700; hover state is cleared. Selection/mode
 seeds do not alter this isolated forwarding. No actual Windows event loop,
 receiver, focus, GDI or screenshots execute. Prior original deletion contracts
 remain separate evidence. See `test/palette-delete.browser.mjs`.
+
+## Whole-stack selected emphasis
+
+The selected-effects path now accepts unique, complete ST records. Existing
+changed-effect prefixes and reverse-order restorers preserve custom stack bytes,
+aliases and record IDs. A validated session selection also supports deletion
+immediately after formatting. Repeated emphasis keeps forward/backward selection,
+and undo restores source and selection. ST content participates in the existing
+mixed-state guard; matching end-state mixed selections retain normalization fallback.
+
+160 bounded original sequences cover four stack slots, neutral/custom padding,
+interior/EOF selections, both directions, individual bold/italic/underline and
+all four effects on/off, followed by selected deletion. Original endpoint scan,
+effect branches and deletion instructions execute with a synthetic font/cache
+setup, modeled ChooseFont fields, 72-DPI state and substituted memory helpers.
+Exact bytes, returned endpoints and deletion caret are compared with web results.
+This is bounded instruction evidence, not native dialog, rendering or runtime proof.
+
+Partial graphemes, ambiguous/stale endpoints, cross-paragraph selections and
+selected stack family/size/color remain guarded. Subsequent formatted Tibetan
+replacement remains fallback; this change adds empty replacement/deletion only.
+`test/stack-effects.browser.mjs` covers UI/history, recovery, PXC/PXP/web persistence,
+Tibetan pagination, numbering, print and mobile. All Windows runtime gates remain open.

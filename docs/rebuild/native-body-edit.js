@@ -268,15 +268,15 @@ export function nativeSelectedColor(doc,anchor,focus,value,affinity=null) {
 export function nativeSelectedEffects(doc,anchor,focus,effects,affinity=null) {
   const names=['bold','italic','underline','strike'],entries=Object.entries(effects||{});
   if(!entries.length||entries.some(([key,value])=>!names.includes(key)||typeof value!=='boolean'))return null;
-  const range=selectedSourceRange(doc,anchor,focus,affinity);if(!range)return null;
+  const range=selectedSourceRange(doc,anchor,focus,affinity,true);if(!range)return null;
   const {source,from,to,startId,endId}=range,selected=source.tokens.slice(from,to);
-  if(selected.some(t=>t.bytes[0]<32&&(t.bytes[0]!==17||t.bytes[1]<32||t.bytes[1]>38)))return null;
+  if(selected.some(t=>t.bytes[0]<32&&t.bytes[0]!==20&&(t.bytes[0]!==17||t.bytes[1]<32||t.bytes[1]>38)))return null;
   const state=[false,false,false,false],mixed=new Set();
   const update=t=>{if(t.bytes[0]===17&&t.bytes[1]>=35&&t.bytes[1]<=38)state[t.bytes[1]-35]=!!t.bytes[2];};
   for(const t of source.tokens.slice(0,from))update(t);
   for(const t of selected){
     update(t);
-    if(t.bytes[0]>=32)for(const [key,value]of entries)if(state[names.indexOf(key)]!==value)mixed.add(key);
+    if(t.bytes[0]>=32||t.bytes[0]===20)for(const [key,value]of entries)if(state[names.indexOf(key)]!==value)mixed.add(key);
   }
   if(entries.some(([key,value])=>state[names.indexOf(key)]===value&&mixed.has(key)))return null;
   const changed=names.flatMap((key,i)=>Object.hasOwn(effects,key)&&effects[key]!==state[i]?[i]:[]);
@@ -315,7 +315,7 @@ export function nativeSelectedFormat(doc,anchor,focus,{family,size,color,effects
   return projectSelectedTransaction(doc,{...source,fonts,tokens},startId,newAfter[0]?.id??endId);
 }
 
-function selectedSourceRange(doc,anchor,focus,affinity) {
+function selectedSourceRange(doc,anchor,focus,affinity,allowStack=false) {
   if(!anchor||!focus||anchor.block!==focus.block||anchor.offset===focus.offset||typeof Intl.Segmenter!=='function')return null;
   const [start,end]=anchor.offset<focus.offset?[anchor,focus]:[focus,anchor];
   const source=normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
@@ -327,9 +327,9 @@ function selectedSourceRange(doc,anchor,focus,affinity) {
     const matches=(id,mark)=>positions.some(p=>p.nativeTokenId===id&&p.mark.block===mark.block&&p.mark.offset===mark.offset&&(p.mark.breaks||0)===(mark.breaks||0));
     if(matches(affinity.startId,start)&&matches(affinity.endId,end)){startId=affinity.startId;endId=affinity.endId;}
   }
-  if(!startId||!endId){startId=nativeCaretBoundary(doc,start,sanitizeHTML);endId=nativeCaretBoundary(doc,end,sanitizeHTML);}
+  if(!startId||!endId){startId=nativeCaretBoundary(doc,start,sanitizeHTML,allowStack);endId=nativeCaretBoundary(doc,end,sanitizeHTML,allowStack);}
   if(!startId||!endId)return null;
-  const from=boundaryIndex(source,startId),to=boundaryIndex(source,endId);if(from<0||to<=from)return null;
+  const from=boundaryIndex(source,startId,allowStack),to=boundaryIndex(source,endId,allowStack);if(from<0||to<=from)return null;
   const host=document.createElement('div');host.innerHTML=doc.html;
   const text=host.children[start.block]?.textContent;if(text===undefined)return null;
   const edges=new Set([text.length,...[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text)].map(p=>p.index)]);
@@ -425,9 +425,9 @@ export function nativeTextReplacement(doc,anchor,focus,text,affinity=null) {
   const [start,end]=anchor.block<focus.block||anchor.block===focus.block&&anchor.offset<focus.offset?[anchor,focus]:[focus,anchor];
   // Normal-mode preparation leaves a nonempty body unchanged after deletion.
   // A preceding format transaction can therefore supply replacement endpoints
-  // for the narrowly checked Western/ASCII path below. Locked/pending input is
+  // for deletion or the narrowly checked Western/ASCII input below. Locked/pending input is
   // excluded by the caller; unknown endpoints keep the unique-boundary contract.
-  const known=affinity?selectedSourceRange(doc,anchor,focus,affinity):null;
+  const known=affinity?selectedSourceRange(doc,anchor,focus,affinity,true):null;
   const source=known?.source||normalizeNativeBody(doc.nativeBody,doc,sanitizeHTML);if(!source)return null;
   const startId=known?.startId||nativeCaretBoundary(doc,start,sanitizeHTML,true),endId=known?.endId||nativeCaretBoundary(doc,end,sanitizeHTML,true);
   if(!startId||!endId)return null;

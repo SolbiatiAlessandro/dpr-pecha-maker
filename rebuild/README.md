@@ -1973,3 +1973,5 @@ to the document, with SendMessage captured. This proves routing, not Windows
 focus, receiver behavior or rendering. Existing deletion evidence is reused;
 `test/palette-delete.browser.mjs` covers web integration, exports and print.
 The original palette selected-character replacement lifecycle remains open.
+
+Selected whole Tibetan stack records now retain native source when applying emphasis, including repeated changes and subsequent deletion. See the bounded stack-emphasis evidence in FORMAT-CODE-PARITY.md and `test/stack-effects.browser.mjs`; Windows runtime verification remains open.
