@@ -100,6 +100,8 @@ export class FormatNavigation {
       if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='i'&&!e.isComposing&&e.keyCode!==229)return;
       // Copy is read-only; keep the precise native side of adjacent codes.
       if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='c'&&!editor.composing&&!e.isComposing&&e.keyCode!==229)return;
+      // Save and opening Print/Font leave the caret unchanged, like their menus.
+      if((e.ctrlKey||e.metaKey)&&!e.altKey&&['s','p','t'].includes(e.key.toLowerCase())&&!editor.composing&&!e.isComposing&&e.keyCode!==229)return;
       if(this.cursor?.nativeTokenId&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key.length===1||['Backspace','Delete'].includes(e.key)))return;
       if(!((e.ctrlKey||e.metaKey)&&['<','>',',','.'].includes(e.key)))this.reset();
     });

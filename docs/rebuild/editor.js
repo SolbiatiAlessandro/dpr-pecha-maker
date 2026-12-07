@@ -261,7 +261,8 @@ export class VisualEditor {
       const typedSelection=!this.composing&&!e.isComposing&&e.keyCode!==229&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[\x20-\x7e]$/.test(e.key);
       const historyShortcut=!this.composing&&!e.isComposing&&e.keyCode!==229&&(e.ctrlKey||e.metaKey)&&key==='z';
       const copyShortcut=!this.composing&&!e.isComposing&&e.keyCode!==229&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&key==='c';
-      if(!['Control','Meta','Alt','Shift'].includes(e.key)&&!formatShortcut&&!deleteSelection&&!typedSelection&&!historyShortcut&&!copyShortcut)this.formatSelection=null;
+      const dialogShortcut=!this.composing&&!e.isComposing&&e.keyCode!==229&&(e.ctrlKey||e.metaKey)&&!e.altKey&&['i','s','p'].includes(key);
+      if(!['Control','Meta','Alt','Shift'].includes(e.key)&&!formatShortcut&&!deleteSelection&&!typedSelection&&!historyShortcut&&!copyShortcut&&!dialogShortcut)this.formatSelection=null;
       this.queuePageScroll(e);
       this.navigatePages(e);
     });
