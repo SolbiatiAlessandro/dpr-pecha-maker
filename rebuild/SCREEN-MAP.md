@@ -532,3 +532,5 @@ preservation, history, boundaries, exports, recovery and mobile/print. Original
 Windows focus, selected-character replacement lifecycle and runtime stay OPEN.
 
 Selected whole-stack emphasis: toolbar bold/italic/underline and supported Font effects preserve native records and forward/backward selection. Delete/Backspace after formatting retain surviving source; undo restores both transactions. Partial glyphs and ambiguous endpoints remain guarded. Browser evidence: `test/stack-effects.browser.mjs`. Original runtime remains unverified.
+
+Selected whole-stack color: Format > Font color Apply/OK retains custom ST bytes, aliases, selection and history, including combined emphasis. Cancel discards unapplied choices; repeated changes and subsequent deletion retain validated source. Browser evidence: `test/stack-color.browser.mjs`; original Windows runtime remains unverified.

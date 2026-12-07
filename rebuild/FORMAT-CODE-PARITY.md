@@ -1985,3 +1985,29 @@ selected stack family/size/color remain guarded. Subsequent formatted Tibetan
 replacement remains fallback; this change adds empty replacement/deletion only.
 `test/stack-effects.browser.mjs` covers UI/history, recovery, PXC/PXP/web persistence,
 Tibetan pagination, numbering, print and mobile. All Windows runtime gates remain open.
+
+## Whole-stack selected color
+
+Color now accepts unique complete ST selection boundaries and retains stack
+records, custom padding and aliases. ST content participates in mixed-color
+scanning; uniform no-op preserves source, while a mixed selection matching the
+end color keeps the established normalization fallback. Changed color brackets
+and removes interior FC records through the existing transaction.
+
+The composite formatter can combine independently validated color and emphasis
+parts on the same stack range. Selected stack size and family still reject, so
+unsupported combinations fall back as a whole. Partial graphemes, ambiguous or
+stale endpoints and cross-paragraph selections remain guarded.
+
+128 bounded original selected-color cases cover four stack slots, neutral/custom
+padding, interior/EOF endpoints, both directions, three changes and a uniform
+no-op. Original endpoint scan and color insertion/removal instructions execute
+with synthetic caches/font table, modeled ChooseFont color, 72-DPI state and
+memory helpers. Result bytes and returned endpoints match web transactions.
+These are instruction-level checks, not native dialog, GDI or Windows runtime
+verification. Combined color/emphasis behavior uses the existing composition
+contract and web checks; no new original combined-dialog claim is made.
+
+`test/stack-color.browser.mjs` covers retained source, combined/repeated changes,
+Apply/Cancel, mixed colors, guards, history/deletion, web/PXC/PXP, recovery,
+Tibetan pagination, numbering, PDF and mobile. All original runtime gates remain open.

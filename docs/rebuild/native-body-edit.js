@@ -243,9 +243,9 @@ export function nativeSelectedSize(doc,anchor,focus,value,affinity=null) {
 // Matching uniform text can retain that native no-op. Mixed same-end colors
 // still need visual normalization, so leave them to the existing fallback.
 export function nativeSelectedColor(doc,anchor,focus,value,affinity=null) {
-  const range=selectedSourceRange(doc,anchor,focus,affinity);if(!range)return null;
+  const range=selectedSourceRange(doc,anchor,focus,affinity,true);if(!range)return null;
   const {source,from,to,startId,endId}=range,selected=source.tokens.slice(from,to);
-  if(selected.some(t=>t.bytes[0]<32&&(t.bytes[0]!==17||t.bytes[1]<32||t.bytes[1]>38)))return null;
+  if(selected.some(t=>t.bytes[0]<32&&t.bytes[0]!==20&&(t.bytes[0]!==17||t.bytes[1]<32||t.bytes[1]>38)))return null;
   let rgb;
   if(/^#[0-9a-f]{6}$/i.test(value||''))rgb=[1,3,5].map(i=>parseInt(value.slice(i,i+2),16));
   else {const m=/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/.exec(value||'');if(m)rgb=m.slice(1).map(Number);}
@@ -253,7 +253,7 @@ export function nativeSelectedColor(doc,anchor,focus,value,affinity=null) {
   let color=[0,0,0],mixed=false;
   const update=t=>{if(t.bytes[0]===17&&t.bytes[1]===34)color=t.bytes.slice(2,5);};
   for(const t of source.tokens.slice(0,from))update(t);
-  for(const t of selected){update(t);if(t.bytes[0]>=32&&!rgb.every((n,i)=>n===color[i]))mixed=true;}
+  for(const t of selected){update(t);if((t.bytes[0]>=32||t.bytes[0]===20)&&!rgb.every((n,i)=>n===color[i]))mixed=true;}
   if(rgb.every((n,i)=>n===color[i]))return mixed?null:projectSelectedTransaction(doc,source,startId,endId);
   let id=source.tokens.reduce((n,t)=>Math.max(n,Number(t.id.slice(1))),0);if(id+2>9999999999)return null;
   const fc=rgb=>({id:'n'+(++id),bytes:[17,34,...rgb,17]});
@@ -299,7 +299,7 @@ export function nativeSelectedFormat(doc,anchor,focus,{family,size,color,effects
   if(color!==undefined)parts.push(nativeSelectedColor(doc,anchor,focus,color,affinity));
   if(!parts.length||parts.some(p=>!p))return null;
   if(parts.length===1)return parts[0];
-  const range=selectedSourceRange(doc,anchor,focus,affinity);if(!range)return null;
+  const range=selectedSourceRange(doc,anchor,focus,affinity,true);if(!range)return null;
   const {source,from,to,startId,endId}=range,original=new Set(source.tokens.map(t=>t.id));
   const groups=parts.map(p=>{
     const tokens=p.nativeBody.tokens,at=tokens.findIndex(t=>t.id===startId);

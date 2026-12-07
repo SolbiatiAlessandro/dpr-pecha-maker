@@ -1975,3 +1975,5 @@ focus, receiver behavior or rendering. Existing deletion evidence is reused;
 The original palette selected-character replacement lifecycle remains open.
 
 Selected whole Tibetan stack records now retain native source when applying emphasis, including repeated changes and subsequent deletion. See the bounded stack-emphasis evidence in FORMAT-CODE-PARITY.md and `test/stack-effects.browser.mjs`; Windows runtime verification remains open.
+
+Selected whole-stack color changes now retain native records, including combined color/emphasis and subsequent deletion. Partial selections and stack size/family changes remain guarded. See `test/stack-color.browser.mjs`; original runtime verification remains open.
